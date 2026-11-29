@@ -1,6 +1,6 @@
 # VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `29/11/2026-5` (Tích hợp Xiaozhi `2.2.6`)
+- **Phiên bản phát hành hiện tại:** `30/11/2026` (Tích hợp Xiaozhi `2.2.6`)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `29/11/2026-5`)
+## 1. Các tính năng nổi bật (Phiên bản `30/11/2026`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý.
@@ -25,6 +25,7 @@
 - **Giải trí, AirPlay 1, Spotify Connect, Âm thanh & Equalizer 6 dải tần**:
   - **AirPlay 1 (VBot AirPlay `12_11_2026-5.6.3`)**: Phát nhạc từ iPhone / iPad / Mac qua Wi-Fi (`shairport-sync` ARMv7 liên kết tĩnh chạy nội bộ trong APK: loa chưa root chạy AirPlay 1 cổng `5000`, loa đã root tự động chạy AirPlay 2). Tự kiểm tra & hỗ trợ tắt `EchoService` (`com.phicomm.speaker.player`) gây xung đột AirPlay 1 / DLNA và tốn ~155 MB RAM.
   - **Spotify Connect**: Phát nhạc trực tiếp từ ứng dụng Spotify trên điện thoại/máy tính qua Wi-Fi (`go-librespot v0.10.7` ARMv7 tĩnh, không cần root, hỗ trợ `96 / 160 / 320 kbps`, yêu cầu tài khoản Spotify Premium theo giao thức Spotify Connect). **Mặc định Tắt** để tiết kiệm 100% RAM nền; có công tắc **Bật / Tắt ngay trên WebUI (`:8081`)** và qua **Home Assistant (`spotify_active`)**, tự tạm dừng/giảm âm khi gọi Wakeup hoặc đọc TTS.
+  - **Kho Nhạc Offline (`/sdcard/VBotMusic`)**: Lưu trữ nhạc `.mp3` trực tiếp trên phân vùng `/mnt/internal_sd` (kiểm tra tự động phân vùng và luôn bảo vệ chừa trống tối thiểu `700 MB`), hỗ trợ tạo/đổi tên/xóa thư mục, tải lên nhiều file `.mp3` kèm thanh tiến trình `%`, hiển thị dung lượng Tổng / Đã dùng / Còn lại / Khả dụng, phát từng bài hoặc phát đệ quy toàn bộ thư mục con. Các công cụ MCP tìm kiếm nhạc trên Xiaozhi tự động **ưu tiên phát nhạc Offline tại Local trước** khi tìm Zing MP3 / YouTube.
   - Phát nhạc trực tiếp từ **URL âm thanh, YouTube (tìm kiếm & quản lý Playlist), Zing MP3**.
   - **Đài Radio Online (VOV1, VOV2, VOV3, VOV Giao Thông HN/HCM...)** tích hợp bộ chuyển tiếp luồng nội bộ (`local_stream_proxy`) tương thích hoàn toàn với Android 5.1 và cho phép thêm/sửa kênh tùy ý.
   - Tự động lưu và khôi phục vị trí nghe dở cho **Truyện / Podcast**.
@@ -33,7 +34,7 @@
 - **Tiện ích Gia đình, Giọng đọc AI Microsoft Edge Neural TTS & Lịch Âm - Dương Offline**:
   - Tích hợp **Microsoft Edge Neural TTS** miễn phí không cần API Key với giọng đọc AI tiếng Việt tự nhiên (**Hoài My Nữ**, **Nam Minh Nam** cùng 14 giọng quốc tế, tùy chỉnh tốc độ & cao độ `pitch`, tự động chuyển dự phòng sang Google Translate TTS nếu mất kết nối máy chủ).
   - Tính toán **Lịch Âm - Dương, Can Chi, Tiết Khí và Giờ Hoàng Đạo** hoàn toàn Offline trên thiết bị; tự động đọc lịch mỗi sáng, nhắc trước 1 ngày và nhắc đúng sáng **Mùng 1 / Ngày Rằm**.
-  - **Báo thức thông minh đa tác vụ** tích hợp sẵn chuông báo thức mặc định **`reng_reng_reng.mp3`** (hoặc tải lên Nhạc chuông MP3 tùy chỉnh, Đọc TTS, Mở Đài Radio, Phát Playlist), **Điểm chuông báo giờ chẵn**, **Hẹn giờ tắt nhạc giảm dần âm lượng (Sleep Timer)** và khung giờ **Không làm phiền (DND)**.
+  - **Báo thức thông minh đa tác vụ** tích hợp sẵn chuông báo thức mặc định **`reng_reng_reng.mp3`** (hoặc tải lên Nhạc chuông MP3 tùy chỉnh, Đọc TTS, Mở Đài Radio, Phát Playlist), cấu hình **thời lượng phát chuông theo từng lịch** (mặc định `90` giây, tự lặp lại chuông đến khi hết giờ), **lặp lại theo thứ `T2–CN`**, **nhấn 1 lần phím cứng bên trên loa để dừng phiên chuông Báo thức / Điểm giờ / Cảnh báo HA**, **Điểm chuông báo giờ chẵn**, **Hẹn giờ tắt nhạc giảm dần âm lượng (Sleep Timer)** và khung giờ **Không làm phiền (DND)**.
   - Quản lý thư viện **Nhạc chuông MP3 tùy chỉnh**, phát **Cảnh báo thông minh** (`doorbell`, `security`, `fire`, `warning`, `chime`, `alarm`) và **Đàm thoại nội bộ (Intercom)** từ trình duyệt.
 - **Tùy biến Nút nhấn cứng đỉnh loa & Hiệu ứng LED**:
   - Gán hành động độc lập cho **Nhấn 1 lần, Nhấn đúp, Nhấn 3 lần, Nhấn giữ** (Gọi trợ lý, Dừng/Tạm dừng nhạc & Multiroom, Đọc giờ, Đọc Lịch Âm, Bật/Tắt Mic, Mở Radio...).
