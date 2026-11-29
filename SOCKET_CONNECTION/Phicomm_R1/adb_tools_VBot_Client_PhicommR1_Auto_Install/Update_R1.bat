@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Cong Cu Cai Dat va Cap Nhat Loa Phicomm R1 - VBot Client (28/11/2026-2)
+title Cong Cu Cai Dat va Cap Nhat Loa Phicomm R1 - VBot Client (29/11/2026-1)
 cd /d "%~dp0"
 set "ADB=.\adb.exe"
 
@@ -10,7 +10,7 @@ color 07
 echo.
 echo =======================================================
 echo    CONG CU CAI DAT LOA PHICOMM R1 - VBOT CLIENT
-echo    Phien ban goi APK: 28/11/2026-2
+echo    Phien ban goi APK: 29/11/2026-1
 echo =======================================================
 echo.
 echo Vui long chon thao tac:
@@ -200,8 +200,10 @@ echo Tat cac ung dung goc gay xung dot tren loa:
 "%ADB%" -s %adb_target% shell /system/bin/pm hide com.phicomm.speaker.otaservice
 "%ADB%" -s %adb_target% shell /system/bin/pm hide com.phicomm.speaker.productiontest
 "%ADB%" -s %adb_target% shell /system/bin/pm hide com.phicomm.speaker.bugreport
+"%ADB%" -s %adb_target% shell /system/bin/pm hide com.phicomm.speaker.player > nul 2>&1
 "%ADB%" -s %adb_target% shell am force-stop com.phicomm.speaker.device > nul 2>&1
 "%ADB%" -s %adb_target% shell am force-stop com.phicomm.speaker.otaservice > nul 2>&1
+"%ADB%" -s %adb_target% shell am force-stop com.phicomm.speaker.player > nul 2>&1
 goto :eof
 
 :unhide_packages

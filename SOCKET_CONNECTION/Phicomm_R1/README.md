@@ -1,14 +1,14 @@
 # VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `29/11/2026` (Tích hợp Xiaozhi `2.2.6`)
+- **Phiên bản phát hành hiện tại:** `29/11/2026-1` (Tích hợp Xiaozhi `2.2.6`)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
-Ứng dụng Android Client dành riêng cho loa thông minh **Phicomm R1**, hỗ trợ hoạt động song song 2 chế độ (**VBot Server qua WebSocket** hoặc **Xiaozhi AI**), tích hợp **Spotify Connect**, nhận đồng bộ âm thanh đa phòng **Multiroom Audio Receiver**, kết nối **Home Assistant qua MQTT**, xử lý đánh thức **Snowboy Offline** và quản trị toàn diện qua giao diện **WebUI nội bộ** tại cổng `8081`.
+Ứng dụng Android Client dành riêng cho loa thông minh **Phicomm R1**, hỗ trợ hoạt động song song 2 chế độ (**VBot Server qua WebSocket** hoặc **Xiaozhi AI**), tích hợp **AirPlay 1 (`12_11_2026-5.6.3`)**, **Spotify Connect**, nhận đồng bộ âm thanh đa phòng **Multiroom Audio Receiver**, kết nối **Home Assistant qua MQTT**, xử lý đánh thức **Snowboy Offline** và quản trị toàn diện qua giao diện **WebUI nội bộ (Tiếng Việt / English)** tại cổng `8081`.
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `29/11/2026`)
+## 1. Các tính năng nổi bật (Phiên bản `29/11/2026-1`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý.
@@ -22,8 +22,9 @@
   - Quản lý đa mô hình Snowboy (`.pmdl`, `.umdl`): bật/tắt từng model, chỉnh độ nhạy riêng, tải lên/tải xuống/xóa model tùy chỉnh từ WebUI.
 - **Bộ lọc thu âm Software MicDSP & VAD**:
   - Tự động kích hoạt chuỗi xử lý tín hiệu số phần mềm (**HPF 85Hz, khử vọng AEC, lọc nhiễu nền NS, cân bằng âm lượng AGC**) kết hợp **VAD** chống gửi khoảng lặng và công cụ kiểm tra Mic trực tiếp trên WebUI.
-- **Giải trí, Spotify Connect, Âm thanh & Equalizer 6 dải tần**:
-  - **Spotify Connect (Mới)**: Phát nhạc trực tiếp từ ứng dụng Spotify trên điện thoại/máy tính qua Wi-Fi (`go-librespot v0.10.7` ARMv7 tĩnh, không cần root, hỗ trợ `96 / 160 / 320 kbps`, yêu cầu tài khoản Spotify Premium theo giao thức Spotify Connect). **Mặc định Tắt** để tiết kiệm 100% RAM nền; có công tắc **Bật / Tắt ngay trên WebUI (`:8081`)** và qua **Home Assistant (`spotify_active`)**, tự tạm dừng/giảm âm khi gọi Wakeup hoặc đọc TTS.
+- **Giải trí, AirPlay 1, Spotify Connect, Âm thanh & Equalizer 6 dải tần**:
+  - **AirPlay 1 (VBot AirPlay `12_11_2026-5.6.3`)**: Phát nhạc từ iPhone / iPad / Mac qua Wi-Fi (`shairport-sync` ARMv7 liên kết tĩnh chạy nội bộ trong APK: loa chưa root chạy AirPlay 1 cổng `5000`, loa đã root tự động chạy AirPlay 2). Tự kiểm tra & hỗ trợ tắt `EchoService` (`com.phicomm.speaker.player`) gây xung đột AirPlay 1 / DLNA và tốn ~155 MB RAM.
+  - **Spotify Connect**: Phát nhạc trực tiếp từ ứng dụng Spotify trên điện thoại/máy tính qua Wi-Fi (`go-librespot v0.10.7` ARMv7 tĩnh, không cần root, hỗ trợ `96 / 160 / 320 kbps`, yêu cầu tài khoản Spotify Premium theo giao thức Spotify Connect). **Mặc định Tắt** để tiết kiệm 100% RAM nền; có công tắc **Bật / Tắt ngay trên WebUI (`:8081`)** và qua **Home Assistant (`spotify_active`)**, tự tạm dừng/giảm âm khi gọi Wakeup hoặc đọc TTS.
   - Phát nhạc trực tiếp từ **URL âm thanh, YouTube (tìm kiếm & quản lý Playlist), Zing MP3**.
   - **Đài Radio Online (VOV1, VOV2, VOV3, VOV Giao Thông HN/HCM...)** tích hợp bộ chuyển tiếp luồng nội bộ (`local_stream_proxy`) tương thích hoàn toàn với Android 5.1 và cho phép thêm/sửa kênh tùy ý.
   - Tự động lưu và khôi phục vị trí nghe dở cho **Truyện / Podcast**.
@@ -154,6 +155,7 @@ adb -s <ip>:5555 shell /system/bin/pm hide com.phicomm.speaker.device
 adb -s <ip>:5555 shell /system/bin/pm hide com.phicomm.speaker.otaservice
 adb -s <ip>:5555 shell /system/bin/pm hide com.phicomm.speaker.productiontest
 adb -s <ip>:5555 shell /system/bin/pm hide com.phicomm.speaker.bugreport
+adb -s <ip>:5555 shell /system/bin/pm hide com.phicomm.speaker.player
 adb -s <ip>:5555 shell settings put secure install_non_market_apps 1
 
 # 3. Đẩy gói APK lên loa và cài đặt / cập nhật
@@ -174,9 +176,9 @@ adb -s <ip>:5555 shell am start -n com.vbot_client.phicommr1/.MainActivity
 
 ## 5. Cấu trúc thư mục phát hành `Phicomm_R1`
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `29/11/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `29/11/2026-1` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
 - `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `29/11/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `29/11/2026-1`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
