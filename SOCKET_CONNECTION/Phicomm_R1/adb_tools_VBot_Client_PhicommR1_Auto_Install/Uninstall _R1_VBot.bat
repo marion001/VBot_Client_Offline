@@ -75,7 +75,7 @@ goto connect
 :test_connect
 color 06
 echo Dang kiem tra phan hoi tu thiet bi, vui long cho...
-"%ADB%" -s %adb_target% shell ls /system > nul 2>&1
+"%ADB%" -s %adb_target% shell ls /system < nul > nul 2>&1
 if errorlevel 1 (
     color 04
     echo Khong nhan duoc phan hoi ADB tu thiet bi!
@@ -85,26 +85,19 @@ if errorlevel 1 (
 
 echo.
 echo [1/4] Dang kiem tra goi VBot Client dang cai tren loa...
-"%ADB%" -s %adb_target% shell pm list packages | findstr /i "vbot_client"
+"%ADB%" -s %adb_target% shell /system/bin/pm list packages -3 < nul
 
 echo.
 echo [2/4] Dang dung tien trinh va dich vu nen (force-stop)...
-"%ADB%" -s %adb_target% shell am force-stop com.vbot_client.phicommr1 > nul 2>&1
+"%ADB%" -s %adb_target% shell am force-stop com.vbot_client.phicommr1 < nul > nul 2>&1
 
 echo.
 echo [3/4] Dang go cai dat APK VBot Client...
-"%ADB%" -s %adb_target% uninstall com.vbot_client.phicommr1
+"%ADB%" -s %adb_target% shell /system/bin/pm uninstall com.vbot_client.phicommr1 < nul
 
 echo.
 echo [4/4] Kiem tra lai trang thai tren loa...
-set "still_exists="
-for /f "delims=" %%p in ('"%ADB%" -s %adb_target% shell pm list packages ^| findstr /i "vbot_client"') do set "still_exists=%%p"
-if defined still_exists (
-    color 0E
-    echo Phat hien goi van con (co the la ung dung he thong): %still_exists%
-    echo Dang vo hieu hoa goi nay bang pm disable-user...
-    "%ADB%" -s %adb_target% shell pm disable-user com.vbot_client.phicommr1 > nul 2>&1
-)
+"%ADB%" -s %adb_target% shell /system/bin/pm list packages -3 < nul
 
 color 0A
 echo.
