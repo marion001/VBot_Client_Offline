@@ -175,11 +175,35 @@ adb -s <ip>:5555 shell am start -n com.vbot_client.phicommr1/.MainActivity
 
 ---
 
-## 5. Cấu trúc thư mục phát hành `Phicomm_R1`
+## 5. Hướng dẫn gỡ cài đặt VBot Client khỏi loa Phicomm R1
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `29/11/2026-5` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
-- `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
+### Cách 1: Chạy công cụ tự động trên Windows (Khuyên dùng)
+1. Mở thư mục `adb_tools_VBot_Client_PhicommR1_Auto_Install`.
+2. Chạy file **`Uninstall _R1_VBot.bat`** và nhập địa chỉ IP của loa (ví dụ `192.168.1.50`). Script sẽ tự động kết nối ADB, dừng tiến trình nền (`force-stop`) và gỡ sạch gói `com.vbot_client.phicommr1`.
+
+*(Nếu trước đó loa đang cài `ai_box_plus` và cần gỡ trước khi cài VBot Client, chạy file **`Uninstall _R1_AIBOX.bat`** trong cùng thư mục.)*
+
+### Cách 2: Gỡ thủ công qua lệnh ADB
+
+```powershell
+# 1. Kết nối tới loa qua ADB mạng LAN
+adb connect <ip>:5555
+
+# 2. Dừng ứng dụng đang chạy và gỡ cài đặt hoàn toàn
+adb -s <ip>:5555 shell am force-stop com.vbot_client.phicommr1
+adb -s <ip>:5555 uninstall com.vbot_client.phicommr1
+
+# 3. (Tùy chọn) Xóa thư mục nhạc Offline trên bộ nhớ chia sẻ nếu muốn giải phóng thêm dung lượng
+adb -s <ip>:5555 shell rm -rf /sdcard/VBotMusic
+```
+
+---
+
+## 6. Cấu trúc thư mục phát hành `Phicomm_R1`
+
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `30/11/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `Uninstall _R1_VBot.bat`, `Uninstall _R1_AIBOX.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `29/11/2026-5`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `30/11/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
