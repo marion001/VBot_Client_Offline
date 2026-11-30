@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Cong Cu Cai Dat va Cap Nhat Loa Phicomm R1 - VBot Client (29/11/2026-5)
+title Cong Cu Cai Dat va Cap Nhat Loa Phicomm R1 - VBot Client (30/11/2026-2)
 cd /d "%~dp0"
 set "ADB=.\adb.exe"
 
@@ -10,7 +10,7 @@ color 07
 echo.
 echo =======================================================
 echo    CONG CU CAI DAT LOA PHICOMM R1 - VBOT CLIENT
-echo    Phien ban goi APK: 29/11/2026-5
+echo    Phien ban goi APK: 30/11/2026-2
 echo =======================================================
 echo.
 echo Vui long chon thao tac:
@@ -224,6 +224,21 @@ echo Dang cap quyen he thong va kich hoat Nut nhan cung dinh loa...
 "%ADB%" -s %adb_target% shell settings put secure accessibility_enabled 1
 goto :eof
 
+:cleanup_conflict_apks
+echo.
+echo Danh sach ung dung ben thu 3 hien co tren loa (pm list packages -3):
+"%ADB%" -s %adb_target% shell /system/bin/pm list packages -3 < nul
+echo.
+echo Kiem tra va go bo cac APK tro ly cu gay xung dot (AI Box Plus / Voicebot)...
+for %%p in (com.ai_box_plus.r1 com.ai_box_plus.r1.debug info.dourok.voicebot) do (
+    for /f "delims=" %%r in ('"%ADB%" -s %adb_target% shell /system/bin/pm path %%p 2^>nul') do (
+        echo  - Phat hien %%p -^> dang dung va go cai dat...
+        "%ADB%" -s %adb_target% shell am force-stop %%p < nul > nul 2>&1
+        "%ADB%" -s %adb_target% shell /system/bin/pm uninstall %%p < nul
+    )
+)
+goto :eof
+
 :install_ai
 echo.
 echo -------------------------------------------------------
@@ -239,6 +254,7 @@ if not exist "%apk3%" (
     goto menu
 )
 call :connect
+call :cleanup_conflict_apks
 call :hide_packages
 call :unhide_packages
 echo.
