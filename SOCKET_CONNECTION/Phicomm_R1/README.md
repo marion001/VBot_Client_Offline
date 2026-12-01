@@ -1,6 +1,6 @@
 # VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `01/12/2026-1` (Tích hợp Xiaozhi `2.2.6`)
+- **Phiên bản phát hành hiện tại:** `01/12/2026-2` (Tích hợp Xiaozhi `2.2.6`)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,14 +8,14 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `01/12/2026-1`)
+## 1. Các tính năng nổi bật (Phiên bản `01/12/2026-2`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý.
   - **Xiaozhi AI Client (`v2.2.6`)**: Kết nối trực tiếp máy chủ Xiaozhi với mã hóa âm thanh Opus và Jitter Buffer mượt mà.
 - **Phát & Nhận âm thanh đa phòng — Multiroom Audio (Coordinator & Receiver)**:
   - **Loa Nhận (Receiver)**: Nhận luồng âm thanh đồng bộ **PCM 48kHz** thời gian thực từ **Loa chủ VBot / R1 (Coordinator)** trong mạng LAN (TCP `9850`, UDP Audio/Sync `9851`–`9852`), tự quảng bá mDNS (`vbot-<device_id>.local`), tinh chỉnh bù độ trễ riêng (`-150 ms` đến `+150 ms`).
-  - **Loa Phát Nhóm (Coordinator)**: Phát đồng bộ nhạc từ R1 tới các loa R1/VBot khác trong LAN; tự xóa danh sách nhóm cũ khi khởi động lại app; quét loa LAN ổn định (`NsdManager` tuần tự + mDNS PTR trực tiếp); thanh trượt âm lượng từng loa (mặc định `20%`, áp dụng khi nhả tay); chỉnh bù trễ `ms` riêng cho từng loa (`-300 ms` đến `+300 ms`); tự dừng phát khi xóa loa nhận; hiển thị đúng trạng thái đang phát nhạc & tuân thủ chặn mic/hotword khi phát nhạc.
+  - **Loa Phát Nhóm (Coordinator)**: Phát đồng bộ nhạc (bao gồm **Nhạc nội bộ, Radio, YouTube, Zing MP3, AirPlay 1 và Spotify Connect** không cần root!) từ R1 tới các loa R1/VBot khác trong LAN; tự xóa danh sách nhóm cũ khi khởi động lại app; quét loa LAN ổn định (`NsdManager` tuần tự + mDNS PTR trực tiếp); thanh trượt âm lượng từng loa (mặc định `20%`, áp dụng khi nhả tay); chỉnh bù trễ `ms` riêng cho từng loa (`-300 ms` đến `+300 ms`); lưu/áp dụng Preset nhóm loa 1 chạm; tự dừng phát khi xóa loa nhận; hiển thị đúng trạng thái đang phát nhạc & tuân thủ chặn mic/hotword khi phát nhạc.
 - **Nhận diện từ khóa đánh thức (Wakeword)**:
   - Hỗ trợ 3 chế độ: `client` (Snowboy xử lý trực tiếp trên loa Offline), `server` (gửi luồng mic về VBot Server xử lý), `none` (chỉ kích hoạt bằng nút cứng hoặc API).
   - Quản lý đa mô hình Snowboy (`.pmdl`, `.umdl`): bật/tắt từng model, chỉnh độ nhạy riêng, tải lên/tải xuống/xóa model tùy chỉnh từ WebUI.
@@ -30,7 +30,7 @@
   - Tự động lưu và khôi phục vị trí nghe dở cho **Nhạc, Truyện / Podcast dài (>3 phút)**.
   - **Cấu hình Wi-Fi cả khi loa ở chế độ phát Hotspot (`192.168.43.1:8081`) & Auto SoftAP Fallback thông minh**: Hỗ trợ quét mạng Wi-Fi (kèm icon loading) và kết nối vào Wi-Fi nhà ngay khi loa ở chế độ Hotspot; tự bật Hotspot dự phòng khi mất Wi-Fi quá ngưỡng cấu hình (`30–180s`), đồng thời **tự dò kết nối lại Wi-Fi đã lưu mỗi 3 phút** (chờ tối đa `25s`, không ngắt khi có người đang mở WebUI trong `60s` gần nhất) và tự bật lại `192.168.43.1` nếu chưa thấy mạng.
   - **Bộ chỉnh âm Equalizer 6 dải tần số** kèm Preset, Bass Boost, Loudness và Preamp (áp dụng đồng bộ cho cả Media, Spotify Connect và Multiroom).
-  - Hỗ trợ **DLNA / UPnP MediaRenderer** và **Bluetooth A2DP**.
+  - Hỗ trợ **DLNA / UPnP MediaRenderer** và **Bluetooth A2DP** (kèm danh sách quản lý thiết bị Bluetooth đã ghép đôi: xem trạng thái, ngắt kết nối và xóa thiết bị ngay trên WebUI).
 - **Tiện ích Gia đình, Giọng đọc AI TTS, Múi giờ & Lịch Âm - Dương Offline**:
   - Hỗ trợ **Google Translate TTS** (mặc định khi cài mới) và **Microsoft Edge Neural TTS** miễn phí không cần API Key với giọng đọc AI tiếng Việt tự nhiên (**Hoài My Nữ**, **Nam Minh Nam** cùng 14 giọng quốc tế, tùy chỉnh tốc độ & cao độ `pitch`, tự động chuyển dự phòng sang Google Translate TTS nếu mất kết nối máy chủ).
   - Chọn **Múi giờ** ngay trên thanh header WebUI (mặc định `UTC+7 Việt Nam`), áp dụng đồng bộ cho Đọc giờ, Điểm giờ chẵn, Báo thức, Không làm phiền (DND) và Lịch Âm.
@@ -202,9 +202,9 @@ adb -s <ip>:5555 shell rm -rf /sdcard/VBotMusic
 
 ## 6. Cấu trúc thư mục phát hành `Phicomm_R1`
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `01/12/2026-1` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `01/12/2026-2` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
 - `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `Uninstall _R1_VBot.bat`, `Uninstall _R1_AIBOX.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `01/12/2026-1`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `01/12/2026-2`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
