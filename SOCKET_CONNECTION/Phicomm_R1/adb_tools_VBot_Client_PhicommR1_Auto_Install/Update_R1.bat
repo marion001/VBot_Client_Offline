@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Cong Cu Cai Dat va Cap Nhat Loa Phicomm R1 - VBot Client (01/12/2026-2)
+title Cong Cu Cai Dat va Cap Nhat Loa Phicomm R1 - VBot Client (02/12/2026)
 cd /d "%~dp0"
 set "ADB=.\adb.exe"
 
@@ -10,7 +10,7 @@ color 07
 echo.
 echo =======================================================
 echo    CONG CU CAI DAT LOA PHICOMM R1 - VBOT CLIENT
-echo    Phien ban goi APK: 01/12/2026-2
+echo    Phien ban goi APK: 02/12/2026
 echo =======================================================
 echo.
 echo Vui long chon thao tac:

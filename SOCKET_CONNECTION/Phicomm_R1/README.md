@@ -1,6 +1,6 @@
 # VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `01/12/2026-2` (Tích hợp Xiaozhi `2.2.6`)
+- **Phiên bản phát hành hiện tại:** `02/12/2026` (Tích hợp Xiaozhi `2.2.6`)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `01/12/2026-2`)
+## 1. Các tính năng nổi bật (Phiên bản `02/12/2026`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý.
@@ -35,8 +35,9 @@
   - Hỗ trợ **Google Translate TTS** (mặc định khi cài mới) và **Microsoft Edge Neural TTS** miễn phí không cần API Key với giọng đọc AI tiếng Việt tự nhiên (**Hoài My Nữ**, **Nam Minh Nam** cùng 14 giọng quốc tế, tùy chỉnh tốc độ & cao độ `pitch`, tự động chuyển dự phòng sang Google Translate TTS nếu mất kết nối máy chủ).
   - Chọn **Múi giờ** ngay trên thanh header WebUI (mặc định `UTC+7 Việt Nam`), áp dụng đồng bộ cho Đọc giờ, Điểm giờ chẵn, Báo thức, Không làm phiền (DND) và Lịch Âm.
   - Tính toán **Lịch Âm - Dương, Can Chi, Tiết Khí và Giờ Hoàng Đạo** hoàn toàn Offline trên thiết bị; tự động đọc lịch mỗi sáng, nhắc trước 1 ngày và nhắc đúng sáng **Mùng 1 / Ngày Rằm**.
-  - **Báo thức thông minh đa tác vụ** tích hợp sẵn chuông báo thức mặc định **`reng_reng_reng.mp3`** và chuông điểm giờ mặc định **`Diem_Gio.mp3`** (có thể liệt kê & nghe thử 1 lần ngay trên WebUI, hoặc tải lên Nhạc chuông MP3 tùy chỉnh, Đọc TTS, Mở Đài Radio, Phát Playlist), cấu hình **thời lượng phát chuông theo từng lịch** (mặc định `90` giây, tự lặp lại chuông đến khi hết giờ), **lặp lại theo thứ `T2–CN`**, **nhấn 1 lần phím cứng bên trên loa để dừng phiên chuông Báo thức / Điểm giờ / Cảnh báo HA**, **Điểm chuông báo giờ chẵn tùy chọn khung giờ `00–23h`** (đọc gọn *"Bây giờ là X giờ"*), **Hẹn giờ tắt nhạc giảm dần âm lượng (Sleep Timer)** và khung giờ **Không làm phiền (DND)**.
-  - Quản lý thư viện **Nhạc chuông MP3 tùy chỉnh**, phát **Cảnh báo thông minh** (`doorbell`, `security`, `fire`, `warning`, `chime`, `alarm`) và **Đàm thoại nội bộ (Intercom)** từ trình duyệt.
+  - **Báo thức thông minh đa tác vụ** tích hợp sẵn chuông báo thức mặc định **`reng_reng_reng.mp3`** và chuông điểm giờ mặc định **`Diem_Gio.mp3`** (có thể liệt kê & nghe thử 1 lần ngay trên WebUI, hoặc tải lên Nhạc chuông MP3 tùy chỉnh, Đọc TTS, Mở Đài Radio, Phát Playlist), hỗ trợ **Tăng dần âm lượng (Gentle Wake 16s)**, cấu hình **thời lượng phát chuông theo từng lịch** (mặc định `90` giây, tự lặp lại chuông đến khi hết giờ), **lặp lại theo thứ `T2–CN`**, **nhấn 1 lần phím cứng bên trên loa để dừng phiên chuông Báo thức / Điểm giờ / Cảnh báo HA**, **Điểm chuông báo giờ chẵn tùy chọn khung giờ `00–23h`** (đọc gọn *"Bây giờ là X giờ"*), **Hẹn giờ tắt nhạc giảm dần âm lượng (Sleep Timer)**, khung giờ **Không làm phiền (DND)** và **Chế độ Đêm tự động (Night Mode)** (giới hạn âm lượng, hạ Bass EQ & tắt LED chờ).
+  - Quản lý thư viện **Nhạc chuông MP3 tùy chỉnh**, phát **Cảnh báo thông minh** (`doorbell`, `security`, `fire`, `warning`, `chime`, `alarm`), **Đàm thoại nội bộ (Intercom)** và **Broadcast TTS / Intercom đồng bộ toàn bộ loa R1 trong LAN**; tất cả các mục **Báo thức, Cảnh báo, Đàm thoại nội bộ & Lịch Âm** đều có tùy chọn âm lượng **Mặc Định Theo Hệ Thống** hoặc **Thiết Lập Mức Âm Lượng Riêng**.
+  - **Giao diện WebUI tối ưu gọn gàng**: Tích hợp thanh **Tìm kiếm nhanh toàn trang** ngay trên header (gõ có dấu hoặc không dấu, gợi ý thả xuống tìm cả mọi mục đang thu gọn và tự bung + cuộn tới đúng vị trí), thu gọn mặc định các mục nâng cao (có mũi tên tam giác `▸`/`▾` chỉ báo mở rộng), chuyển mục **Test LED** xuống dưới **Cấu Hình Wi-Fi**, và hỗ trợ **Clone Config 1 chạm** đồng bộ cấu hình sang loa R1 khác trong LAN (giữ nguyên tên loa, MAC, Wi-Fi & mật khẩu).
 - **Tùy biến Nút nhấn cứng đỉnh loa & Hiệu ứng LED**:
   - Gán hành động độc lập cho **Nhấn 1 lần, Nhấn đúp, Nhấn 3 lần, Nhấn giữ** (Gọi trợ lý, Dừng/Tạm dừng nhạc & Multiroom, Đọc giờ, Đọc Lịch Âm, Bật/Tắt Mic, Mở Radio...).
 - **Đồng bộ toàn diện với Home Assistant (MQTT Auto-Discovery)**:
@@ -202,9 +203,9 @@ adb -s <ip>:5555 shell rm -rf /sdcard/VBotMusic
 
 ## 6. Cấu trúc thư mục phát hành `Phicomm_R1`
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `01/12/2026-2` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `02/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
 - `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `Uninstall _R1_VBot.bat`, `Uninstall _R1_AIBOX.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `01/12/2026-2`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `02/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
