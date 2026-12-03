@@ -1,6 +1,6 @@
 ﻿# VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `04/12/2026` (Tích hợp Xiaozhi `2.2.6`)
+- **Phiên bản phát hành hiện tại:** `04/12/2026-2` (Tích hợp Xiaozhi `2.2.6`)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `04/12/2026`)
+## 1. Các tính năng nổi bật (Phiên bản `04/12/2026-2`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý.
@@ -43,7 +43,7 @@
   - **Giao diện WebUI tối ưu gọn gàng & Song ngữ 100% VI/EN**: Đồng bộ toàn diện giao diện Tiếng Việt / English (kể cả tooltip & các danh sách động), tích hợp thanh **Tìm kiếm nhanh toàn trang** ngay trên header (gõ có dấu hoặc không dấu, gợi ý thả xuống tìm cả mọi mục đang thu gọn và tự bung + cuộn tới đúng vị trí), thu gọn mặc định các mục nâng cao (có mũi tên tam giác `▸`/`▾` chỉ báo mở rộng), chuyển mục **Test LED** xuống dưới **Cấu Hình Wi-Fi**, nút **Donate** (QR modal), và hỗ trợ **Clone Config 1 chạm** đồng bộ cấu hình sang loa R1 khác trong LAN (giữ nguyên tên loa, MAC, Wi-Fi & mật khẩu).
 - **Tùy biến Nút nhấn cứng đỉnh loa & Hiệu ứng LED**:
   - Gán hành động độc lập cho **Nhấn 1 lần, Nhấn đúp, Nhấn 3 lần, Nhấn giữ** (Gọi trợ lý, Dừng/Tạm dừng nhạc & Multiroom, Đọc giờ, Đọc Lịch Âm, Bật/Tắt Mic, Bật/Tắt LED chờ, Mở Radio...).
-  - Công tắc **Bật LED Khi Chờ** áp dụng ngay trên WebUI, MQTT hoặc nút cứng; khi tắt, toàn bộ LED tắt lúc chờ (kể cả đèn báo mic xanh lá), còn LED vẫn hoạt động khi loa nghe, nói hoặc phát nhạc. Trên Phicomm R1, LED chính được điều khiển qua `msgcenter`; `lights_test` chỉ tác động đèn viền và hiệu ứng này chỉ chạy khi đang phát nhạc.
+  - Công tắc **Bật LED Khi Chờ** áp dụng ngay trên WebUI, MQTT hoặc nút cứng; khi tắt, các trạng thái nền gồm chờ, mic tắt, tạm dừng và mất kết nối gửi lệnh tắt LED, còn trạng thái nghe/nói/xử lý vẫn có thể hiển thị. Trên Phicomm R1, LED chính được điều khiển qua `msgcenter`; `lights_test` chỉ tác động đèn viền và hiệu ứng này chỉ chạy khi đang phát nhạc.
 - **Đồng bộ toàn diện với Home Assistant (MQTT Auto-Discovery)**:
   - Tự động tạo đầy đủ thực thể điều khiển Media, Âm lượng, Mic, LED, Wakeword, Equalizer, Đài Radio, Báo thức, Lịch Âm, Multiroom và thông số phần cứng (CPU, RAM, Nhiệt độ, Wi-Fi).
 - **Cập nhật ứng dụng 1 chạm & Sao lưu cấu hình**:
@@ -207,10 +207,11 @@ adb -s <ip>:5555 shell rm -rf /sdcard/VBotMusic
 
 ## 6. Cấu trúc thư mục phát hành `Phicomm_R1`
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `04/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `04/12/2026-2` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
 - `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `Uninstall _R1_VBot.bat`, `Uninstall _R1_AIBOX.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `04/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `04/12/2026-2`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
+
 

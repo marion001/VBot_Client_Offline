@@ -1,4 +1,4 @@
 ﻿{
-    "build_date":  "04/12/2026",
-    "description":  "Phiên bản 04/12/2026: Nâng versionCode lên 16; bổ sung tùy chọn tắt toàn bộ LED khi loa chờ, gồm đèn báo mic xanh lá, qua msgcenter; cập nhật ghi chú điều khiển LED Phicomm R1 theo kiểm tra thực tế (lights_test điều khiển đèn viền, LED chính qua msgcenter); giữ tương thích nâng cấp OTA bằng signing key hiện có."
+    "build_date":  "04/12/2026-2",
+    "description":  "Phiên bản 04/12/2026-2 (versionCode 17): Sửa công tắc LED chờ để các trạng thái nền như chờ, mic tắt, tạm dừng và mất kết nối đều gửi lệnh tắt LED khi tính năng bị tắt; trạng thái nghe/nói/xử lý vẫn có thể hiển thị. LED chính điều khiển qua msgcenter; lights_test chỉ điều khiển đèn viền và chỉ chạy khi phát nhạc."
 }
