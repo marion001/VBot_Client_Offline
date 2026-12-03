@@ -1,6 +1,6 @@
 # VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `03/12/2026` (Tích hợp Xiaozhi `2.2.6`)
+- **Phiên bản phát hành hiện tại:** `03/12/2026-1` (Tích hợp Xiaozhi `2.2.6`)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `03/12/2026`)
+## 1. Các tính năng nổi bật (Phiên bản `03/12/2026-1`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý.
@@ -25,17 +25,18 @@
 - **Giải trí, AirPlay 1, Spotify Connect, Âm thanh & Equalizer 6 dải tần**:
   - **AirPlay 1 (VBot AirPlay `12_11_2026-5.6.3`)**: Phát nhạc từ iPhone / iPad / Mac qua Wi-Fi (`shairport-sync` ARMv7 liên kết tĩnh chạy nội bộ trong APK: loa chưa root chạy AirPlay 1 cổng `5000`, loa đã root tự động chạy AirPlay 2). Tự kiểm tra & hỗ trợ tắt `EchoService` (`com.phicomm.speaker.player`) gây xung đột AirPlay 1 / DLNA và tốn ~155 MB RAM.
   - **Spotify Connect**: Phát nhạc trực tiếp từ ứng dụng Spotify trên điện thoại/máy tính qua Wi-Fi (`go-librespot v0.10.7` ARMv7 tĩnh, không cần root, hỗ trợ `96 / 160 / 320 kbps`, yêu cầu tài khoản Spotify Premium theo giao thức Spotify Connect). **Mặc định Tắt** để tiết kiệm 100% RAM nền; có công tắc **Bật / Tắt ngay trên WebUI (`:8081`)** và qua **Home Assistant (`spotify_active`)**, tự tạm dừng/giảm âm khi gọi Wakeup hoặc đọc TTS.
-  - **Kho Nhạc Offline (`/sdcard/VBotMusic`) & Cảnh báo dung lượng**: Lưu trữ nhạc `.mp3` trực tiếp trên phân vùng `/mnt/internal_sd` (kiểm tra tự động phân vùng và luôn bảo vệ chừa trống tối thiểu `700 MB`), hiển thị thanh dung lượng `/sdcard` kèm **cảnh báo sắp đầy** ở cả Thông tin hệ thống và Kho nhạc, hỗ trợ tạo/đổi tên/xóa thư mục, tải lên nhiều file `.mp3` kèm thanh tiến trình `%`, **tải xuống trực tiếp file âm thanh** (streaming 8KB không tốn RAM), **chọn nhiều bài nhạc (Chọn tất cả / Bỏ chọn) đưa thẳng vào Playlist bất kỳ hoặc phát các bài đã chọn**, phát từng bài hoặc phát đệ quy toàn bộ thư mục con. Các công cụ MCP tìm kiếm nhạc trên Xiaozhi tự động **ưu tiên phát nhạc Offline tại Local trước** khi tìm Zing MP3 / YouTube.
-  - Phát nhạc trực tiếp từ **URL âm thanh, YouTube (tìm kiếm & quản lý Playlist), Zing MP3**.
+  - **Kho Nhạc Offline (`/sdcard/VBotMusic`) & Cảnh báo dung lượng**: Lưu trữ nhạc `.mp3` trực tiếp trên phân vùng `/mnt/internal_sd` (kiểm tra tự động phân vùng và luôn bảo vệ chừa trống tối thiểu `700 MB`), hiển thị thanh dung lượng `/sdcard` kèm **cảnh báo sắp đầy** ở cả Thông tin hệ thống và Kho nhạc, hỗ trợ **tìm lọc nhanh không dấu đệ quy cả các thư mục con theo đúng thư mục hiện hành trên thanh đường dẫn**, tạo/đổi tên/xóa thư mục, tải lên nhiều file `.mp3` kèm thanh tiến trình `%`, **tải xuống trực tiếp file âm thanh** (streaming 8KB không tốn RAM), **chọn nhiều bài nhạc (kể cả từ kết quả tìm kiếm xuyên thư mục) đưa thẳng vào Playlist bất kỳ hoặc phát các bài đã chọn**, phát từng bài hoặc phát đệ quy toàn bộ thư mục con. Các công cụ MCP tìm kiếm nhạc trên Xiaozhi tự động **ưu tiên phát nhạc Offline tại Local trước** khi tìm Zing MP3 / YouTube.
+  - Phát nhạc trực tiếp từ **URL âm thanh, YouTube (tìm kiếm & quản lý Playlist kèm ô lọc nhanh không dấu và nút đẩy bài Lên đầu / Lên / Xuống), Zing MP3**.
   - **Đài Radio Online (VOV1, VOV2, VOV3, VOV Giao Thông HN/HCM...)** tích hợp bộ chuyển tiếp luồng nội bộ (`local_stream_proxy`) tương thích hoàn toàn với Android 5.1 và cho phép thêm/sửa kênh tùy ý.
   - Tự động lưu và khôi phục vị trí nghe dở cho **Nhạc, Truyện / Podcast dài (>3 phút)**.
-  - **Cấu hình Wi-Fi cả khi loa ở chế độ phát Hotspot (`192.168.43.1:8081`) & Auto SoftAP Fallback thông minh**: Hỗ trợ quét mạng Wi-Fi (kèm icon loading) và kết nối vào Wi-Fi nhà ngay khi loa ở chế độ Hotspot; tự bật Hotspot dự phòng khi mất Wi-Fi quá ngưỡng cấu hình (`30–180s`), đồng thời **tự dò kết nối lại Wi-Fi đã lưu mỗi 3 phút** (chờ tối đa `25s`, không ngắt khi có người đang mở WebUI trong `60s` gần nhất) và tự bật lại `192.168.43.1` nếu chưa thấy mạng.
-  - **Bộ chỉnh âm Equalizer 6 dải tần số** kèm Preset, Bass Boost, Loudness và Preamp (áp dụng đồng bộ cho cả Media, Spotify Connect và Multiroom).
+  - **Quản lý Nhiều Mạng Wi-Fi (Multi-WiFi), Wi-Fi Ưu Tiên & Đổi Tên Wi-Fi AP (Hotspot) Giữ Hậu Tố**: Quản lý danh sách các mạng Wi-Fi đã kết nối/đã lưu ngay trên WebUI, chọn **Wi-Fi kết nối ưu tiên #1** và áp dụng kết nối ngay hoặc xóa mạng cũ; hỗ trợ quét mạng Wi-Fi (kèm icon loading) và kết nối cả khi đang ở chế độ Hotspot (`192.168.43.1:8081`); khi mất kết nối mạng chính, loa **tự động dò và chuyển sang Wi-Fi ưu tiên / Wi-Fi đã lưu mạnh nhất** trước khi phải bật Hotspot dự phòng (`30–180s`), đồng thời tự dò lại Wi-Fi đã lưu mỗi `3 phút` trong lúc phát Hotspot (không ngắt khi có người đang mở WebUI trong `60s` gần nhất). Cho phép **đổi tiền tố tên Wi-Fi AP phát ra** (mặc định **`VBot_Phicomm_R1`**, ví dụ `VBot_Phicomm_R1_XXXX`) nhưng **luôn giữ nguyên hậu tố cố định cuối tên** để dễ phân biệt giữa nhiều loa Phicomm R1.
+  - **Bộ chỉnh âm Equalizer 6 dải tần số & Nhớ mức Âm Lượng Riêng cho từng nguồn phát (Per-Source Volume)**: EQ kèm Preset, Bass Boost, Loudness và Preamp (áp dụng đồng bộ cho Media, Spotify Connect và Multiroom); tính năng **Nhớ mức âm lượng riêng theo từng nguồn** (`YouTube / Local`, `Radio`, `Bluetooth`, `Spotify`, `AirPlay`, `Multiroom`) tự ghi nhớ mức âm lượng quen thuộc của mỗi nguồn và tự động kéo êm về đúng mức khi chuyển nguồn phát.
   - Hỗ trợ **DLNA / UPnP MediaRenderer** và **Bluetooth A2DP** (kèm danh sách quản lý thiết bị Bluetooth đã ghép đôi: xem trạng thái, ngắt kết nối và xóa thiết bị ngay trên WebUI).
 - **Tiện ích Gia đình, Giọng đọc AI TTS, Múi giờ & Lịch Âm - Dương Offline**:
   - Hỗ trợ **Google Translate TTS** (mặc định khi cài mới) và **Microsoft Edge Neural TTS** miễn phí không cần API Key với giọng đọc AI tiếng Việt tự nhiên (**Hoài My Nữ**, **Nam Minh Nam** cùng 14 giọng quốc tế, tùy chỉnh tốc độ & cao độ `pitch`, tự động chuyển dự phòng sang Google Translate TTS nếu mất kết nối máy chủ).
   - Chọn **Múi giờ** ngay trên thanh header WebUI (mặc định `UTC+7 Việt Nam`), áp dụng đồng bộ cho Đọc giờ, Điểm giờ chẵn, Báo thức, Không làm phiền (DND) và Lịch Âm.
   - Tính toán **Lịch Âm - Dương, Can Chi, Tiết Khí và Giờ Hoàng Đạo** hoàn toàn Offline trên thiết bị; tự động đọc lịch mỗi sáng với 3 chế độ chọn (**Chỉ Đọc Lịch Dương**, **Chỉ Đọc Lịch Âm**, **Đọc Cả Lịch Âm Và Lịch Dương**), nhắc trước 1 ngày và nhắc đúng sáng **Mùng 1 / Ngày Rằm**.
+  - **Nhắc Ngày Giỗ, Sinh Nhật & Sự Kiện Cá Nhân (Lịch Âm / Dương)** *(mục riêng)*: Cho phép thêm danh sách ngày giỗ, ngày lễ gia đình (Lịch Âm — tự xử lý tháng thiếu 29 ngày & tự quy đổi ngày Dương lịch tương ứng kèm đếm ngược) hoặc sinh nhật, kỷ niệm (Lịch Dương); chọn mốc tự nhắc **Trước 3 ngày / Trước 1 ngày / Đúng ngày** theo giờ đặt, tự đọc bằng **Nguồn giọng đọc TTS** đang chọn trên WebUI, tùy chọn âm lượng **Mặc Định Theo Hệ Thống** hoặc **Thiết Lập Mức Âm Lượng Riêng**, hỗ trợ đọc thử, đọc tổng hợp sự kiện sắp tới và sao lưu/khôi phục JSON.
   - **Báo thức thông minh đa tác vụ** tích hợp sẵn chuông báo thức mặc định **`reng_reng_reng.mp3`** và chuông điểm giờ mặc định **`Diem_Gio.mp3`** (có thể liệt kê & nghe thử 1 lần ngay trên WebUI, hoặc tải lên Nhạc chuông MP3 tùy chỉnh, Đọc TTS, Mở Đài Radio, Phát Playlist), hỗ trợ **Tăng dần âm lượng (Gentle Wake 16s)**, cấu hình **thời lượng phát chuông theo từng lịch** (mặc định `90` giây, tự lặp lại chuông đến khi hết giờ), **lặp lại theo thứ `T2–CN`**, **nhấn 1 lần phím cứng bên trên loa để dừng phiên chuông Báo thức / Điểm giờ / Cảnh báo HA**, **Điểm chuông báo giờ chẵn tùy chọn khung giờ `00–23h`** (đọc gọn *"Bây giờ là X giờ"*), **Hẹn giờ tắt nhạc giảm dần âm lượng (Sleep Timer)**, khung giờ **Không làm phiền (DND)** và **Chế độ Đêm tự động (Night Mode)** (giới hạn âm lượng, hạ Bass EQ & tắt LED chờ).
   - Quản lý thư viện **Nhạc chuông MP3 tùy chỉnh**, phát **Cảnh báo thông minh** (`doorbell`, `security`, `fire`, `warning`, `chime`, `alarm`), **Đàm thoại nội bộ (Intercom)** và **Broadcast TTS / Intercom đồng bộ toàn bộ loa R1 trong LAN**; tất cả các mục **Báo thức, Cảnh báo, Đàm thoại nội bộ & Lịch Âm** đều có tùy chọn âm lượng **Mặc Định Theo Hệ Thống** hoặc **Thiết Lập Mức Âm Lượng Riêng**.
   - **Lịch Tự Khởi Động Lại Định Kỳ & Watchdog RAM 24/7**: Cho phép đặt lịch tự **Restart App** (hỗ trợ mọi loa) hoặc **Reboot thiết bị** (cần quyền Root/Hệ thống) theo giờ và các ngày trong tuần (`T2–CN`), tùy chọn chỉ chạy khi loa đang rảnh, và **luôn khởi động im lặng 100%** (tự tắt âm thanh khởi động, đọc IP & âm kết nối) để tránh làm phiền ban đêm; kèm **Watchdog RAM 24/7** theo dõi bộ nhớ trống, tự khôi phục `shairport-sync` (AirPlay) / `go-librespot` (Spotify Connect) khi bị hệ thống dừng và dọn tệp tạm tự động.
@@ -206,9 +207,9 @@ adb -s <ip>:5555 shell rm -rf /sdcard/VBotMusic
 
 ## 6. Cấu trúc thư mục phát hành `Phicomm_R1`
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `03/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `03/12/2026-1` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
 - `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `Uninstall _R1_VBot.bat`, `Uninstall _R1_AIBOX.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `03/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `03/12/2026-1`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
