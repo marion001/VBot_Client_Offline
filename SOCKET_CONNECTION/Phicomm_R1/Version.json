@@ -1,4 +1,4 @@
-﻿{
+{
     "build_date":  "04/12/2026-3",
-    "description":  "Phiên bản 04/12/2026-3 (versionCode 18): Tắt mã hóa R8/JS giúp WebUI mượt và ổn định khi mở lâu, giữ WifiLock hiệu năng cao liên tục chống loa ngủ Wi-Fi/rớt gói, và tối ưu xử lý socket trên MiniWebUiServer."
+    "description":  "Phiên bản 04/12/2026-3 (versionCode 18): Tắt mã hóa R8/JS giúp WebUI chạy ổn định lâu dài không bị treo, giữ WifiLock hiệu năng cao liên tục chống ngủ Wi-Fi/mất gói, tối ưu xử lý socket MiniWebUiServer; bổ sung mục Logs Cat Hệ Thống lưu xoay vòng tại /sdcard/VBotLogs (mặc định 3 MB/file, tối đa 5 file, trần 200 MB, định dạng VBot_R1_HHmmss_ddMMyyyy.log) kèm Xem/Tải xuống/Xóa trực tiếp trên WebUI."
 }
