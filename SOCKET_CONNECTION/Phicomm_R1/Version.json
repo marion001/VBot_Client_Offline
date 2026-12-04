@@ -1,4 +1,4 @@
 ﻿{
-    "build_date":  "04/12/2026-2",
-    "description":  "Phiên bản 04/12/2026-2 (versionCode 17): Sửa công tắc LED chờ để các trạng thái nền như chờ, mic tắt, tạm dừng và mất kết nối đều gửi lệnh tắt LED khi tính năng bị tắt; trạng thái nghe/nói/xử lý vẫn có thể hiển thị. LED chính điều khiển qua msgcenter; lights_test chỉ điều khiển đèn viền và chỉ chạy khi phát nhạc."
+    "build_date":  "04/12/2026-3",
+    "description":  "Phiên bản 04/12/2026-3 (versionCode 18): Tắt mã hóa R8/JS giúp WebUI mượt và ổn định khi mở lâu, giữ WifiLock hiệu năng cao liên tục chống loa ngủ Wi-Fi/rớt gói, và tối ưu xử lý socket trên MiniWebUiServer."
 }
