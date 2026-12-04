@@ -1,4 +1,4 @@
 {
-    "build_date":  "04/12/2026-3",
-    "description":  "Phiên bản 04/12/2026-3 (versionCode 18): Tắt mã hóa R8/JS giúp WebUI chạy ổn định lâu dài không bị treo, giữ WifiLock hiệu năng cao liên tục chống ngủ Wi-Fi/mất gói, tối ưu xử lý socket MiniWebUiServer; bổ sung mục Logs Cat Hệ Thống lưu xoay vòng tại /sdcard/VBotLogs (mặc định 3 MB/file, tối đa 5 file, trần 200 MB, định dạng VBot_R1_HHmmss_ddMMyyyy.log) kèm Xem/Tải xuống/Xóa trực tiếp trên WebUI."
+    "build_date":  "04/12/2026-4",
+    "description":  "Phiên bản 04/12/2026-4 (versionCode 19): Tắt mã hóa R8/JS giúp WebUI chạy ổn định lâu dài không bị treo, giữ WifiLock hiệu năng cao liên tục chống ngủ Wi-Fi/mất gói, sửa triệt để lỗi tắt Bật LED Khi Chờ vẫn sáng LED xanh lá (505->504), bổ sung Logs Cat Hệ Thống (/sdcard/VBotLogs mặc định 3 MB/file, tối đa 5 file, trần 200 MB) kèm Xem/Sao chép/Tải xuống/Xóa trên WebUI."
 }
