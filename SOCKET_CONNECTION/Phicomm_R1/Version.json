@@ -1,4 +1,4 @@
 {
-    "build_date":  "05/12/2026-1",
-    "description":  "Phiên bản 05/12/2026-1 (versionCode 21): Bật lại R8 shrink gọn DEX (kèm -dontobfuscate -dontoptimize an toàn cho ART Android 5.1.1) để khắc phục triệt để lỗi crash GCDaemon MarkSweep::ProcessMarkStack khiến dịch vụ bị dừng và mất WifiLock/WebUI qua đêm."
+    "build_date":  "05/12/2026-2",
+    "description":  "Phiên bản 05/12/2026-2 (versionCode 22): Tối ưu toàn diện độ ổn định 24/7 — bổ sung Watchdog AlarmManager tự khởi chạy lại service mỗi 5 phút nếu bị hệ thống dừng/LMK, WebUI ServerSocket tự phục hồi/re-bind khi gặp lỗi mạng tạm thời, cache Config.load() trong RAM giảm mạnh áp lực GC & đọc SharedPreferences, lọc trùng logcat cũ khi khởi động lại trong FileLogManager, giữ R8 shrink an toàn (-dontobfuscate -dontoptimize)."
 }
