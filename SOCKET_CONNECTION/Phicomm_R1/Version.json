@@ -1,4 +1,4 @@
 {
-    "build_date":  "05/12/2026-2",
-    "description":  "Phiên bản 05/12/2026-2 (versionCode 22): Tối ưu toàn diện độ ổn định 24/7 — bổ sung Watchdog AlarmManager tự khởi chạy lại service mỗi 5 phút nếu bị hệ thống dừng/LMK, WebUI ServerSocket tự phục hồi/re-bind khi gặp lỗi mạng tạm thời, cache Config.load() trong RAM giảm mạnh áp lực GC & đọc SharedPreferences, lọc trùng logcat cũ khi khởi động lại trong FileLogManager, giữ R8 shrink an toàn (-dontobfuscate -dontoptimize)."
+    "build_date":  "05/12/2026-5",
+    "description":  "Phiên bản 05/12/2026-5 (versionCode 25): Bật android:vmSafeMode=true (--compiler-filter=interpret-only) để tránh lỗi trình biên dịch AOT dex2oat ART Android 5.1.1 sinh sai GC Stack Map gây crash GCDaemon SIGSEGV, bỏ gắn Equalizer/BassBoost/LoudnessEnhancer lên Global Mix session 0 (chỉ gắn theo từng session phát nhạc riêng), kèm tối ưu Watchdog 5 phút, tự phục hồi WebUI, cache Config và cắt giảm cấp phát nền."
 }
