@@ -1,4 +1,4 @@
 {
-    "build_date":  "04/12/2026-5",
-    "description":  "Phiên bản 04/12/2026-5 (versionCode 20): Giảm tần suất kiểm tra Bluetooth khi dịch vụ Bluetooth hệ thống đang khởi động lại để tránh spam DeadObjectException qua Binder, đồng thời bổ sung ghi nhận backtrace I/DEBUG vào Logs Cat Hệ Thống (/sdcard/VBotLogs) phục vụ chẩn đoán lỗi hệ thống."
+    "build_date":  "05/12/2026-1",
+    "description":  "Phiên bản 05/12/2026-1 (versionCode 21): Bật lại R8 shrink gọn DEX (kèm -dontobfuscate -dontoptimize an toàn cho ART Android 5.1.1) để khắc phục triệt để lỗi crash GCDaemon MarkSweep::ProcessMarkStack khiến dịch vụ bị dừng và mất WifiLock/WebUI qua đêm."
 }
