@@ -1,4 +1,4 @@
 {
-    "build_date":  "06/12/2026-2",
-    "description":  "Phiên bản 06/12/2026-2 (versionCode 28): Khắc phục triệt để giật tiếng & crash khi phát âm thanh Xiaozhi bằng bộ giải mã OPUS native của hệ thống Android (MediaCodec OMX.google.opus.decoder / libstagefright_soft_opusdec), tăng bộ đệm AudioTrack (~256ms) và ưu tiên luồng THREAD_PRIORITY_AUDIO; giữ nguyên độ ổn định 24/7 không crash GCDaemon SIGSEGV với android:vmSafeMode=true."
+    "build_date":  "06/12/2026-4",
+    "description":  "Phiên bản 06/12/2026-4 (versionCode 30): Hoàn thiện mục Thời Tiết - Vị Trí trên WebUI — bổ sung nút Lấy Vị Trí Hiện Tại tự điền tên & tọa độ Vĩ độ/Kinh độ theo IP loa, căn đều 3 thẻ dự báo bằng lưới responsive và ẩn dòng Mưa trống khi Open-Meteo không trả xác suất mưa; giữ nguyên MCP Xiaozhi self.weather.get, giải mã OPUS MediaCodec native và độ ổn định 24/7 với vmSafeMode=true."
 }
