@@ -1,4 +1,4 @@
 {
-    "build_date":  "06/12/2026",
-    "description":  "Phiên bản 06/12/2026 (versionCode 26): Khắc phục triệt để lỗi crash GCDaemon SIGSEGV trên Android 5.1.1 bằng android:vmSafeMode=true (--compiler-filter=interpret-only) kết hợp R8 shrink an toàn (-dontobfuscate -dontoptimize); bổ sung Watchdog AlarmManager 5 phút tự khôi phục service, WebUI ServerSocket tự re-bind, giữ WifiLock hiệu năng cao liên tục chống ngủ Wi-Fi, cache Config trong RAM giảm áp lực GC, sửa đăng ký mDNS lặp & giảm spam DeadObjectException Bluetooth, sửa triệt để tắt LED khi chờ (505->504), bổ sung Logs Cat Hệ Thống (/sdcard/VBotLogs mặc định 3 MB/file, tắt mặc định cho cài mới để bật khi cần debug)."
+    "build_date":  "06/12/2026-2",
+    "description":  "Phiên bản 06/12/2026-2 (versionCode 28): Khắc phục triệt để giật tiếng & crash khi phát âm thanh Xiaozhi bằng bộ giải mã OPUS native của hệ thống Android (MediaCodec OMX.google.opus.decoder / libstagefright_soft_opusdec), tăng bộ đệm AudioTrack (~256ms) và ưu tiên luồng THREAD_PRIORITY_AUDIO; giữ nguyên độ ổn định 24/7 không crash GCDaemon SIGSEGV với android:vmSafeMode=true."
 }
