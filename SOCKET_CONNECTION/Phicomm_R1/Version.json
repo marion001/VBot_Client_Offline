@@ -1,4 +1,4 @@
 {
-    "build_date":  "05/12/2026-5",
-    "description":  "Phiên bản 05/12/2026-5 (versionCode 25): Bật android:vmSafeMode=true (--compiler-filter=interpret-only) để tránh lỗi trình biên dịch AOT dex2oat ART Android 5.1.1 sinh sai GC Stack Map gây crash GCDaemon SIGSEGV, bỏ gắn Equalizer/BassBoost/LoudnessEnhancer lên Global Mix session 0 (chỉ gắn theo từng session phát nhạc riêng), kèm tối ưu Watchdog 5 phút, tự phục hồi WebUI, cache Config và cắt giảm cấp phát nền."
+    "build_date":  "06/12/2026",
+    "description":  "Phiên bản 06/12/2026 (versionCode 26): Khắc phục triệt để lỗi crash GCDaemon SIGSEGV trên Android 5.1.1 bằng android:vmSafeMode=true (--compiler-filter=interpret-only) kết hợp R8 shrink an toàn (-dontobfuscate -dontoptimize); bổ sung Watchdog AlarmManager 5 phút tự khôi phục service, WebUI ServerSocket tự re-bind, giữ WifiLock hiệu năng cao liên tục chống ngủ Wi-Fi, cache Config trong RAM giảm áp lực GC, sửa đăng ký mDNS lặp & giảm spam DeadObjectException Bluetooth, sửa triệt để tắt LED khi chờ (505->504), bổ sung Logs Cat Hệ Thống (/sdcard/VBotLogs mặc định 3 MB/file, tắt mặc định cho cài mới để bật khi cần debug)."
 }
