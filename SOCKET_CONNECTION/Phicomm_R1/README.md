@@ -1,6 +1,6 @@
 ﻿# VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `06/12/2026-4` (Tích hợp Xiaozhi `2.2.6`)
+- **Phiên bản phát hành hiện tại:** `09/12/2026` (Tích hợp Xiaozhi `2.2.6` & microWakeWord v2)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `06/12/2026-4`)
+## 1. Các tính năng nổi bật (Phiên bản `09/12/2026`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý.
@@ -17,9 +17,11 @@
   - **Loa Nhận (Receiver)**: Nhận luồng âm thanh đồng bộ **PCM 48kHz** thời gian thực từ **Loa chủ VBot / R1 (Coordinator)** trong mạng LAN (TCP `9850`, UDP Audio/Sync `9851`–`9852`), tự quảng bá mDNS (`vbot-<device_id>.local`), tinh chỉnh bù độ trễ riêng (`-150 ms` đến `+150 ms`) bằng thanh trượt trực quan & nút chỉnh nhanh `-10 / -5 / 0 / +5 / +10 ms`.
   - **Loa Phát Nhóm (Coordinator)**: Phát đồng bộ nhạc (bao gồm **Nhạc nội bộ, Radio, YouTube, Zing MP3, AirPlay 1 và Spotify Connect** không cần root!) từ R1 tới các loa R1/VBot khác trong LAN; tự xóa danh sách nhóm cũ khi khởi động lại app; quét loa LAN ổn định (`NsdManager` tuần tự + mDNS PTR trực tiếp); thanh trượt âm lượng từng loa (mặc định `20%`, áp dụng khi nhả tay); chỉnh bù trễ `ms` riêng cho từng loa (`-300 ms` đến `+300 ms`); lưu/áp dụng Preset nhóm loa 1 chạm; tự dừng phát khi xóa loa nhận; hiển thị đúng trạng thái đang phát nhạc & tuân thủ chặn mic/hotword khi phát nhạc.
   - **Công cụ Cân Trễ & Đo Phân Tích Đồng Bộ (Sync Calibration)**: Nút **Phát nhịp Tích-Tích** (`600ms/nhịp`) giúp chỉnh bù trễ theo tai thường trực tiếp; **Đo độ trễ mạng** (RTT min/TB/max, Jitter, gói trễ/mất) và **Đo phân tích tự động bằng Mic loa** (phát xung kiểm chuẩn 2000 Hz, tính độ lệch thực tế ±ms & độ tin cậy %, hỗ trợ nút 1 chạm áp dụng mức bù trễ khuyến nghị mà không xung đột Mic).
-- **Nhận diện từ khóa đánh thức (Wakeword)**:
-  - Hỗ trợ 3 chế độ: `client` (Snowboy xử lý trực tiếp trên loa Offline), `server` (gửi luồng mic về VBot Server xử lý), `none` (chỉ kích hoạt bằng nút cứng hoặc API).
-  - Quản lý đa mô hình Snowboy (`.pmdl`, `.umdl`): bật/tắt từng model, chỉnh độ nhạy riêng, tải lên/tải xuống/xóa model tùy chỉnh từ WebUI.
+- **Nhận diện từ khóa đánh thức (Hotword WakeUP — microWakeWord v2 & Snowboy)**:
+  - Hỗ trợ 4 chế độ ngay trong mục **Cấu Hình Chung Client / Server**: `microWakeWord v2 (Khuyên Dùng, mặc định khi cài mới)`, `Sử dụng ở Server` (VBot), `Snowboy (Độ Nhiễu Cao)` và `Không sử dụng` (nút cứng/API).
+  - **microWakeWord v2 (Offline trên loa, dùng được cho cả VBot Server & Xiaozhi AI)**: sử dụng thư viện native `libmicrowakeword_frontend.so` (biên dịch từ source C++ cho ARMv7 Android 5.1.1) + **TensorFlow Lite Streaming** (`VAR_HANDLE`, tắt XNNPACK ổn định tuyệt đối trên RK3229, CPU ~7%, PSS ~19.4 MB, tự reset trạng thái sau khoảng ngắt `> 600ms`). Đóng gói sẵn 7 model (`e_cu.tflite` mặc định bật, `vbot_oi.tflite`, `chao_ban.tflite`, `okay_nabu.tflite`, `hey_jarvis.tflite`, `hey_mycroft.tflite`, `alexa.tflite`), chỉnh riêng **Ngưỡng Cutoff (`0.20–0.99`)** & **Window (`1–20`)**, tải lên cặp `.tflite` + `.json` tùy chỉnh và tự động gập/mở gọn gàng các thẻ cấu hình VBot/Xiaozhi & microWakeWord/Snowboy theo lựa chọn.
+  - **Thời Tiết - Vị Trí (Open-Meteo & MCP Xiaozhi)**: tích hợp công tắc **Sử dụng** ngay trên tiêu đề thẻ (bật/tắt cả công cụ MCP `self.weather.get` trên Xiaozhi AI), tìm vị trí, nút **Lấy Vị Trí Hiện Tại** theo IP loa, hiển thị dự báo 3 ngày căn đều và nút **Đọc Thời Tiết Trên Loa** (chỉ đọc thời tiết hôm nay).
+  - **Snowboy (dự phòng)**: quản lý đa mô hình `.pmdl`, `.umdl` (bật/tắt từng model, chỉnh độ nhạy riêng, tải lên/tải xuống/xóa model tùy chỉnh từ WebUI).
 - **Bộ lọc thu âm Software MicDSP & VAD**:
   - Tự động kích hoạt chuỗi xử lý tín hiệu số phần mềm (**HPF 85Hz, khử vọng AEC, lọc nhiễu nền NS, cân bằng âm lượng AGC**) kết hợp **VAD** chống gửi khoảng lặng và công cụ kiểm tra Mic trực tiếp trên WebUI.
 - **Giải trí, AirPlay 1, Spotify Connect, Âm thanh & Equalizer 6 dải tần**:
@@ -208,10 +210,10 @@ adb -s <ip>:5555 shell rm -rf /sdcard/VBotMusic
 
 ## 6. Cấu trúc thư mục phát hành `Phicomm_R1`
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `06/12/2026-4` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `09/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
 - `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `Uninstall _R1_VBot.bat`, `Uninstall _R1_AIBOX.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `06/12/2026-4`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `09/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
 
