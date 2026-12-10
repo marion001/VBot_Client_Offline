@@ -1,4 +1,4 @@
 {
-    "build_date":  "09/12/2026-1",
-    "description":  "Phiên bản 09/12/2026-1 (versionCode 32): Bổ sung liên kết kho tải model wake word microWakeWord v2 chính thức do tác giả build (VBot_Offline/resource/microwakeword/models) ngay trong mục Cấu Hình Hotword Client trên WebUI; giữ nguyên đầy đủ microWakeWord v2 Offline (libmicrowakeword_frontend.so + TFLite Streaming tắt XNNPACK, 7 model đóng gói sẵn, mặc định e_cu.tflite), giao diện gập/mở thông minh VBot/Xiaozhi & microWakeWord/Snowboy, Thời Tiết - Vị Trí có công tắc Sử dụng và độ ổn định 24/7."
+    "build_date":  "10/12/2026",
+    "description":  "Phiên bản 10/12/2026 (versionCode 33): Tích hợp Truy Cập Từ Xa không cần Root qua Cloudflare Tunnel (Quick TryCloudflare & Named Tunnel Token kèm hướng dẫn lấy Token và tự lọc chuỗi eyJ...) hoặc Tailscale Funnel (--tun=userspace-networking, tự cấp chứng chỉ HTTPS Let's Encrypt qua --statedir, hỗ trợ Auth Key hoặc đăng nhập bằng link). Cơ chế loại trừ lẫn nhau (chỉ bật 1 trong 2, mặc định tắt tiết kiệm RAM) và tải binary ARMv7 chuyên biệt cho Android 5.1.1 theo yêu cầu từ thư mục tunnels/ giúp giữ APK nhẹ ~14 MB (tự ẩn nút tải khi đã cài sẵn, kèm nút sao chép URL có thông báo cho mạng LAN HTTP). Giữ nguyên microWakeWord v2, Thời Tiết - Vị Trí + MCP Xiaozhi và độ ổn định 24/7."
 }
