@@ -1,4 +1,4 @@
 {
-    "build_date":  "10/12/2026",
-    "description":  "Phiên bản 10/12/2026 (versionCode 33): Tích hợp Truy Cập Từ Xa không cần Root qua Cloudflare Tunnel (Quick TryCloudflare & Named Tunnel Token kèm hướng dẫn lấy Token và tự lọc chuỗi eyJ...) hoặc Tailscale Funnel (--tun=userspace-networking, tự cấp chứng chỉ HTTPS Let's Encrypt qua --statedir, hỗ trợ Auth Key hoặc đăng nhập bằng link). Cơ chế loại trừ lẫn nhau (chỉ bật 1 trong 2, mặc định tắt tiết kiệm RAM) và tải binary ARMv7 chuyên biệt cho Android 5.1.1 theo yêu cầu từ thư mục tunnels/ giúp giữ APK nhẹ ~14 MB (tự ẩn nút tải khi đã cài sẵn, kèm nút sao chép URL có thông báo cho mạng LAN HTTP). Giữ nguyên microWakeWord v2, Thời Tiết - Vị Trí + MCP Xiaozhi và độ ổn định 24/7."
+    "build_date":  "11/12/2026",
+    "description":  "Phiên bản 11/12/2026 (versionCode 34): Nâng cấp hotword e_cu.tflite (Ê cu) và bổ sung 2 hotword microWakeWord v2 mới gồm hey_vbot.tflite (Hey VBot) và ok_vbot.tflite (OK VBot) kèm đầy đủ manifest .json (tổng 9 model tích hợp sẵn, tự so khớp byte để cập nhật bản mới trên loa cũ). Bổ sung nút icon con mắt xem trực tiếp nội dung file .json cấu hình của từng hotword và nút Đặt lại mặc định theo JSON ngay trong bảng Cấu Hình Hotword Client (microWakeWord v2) trên WebUI. Giữ nguyên đầy đủ Cloudflare Tunnel / Tailscale Funnel, Thời Tiết - Vị Trí + MCP Xiaozhi và độ ổn định 24/7."
 }

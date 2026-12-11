@@ -1,6 +1,6 @@
 ﻿# VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `10/12/2026` (Tích hợp Xiaozhi `2.2.6`, microWakeWord v2 & Remote Tunnel)
+- **Phiên bản phát hành hiện tại:** `11/12/2026` (Tích hợp Xiaozhi `2.2.6`, microWakeWord v2 & Remote Tunnel)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `10/12/2026`)
+## 1. Các tính năng nổi bật (Phiên bản `11/12/2026`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý.
@@ -19,7 +19,7 @@
   - **Công cụ Cân Trễ & Đo Phân Tích Đồng Bộ (Sync Calibration)**: Nút **Phát nhịp Tích-Tích** (`600ms/nhịp`) giúp chỉnh bù trễ theo tai thường trực tiếp; **Đo độ trễ mạng** (RTT min/TB/max, Jitter, gói trễ/mất) và **Đo phân tích tự động bằng Mic loa** (phát xung kiểm chuẩn 2000 Hz, tính độ lệch thực tế ±ms & độ tin cậy %, hỗ trợ nút 1 chạm áp dụng mức bù trễ khuyến nghị mà không xung đột Mic).
 - **Nhận diện từ khóa đánh thức (Hotword WakeUP — microWakeWord v2 & Snowboy)**:
   - Hỗ trợ 4 chế độ ngay trong mục **Cấu Hình Chung Client / Server**: `microWakeWord v2 (Khuyên Dùng, mặc định khi cài mới)`, `Sử dụng ở Server` (VBot), `Snowboy (Độ Nhiễu Cao)` và `Không sử dụng` (nút cứng/API).
-  - **microWakeWord v2 (Offline trên loa, dùng được cho cả VBot Server & Xiaozhi AI)**: sử dụng thư viện native `libmicrowakeword_frontend.so` (biên dịch từ source C++ cho ARMv7 Android 5.1.1) + **TensorFlow Lite Streaming** (`VAR_HANDLE`, tắt XNNPACK ổn định tuyệt đối trên RK3229, CPU ~7%, PSS ~19.4 MB, tự reset trạng thái sau khoảng ngắt `> 600ms`). Đóng gói sẵn 7 model (`e_cu.tflite` mặc định bật, `vbot_oi.tflite`, `chao_ban.tflite`, `okay_nabu.tflite`, `hey_jarvis.tflite`, `hey_mycroft.tflite`, `alexa.tflite`), chỉnh riêng **Ngưỡng Cutoff (`0.20–0.99`)** & **Window (`1–20`)**, tải lên cặp `.tflite` + `.json` tùy chỉnh và tự động gập/mở gọn gàng các thẻ cấu hình VBot/Xiaozhi & microWakeWord/Snowboy theo lựa chọn.
+  - **microWakeWord v2 (Offline trên loa, dùng được cho cả VBot Server & Xiaozhi AI)**: sử dụng thư viện native `libmicrowakeword_frontend.so` (biên dịch từ source C++ cho ARMv7 Android 5.1.1) + **TensorFlow Lite Streaming** (`VAR_HANDLE`, tắt XNNPACK ổn định tuyệt đối trên RK3229, CPU ~7%, PSS ~19.4 MB, tự reset trạng thái sau khoảng ngắt `> 600ms`). Đóng gói sẵn **9 model** (`e_cu.tflite` bản nâng cấp mặc định bật, `hey_vbot.tflite`, `ok_vbot.tflite`, `vbot_oi.tflite`, `chao_ban.tflite`, `okay_nabu.tflite`, `hey_jarvis.tflite`, `hey_mycroft.tflite`, `alexa.tflite`), chỉnh riêng **Ngưỡng Cutoff (`0.20–0.99`)** & **Window (`1–20`)**, có **icon con mắt xem file `.json` cấu hình**, nút **Đặt lại mặc định theo JSON**, tải lên cặp `.tflite` + `.json` tùy chỉnh và tự động gập/mở gọn gàng các thẻ cấu hình VBot/Xiaozhi & microWakeWord/Snowboy theo lựa chọn.
   - **Thời Tiết - Vị Trí (Open-Meteo & MCP Xiaozhi)**: tích hợp công tắc **Sử dụng** ngay trên tiêu đề thẻ (bật/tắt cả công cụ MCP `self.weather.get` trên Xiaozhi AI), tìm vị trí, nút **Lấy Vị Trí Hiện Tại** theo IP loa, hiển thị dự báo 3 ngày căn đều và nút **Đọc Thời Tiết Trên Loa** (chỉ đọc thời tiết hôm nay).
   - **Truy Cập Từ Xa (Cloudflare Tunnel / Tailscale Funnel — Không cần Root)**: cho phép truy cập WebUI/API loa từ xa qua Internet không cần mở port Router; **chỉ cho phép bật 1 trong 2** (mặc định **Tắt** tiết kiệm RAM), tải binary ARMv7 chuyên biệt cho Android 5.1.1 theo yêu cầu từ `tunnels/` để giữ APK nhẹ **~14 MB** (tự ẩn nút tải khi đã cài sẵn). Hỗ trợ Cloudflare Quick Tunnel / Named Tunnel Token (có hướng dẫn & tự lọc `eyJ...`) và Tailscale Funnel (tự cấp chứng chỉ HTTPS Let's Encrypt, đăng nhập Auth Key hoặc link ngay trên WebUI).
   - **Snowboy (dự phòng)**: quản lý đa mô hình `.pmdl`, `.umdl` (bật/tắt từng model, chỉnh độ nhạy riêng, tải lên/tải xuống/xóa model tùy chỉnh từ WebUI).
@@ -211,11 +211,11 @@ adb -s <ip>:5555 shell rm -rf /sdcard/VBotMusic
 
 ## 6. Cấu trúc thư mục phát hành `Phicomm_R1`
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `10/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `11/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
 - `tunnels/`: Chứa 2 gói binary ARMv7 tĩnh chuyên biệt cho Android 5.1.1 (`cloudflared-android-arm.gz` 9.1 MB & `tailscale-android-arm.gz` 8.7 MB) để loa tự tải xuống khi người dùng bật Cloudflare Tunnel hoặc Tailscale Funnel.
 - `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `Uninstall _R1_VBot.bat`, `Uninstall _R1_AIBOX.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `10/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `11/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
 
