@@ -1,6 +1,6 @@
 ﻿# VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `11/12/2026` (Tích hợp Xiaozhi `2.2.6`, microWakeWord v2 & Remote Tunnel)
+- **Phiên bản phát hành hiện tại:** `11/12/2026-1` (Tích hợp Xiaozhi `2.2.6`, microWakeWord v2, Remote Tunnel & Google Cloud TTS)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `11/12/2026`)
+## 1. Các tính năng nổi bật (Phiên bản `11/12/2026-1`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý.
@@ -36,7 +36,8 @@
   - **Bộ chỉnh âm Equalizer 6 dải tần số & Nhớ mức Âm Lượng Riêng cho từng nguồn phát (Per-Source Volume)**: EQ kèm Preset, Bass Boost, Loudness và Preamp (áp dụng đồng bộ cho Media, Spotify Connect và Multiroom); tính năng **Nhớ mức âm lượng riêng theo từng nguồn** (`YouTube / Local`, `Radio`, `Bluetooth`, `Spotify`, `AirPlay`, `Multiroom`) tự ghi nhớ mức âm lượng quen thuộc của mỗi nguồn và tự động kéo êm về đúng mức khi chuyển nguồn phát.
   - Hỗ trợ **DLNA / UPnP MediaRenderer** và **Bluetooth A2DP** (kèm danh sách quản lý thiết bị Bluetooth đã ghép đôi: xem trạng thái, ngắt kết nối và xóa thiết bị ngay trên WebUI).
 - **Tiện ích Gia đình, Giọng đọc AI TTS, Múi giờ & Lịch Âm - Dương Offline**:
-  - Hỗ trợ **Google Translate TTS** (mặc định khi cài mới) và **Microsoft Edge Neural TTS** miễn phí không cần API Key với giọng đọc AI tiếng Việt tự nhiên (**Hoài My Nữ**, **Nam Minh Nam** cùng 14 giọng quốc tế, tùy chỉnh tốc độ & cao độ `pitch`, tự động chuyển dự phòng sang Google Translate TTS nếu mất kết nối máy chủ).
+  - Hỗ trợ **Google Cloud Text-to-Speech (WaveNet / Neural2 / Standard / Chirp 3 HD)**, **Microsoft Edge Neural TTS** (miễn phí không cần API Key: Hoài My Nữ, Nam Minh Nam và 14 giọng quốc tế) và **Google Translate TTS** (mặc định khi cài mới, tự dự phòng khi lỗi mạng).
+  - **Google Cloud TTS** hỗ trợ xác thực qua **File Service Account `.json`** (lưu bảo mật riêng trên loa quyền `0600`, **tuyệt đối không nằm trong APK** và không xuất khi Clone Config; hỗ trợ **Tải lên / Xem / Sửa / Xóa** trực tiếp trên WebUI kèm nút mở tài liệu hướng dẫn tạo file JSON) hoặc **Google Cloud API Key**; tích hợp sẵn **59 giọng đọc** (**40 giọng Tiếng Việt**: 30 giọng `Chirp 3: HD`, `Neural2`, `WaveNet`, `Standard` cùng các giọng quốc tế), nút **Tải danh sách giọng mới nhất trực tiếp từ Google Cloud API**, và nút **Nghe thử** ngay trên trình duyệt WebUI (dùng file mẫu công khai của Google không cần JSON/API Key, hỗ trợ cả Edge AI & Google Translate TTS).
   - Chọn **Múi giờ** ngay trên thanh header WebUI (mặc định `UTC+7 Việt Nam`), áp dụng đồng bộ cho Đọc giờ, Điểm giờ chẵn, Báo thức, Không làm phiền (DND) và Lịch Âm.
   - Tính toán **Lịch Âm - Dương, Can Chi, Tiết Khí và Giờ Hoàng Đạo** hoàn toàn Offline trên thiết bị; tự động đọc lịch mỗi sáng với 3 chế độ chọn (**Chỉ Đọc Lịch Dương**, **Chỉ Đọc Lịch Âm**, **Đọc Cả Lịch Âm Và Lịch Dương**), nhắc trước 1 ngày và nhắc đúng sáng **Mùng 1 / Ngày Rằm**.
   - **Nhắc Ngày Giỗ, Sinh Nhật & Sự Kiện Cá Nhân (Lịch Âm / Dương)** *(mục riêng)*: Cho phép thêm danh sách ngày giỗ, ngày lễ gia đình (Lịch Âm — tự xử lý tháng thiếu 29 ngày & tự quy đổi ngày Dương lịch tương ứng kèm đếm ngược) hoặc sinh nhật, kỷ niệm (Lịch Dương); chọn mốc tự nhắc **Trước 3 ngày / Trước 1 ngày / Đúng ngày** theo giờ đặt, tự đọc bằng **Nguồn giọng đọc TTS** đang chọn trên WebUI, tùy chọn âm lượng **Mặc Định Theo Hệ Thống** hoặc **Thiết Lập Mức Âm Lượng Riêng**, hỗ trợ đọc thử, đọc tổng hợp sự kiện sắp tới và sao lưu/khôi phục JSON.
@@ -211,11 +212,11 @@ adb -s <ip>:5555 shell rm -rf /sdcard/VBotMusic
 
 ## 6. Cấu trúc thư mục phát hành `Phicomm_R1`
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `11/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `11/12/2026-1` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
 - `tunnels/`: Chứa 2 gói binary ARMv7 tĩnh chuyên biệt cho Android 5.1.1 (`cloudflared-android-arm.gz` 9.1 MB & `tailscale-android-arm.gz` 8.7 MB) để loa tự tải xuống khi người dùng bật Cloudflare Tunnel hoặc Tailscale Funnel.
 - `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `Uninstall _R1_VBot.bat`, `Uninstall _R1_AIBOX.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `11/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `11/12/2026-1`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
 
