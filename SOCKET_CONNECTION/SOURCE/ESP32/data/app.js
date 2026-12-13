@@ -105,10 +105,7 @@ function renderStatus(){
 
 function renderConfig(){
   const c=state.config;
-  const isS3=String(state.status?.chip_target||'').startsWith('ESP32S3');
-  const gpioDefaults=isS3
-    ? {mbclk:5,mws:4,mdin:6,dbclk:15,dlrc:16,ddout:7,pled:48,bmic:41,bup:40,bdn:39,bwake:42,rclk:41,rdt:40,rsw:42,btsl_bclk:14,btsl_ws:21,btsl_din:47,btsl_tx:1,btsl_rx:2}
-    : {mbclk:14,mws:13,mdin:34,dbclk:27,dlrc:26,ddout:25,pled:23,bmic:32,bup:33,bdn:18,bwake:19,rclk:32,rdt:33,rsw:19,btsl_bclk:14,btsl_ws:13,btsl_din:35,btsl_tx:1,btsl_rx:3};
+  const gpioDefaults={mbclk:5,mws:4,mdin:6,dbclk:15,dlrc:16,ddout:7,pled:48,bmic:41,bup:40,bdn:39,bwake:42,rclk:41,rdt:40,rsw:42,btsl_bclk:14,btsl_ws:21,btsl_din:47,btsl_tx:1,btsl_rx:2};
   const h=[];
   h.push(tableBlock('Cấu Hình Máy Chủ Socket VBot',[
     select('startupmode','Chế độ khởi chạy',startupModes,c.client.startup_mode||'vbot_server','Không sử dụng: ESP32 không khởi tạo Mic và không kết nối WebSocket; WebUI, MQTT, mDNS, phát âm thanh, nút nhấn, LED và OTA vẫn hoạt động.'),
@@ -124,9 +121,11 @@ function renderConfig(){
   ]));
   const hasPsram = Boolean(c.audio.psram_active ?? state.status?.psram_active ?? c.audio.wakenet_supported);
   const wnSupported = Boolean(c.audio.wakenet_supported);
+  const localEngine = c.audio.local_hotword_engine || 'WakeNet';
+  const isMicroWakeWord = localEngine === 'microWakeWord v2';
   const wnOptionText = wnSupported
-    ? 'WakeNet On-Device PSRAM (ESP32 / S3)'
-    : (hasPsram ? 'WakeNet On-Device (Cần nạp firmware WakeNet)' : 'WakeNet On-Device [Không có PSRAM]');
+    ? `${localEngine} (trên thiết bị${isMicroWakeWord ? ' ESP32-S3' : ''})`
+    : (hasPsram ? `${localEngine} (cần firmware hỗ trợ)` : `${localEngine} (cần PSRAM)`);
   const hotwordModes = [
     ['server', 'Sử Dụng Hotword Ở Máy Chủ VBot'],
     ['wakenet', wnOptionText, !wnSupported],
@@ -136,23 +135,25 @@ function renderConfig(){
   if (!wnSupported && currentHotwordMode === 'wakenet') {
     currentHotwordMode = c.audio.hotword_stream_enabled ? 'server' : 'none';
   }
-  let wakenetModels = [];
-  if (c.audio.wakenet_models && c.audio.wakenet_models.length > 0) {
-    wakenetModels = c.audio.wakenet_models.map(m => [String(m.id), m.name]);
-  } else {
-    wakenetModels = [
-      ['0', 'Hi Lily (wn9_hilili_tts) [Mặc định]'],
-      ['1', 'Alexa (wn9_alexa)'],
-      ['2', 'Sophia (wn9_sophia_tts)'],
-      ['3', 'Jarvis (wn9_jarvis_tts)']
-    ];
-  }
+  const models = c.audio.wakenet_models?.length ? c.audio.wakenet_models : (isMicroWakeWord ? [] : [
+    { id: 0, name: 'Hi Lily', key: 'wn9_hilili_tts' },
+    { id: 1, name: 'Alexa', key: 'wn9_alexa' },
+    { id: 2, name: 'Sophia', key: 'wn9_sophia_tts' },
+    { id: 3, name: 'Jarvis', key: 'wn9_jarvis_tts' }
+  ]);
+  const hotwordLabel = model => {
+    const filename = model.filename || (isMicroWakeWord && !model.is_custom && model.key ? `${model.key}.tflite` : '');
+    return filename && filename !== model.name ? `${model.name} (${filename})` : model.name;
+  };
+  const wakenetModels = models.map(m => [String(m.id), hotwordLabel(m)]);
   h.push(tableBlock('Cấu Hình Âm Thanh / Mic',[
     check('micen','Bật Tắt Mic',c.audio.mic_enabled),
-    check('mvad','Lọc khoảng lặng thông minh (VAD) khi chờ đánh thức',c.audio.mic_vad_enabled!==false,'Khi bật VAD, ESP32 tự động ngắt gửi gói âm thanh lúc phòng yên tĩnh và dùng bộ đệm nhìn trước (Pre-Roll 128ms) để giữ nguyên độ nhạy đánh thức.'),
-    check('nsen','Lọc tiếng ồn môi trường AI (Noise Suppression - NS)',c.audio.ns_enabled===true,'Sử dụng mô hình mạng nơ-ron từ esp-sr để loại bỏ tiếng ồn quạt máy, điều hòa, tiếng gõ bàn phím (Mặc định: Tắt).'),
-    check('agcen','Tự động cân bằng & khuếch đại giọng nói (Auto Gain Control - AGC)',c.audio.agc_enabled===true,'Tự động tăng âm lượng khi người nói đứng xa (3-5 mét) và chống vỡ tiếng (Limiter) khi nói sát micro (Mặc định: Tắt).'),
-    input('agcgain','Mức khuếch đại mục tiêu AGC (dB: 0 - 30)',c.audio.agc_gain!=null?c.audio.agc_gain:12,'number','min="0" max="30"','12'),
+    check('mvad','Lọc khoảng lặng (VAD) khi chờ hotword máy chủ',c.audio.mic_vad_enabled!==false,'Giảm gửi âm thanh khi phòng yên tĩnh và gửi kèm 128 ms âm thanh trước lúc phát hiện tiếng nói.'),
+    ...(!isMicroWakeWord ? [
+      check('nsen','Lọc tiếng ồn môi trường AI (Noise Suppression - NS)',c.audio.ns_enabled===true,'Sử dụng mô hình mạng nơ-ron từ esp-sr để loại bỏ tiếng ồn quạt máy, điều hòa, tiếng gõ bàn phím (Mặc định: Tắt).'),
+      check('agcen','Tự động cân bằng & khuếch đại giọng nói (Auto Gain Control - AGC)',c.audio.agc_enabled===true,'Tự động tăng âm lượng khi người nói đứng xa (3-5 mét) và chống vỡ tiếng (Limiter) khi nói sát micro (Mặc định: Tắt).'),
+      input('agcgain','Mức khuếch đại mục tiêu AGC (dB: 0 - 30)',c.audio.agc_gain!=null?c.audio.agc_gain:12,'number','min="0" max="30"','12'),
+    ] : []),
     check('conv','Chế độ hội thoại',c.audio.conversation_mode),
     check('bootsnd','Âm thanh khi khởi động',c.audio.startup_sound_enabled),
     input('vol','Âm Lượng (0-100)',c.audio.volume,'number','min="0" max="100"','70'),
@@ -162,39 +163,55 @@ function renderConfig(){
 
   let hotwordTabContent = tableBlock('Cấu Hình Chế Độ Hotword / Đánh Thức',[
     select('hotword_mode','Chế độ Hotword / Đánh thức',hotwordModes,currentHotwordMode),
-    select('wn_model','Từ khóa WakeNet On-Device',wakenetModels,c.audio.wakenet_model!=null?c.audio.wakenet_model:'0','Chế độ WakeNet chạy trực tiếp trên chip ESP32/ESP32-S3 không tốn băng thông Wi-Fi ở chế độ chờ và đánh thức tức thì 0ms. Khi chọn Hotword Máy Chủ, ESP32 sẽ stream âm thanh về máy chủ VBot để nhận diện từ khóa "VBot ơi".')
+    select('wn_model',`Từ khóa ${localEngine}`,wakenetModels,c.audio.wakenet_model!=null?c.audio.wakenet_model:'0',
+      isMicroWakeWord
+        ? 'ESP32-S3 nhận diện từ khóa đã chọn. Thiết bị sẽ tải model mới sau khi lưu cấu hình và khởi động lại.'
+        : 'Thiết bị nhận diện từ khóa tại chỗ khi chọn chế độ này.')
   ]);
 
-  if (wnSupported) {
+  if (wnSupported && (c.audio.custom_hotwords_max ?? 5) > 0) {
     const customHotwords = c.audio.custom_hotwords || [];
     const customCount = c.audio.custom_hotwords_count || customHotwords.filter(cw => cw.active).length;
     const maxCustom = c.audio.custom_hotwords_max || 5;
+    const sensitivityCell = model => {
+      if (!isMicroWakeWord) return '';
+      if (!model || model.probability_cutoff == null) return '<td></td>';
+      const id = Number(model.id);
+      return `<td>
+        <div id="hwSensitivity-${id}" class="d-flex flex-wrap gap-2 align-items-end">
+          <label class="small">Ngưỡng (probability_cutoff)
+            <input class="form-control form-control-sm" type="number" min="0.000001" max="1" step="any"
+                   data-cutoff value="${esc(model.probability_cutoff)}">
+          </label>
+          <label class="small">Cửa sổ (sliding_window_size)
+            <input class="form-control form-control-sm" type="number" min="1" max="255" step="1"
+                   data-window value="${esc(model.sliding_window_size)}">
+          </label>
+          <button type="button" class="btn btn-outline-primary btn-sm" onclick="saveHotwordSensitivity(${id})">Lưu độ nhạy</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" onclick="saveHotwordSensitivity(${id}, true)">Mặc định</button>
+          <small class="w-100" role="status" data-result>Thông số gốc: ${esc(model.default_probability_cutoff)} / ${esc(model.default_sliding_window_size)}</small>
+        </div>
+      </td>`;
+    };
 
-    let hwRows = [];
-    const defaultList = [
-      { name: 'Hi Lily', key: 'wn9_hilili_tts' },
-      { name: 'Alexa', key: 'wn9_alexa' },
-      { name: 'Sophia', key: 'wn9_sophia_tts' },
-      { name: 'Jarvis', key: 'wn9_jarvis_tts' }
-    ];
-    defaultList.forEach((dh) => {
-      hwRows.push(`<tr>
-        <td><span class="badge bg-secondary">Mặc định</span> <strong>${esc(dh.name)}</strong></td>
-        <td><code>${esc(dh.key)}</code></td>
-        <td>Flash Partition</td>
+    const hwRows = models.filter(model => !model.is_custom).map(model => `<tr>
+        <td><span class="badge bg-secondary">${Number(model.id) === 0 ? 'Mặc định' : 'Tích hợp'}</span> <strong>${esc(hotwordLabel(model))}</strong></td>
+        <td><code>${esc(model.key)}</code></td>
+        <td>${isMicroWakeWord ? 'Nhúng trong firmware' : 'Phân vùng model'}</td>
+        ${sensitivityCell(model)}
         <td><span class="text-danger small fw-bold"><i class="bi bi-lock-fill"></i> Cố định (Không thể xóa)</span></td>
       </tr>`);
-    });
 
     for (let s = 0; s < maxCustom; s++) {
       const slotData = customHotwords.find(cw => cw.slot === s && cw.active);
       if (slotData) {
         hwRows.push(`<tr>
-          <td><span class="badge bg-success">Tùy chỉnh ${s+1}</span> <strong>${esc(slotData.name)}</strong></td>
+          <td><span class="badge bg-success">Tùy chỉnh ${s+1}</span> <strong>${esc(hotwordLabel({...slotData, is_custom: true}))}</strong></td>
           <td><code>${esc(slotData.key)}</code></td>
           <td>${fmtBytes(slotData.size || 0)}</td>
+          ${sensitivityCell(models.find(model => model.is_custom && model.slot === s))}
           <td>
-            <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteCustomHotword(${s}, '${esc(slotData.name)}')">
+            <button type="button" class="btn btn-outline-danger btn-sm" data-hotword-name="${esc(slotData.name)}" onclick="deleteCustomHotword(${s}, this.dataset.hotwordName)">
               <i class="bi bi-trash"></i> Xóa
             </button>
           </td>
@@ -208,16 +225,20 @@ function renderConfig(){
         <div class="card bg-light border p-3 mt-3">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div class="fw-bold text-primary"><i class="bi bi-cloud-arrow-up"></i> Tải Lên Hotword Mới (Còn trống ${maxCustom - customCount}/${maxCustom} slot)</div>
-            <a href="https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/ESP_WakeNet_Hotword_Sample" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">
+            ${isMicroWakeWord ? '' : `<a href="https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/ESP_WakeNet_Hotword_Sample" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">
               <i class="bi bi-github"></i> Danh Sách Mẫu WakeUp Hotword WakeNet
-            </a>
+            </a>`}
           </div>
           <div id="hotwordUploadBox">
             <div class="row g-2 align-items-center">
               <div class="col-md-5">
-                <label class="form-label small mb-1">Tệp mô hình WakeNet (.bin):</label>
-                <input class="form-control form-control-sm border-primary" type="file" id="hwFileInput" accept=".bin">
+                <label class="form-label small mb-1">${isMicroWakeWord ? 'Model microWakeWord v2 (.tflite)' : 'Model WakeNet (.bin)'}</label>
+                <input class="form-control form-control-sm border-primary" type="file" id="hwFileInput" accept="${isMicroWakeWord ? '.tflite' : '.bin'}">
               </div>
+              ${isMicroWakeWord ? `<div class="col-md-4">
+                <label class="form-label small mb-1">Manifest của model (.json)</label>
+                <input class="form-control form-control-sm" type="file" id="hwManifestInput" accept=".json">
+              </div>` : ''}
               <div class="col-md-4">
                 <label class="form-label small mb-1">Tên hiển thị gợi nhớ (tùy chọn):</label>
                 <input class="form-control form-control-sm" type="text" id="hwNameInput" placeholder="Ví dụ: VBot Ơi">
@@ -228,30 +249,32 @@ function renderConfig(){
                 </button>
               </div>
             </div>
-            <div class="form-text mt-1 text-muted small">Chỉ chấp nhận file nhị phân WakeNet đóng gói chuẩn <code>.bin</code> (dung lượng các mô hình chuẩn thường khoảng ~280KB - 300KB, hỗ trợ tải lên tối đa tới 2MB). Tải các mẫu có sẵn tại <a href="https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/ESP_WakeNet_Hotword_Sample" target="_blank" rel="noopener noreferrer">Danh Sách Mẫu WakeUp Hotword WakeNet</a>. Sau khi nạp thành công, từ khóa sẽ xuất hiện trong danh sách lựa chọn bên trên.</div>
+            <div class="form-text mt-1 text-muted small">${isMicroWakeWord
+              ? 'Chọn cặp .tflite (tối đa 256 KiB) và .json đi kèm. Sau khi tải lên, chọn từ khóa, lưu và khởi động lại.'
+              : 'Chọn tệp WakeNet đã đóng gói (.bin, tối đa 2 MB). Hotword đã nạp sẽ xuất hiện trong danh sách từ khóa.'}</div>
           </div>
         </div>`;
     } else {
       uploadCard = `
         <div class="alert alert-warning py-2 mt-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div><i class="bi bi-exclamation-triangle-fill"></i> Đã đạt giới hạn tối đa ${maxCustom} hotword tùy chỉnh. Vui lòng xóa bớt một hotword nếu muốn tải lên từ khóa mới.</div>
-          <a href="https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/ESP_WakeNet_Hotword_Sample" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm text-nowrap">
+          ${isMicroWakeWord ? '' : `<a href="https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/ESP_WakeNet_Hotword_Sample" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm text-nowrap">
             <i class="bi bi-github"></i> Danh Sách Mẫu WakeUp Hotword WakeNet
-          </a>
+          </a>`}
         </div>`;
     }
 
     hotwordTabContent += `
       <div id="wakenetManagerCard" class="card shadow-sm mb-4">
         <div class="card-header bg-dark text-white fw-bold d-flex justify-content-between align-items-center">
-          <span><i class="bi bi-mic"></i> Quản Lý Hotword On-Device (ESP WakeNet)</span>
+          <span><i class="bi bi-mic"></i> Quản lý hotword tùy chỉnh (${esc(localEngine)})</span>
           <span class="badge bg-primary text-white">${customCount}/${maxCustom} Tùy chỉnh</span>
         </div>
         <div class="card-body">
           <div class="table-responsive">
             <table class="table table-sm table-hover align-middle mb-0">
               <thead class="table-light">
-                <tr><th>Tên Hotword</th><th>Key nhận diện</th><th>Dung lượng</th><th>Thao tác</th></tr>
+                <tr><th>Tên Hotword</th><th>Key nhận diện</th><th>Dung lượng</th>${isMicroWakeWord ? '<th>Độ nhạy</th>' : ''}<th>Thao tác</th></tr>
               </thead>
               <tbody>
                 ${hwRows.join('')}
@@ -302,8 +325,8 @@ function renderConfig(){
   const btSlaveTable = tableBlock('Cấu Hình Nhận Bluetooth I2S & UART Slave (Từ ESP32 Thường)',[
     check('btsl_en','Kích hoạt nhận Bluetooth từ ESP32 thường',Boolean(c.bt_slave?.enabled),'Khi bật, ESP32-S3 sẽ kích hoạt luồng nhận tín hiệu âm thanh I2S từ ESP32 thường để phát ra loa và nháy LED WS2812. Xem <a href="https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-underline fw-bold">hướng dẫn flash, nạp chương trình ESP32 kết nối với ESP32S3</a>.'),
     input('btsl_bclk','BCLK / Bit Clock GPIO',c.bt_slave?.bclk??gpioDefaults.btsl_bclk,'number','',String(gpioDefaults.btsl_bclk),'Chân nhận xung nhịp Bit Clock từ ESP32 thường.'),
-    input('btsl_ws','WS / LRCK GPIO',c.bt_slave?.ws??gpioDefaults.btsl_ws,'number','',String(gpioDefaults.btsl_ws),'Chân nhận xung nhịp Word Select từ ESP32 thường (Tránh trùng với GPIO15 của DAC).'),
-    input('btsl_din','DIN / Data In GPIO',c.bt_slave?.din??gpioDefaults.btsl_din,'number','',String(gpioDefaults.btsl_din),'Chân nhận dữ liệu PCM từ ESP32 thường (Tránh trùng với GPIO16 của DAC).'),
+    input('btsl_ws','WS / LRCK GPIO',c.bt_slave?.ws??gpioDefaults.btsl_ws,'number','',String(gpioDefaults.btsl_ws),'Chân nhận xung nhịp Word Select từ ESP32 thường.'),
+    input('btsl_din','DIN / Data In GPIO',c.bt_slave?.din??gpioDefaults.btsl_din,'number','',String(gpioDefaults.btsl_din),'Chân nhận dữ liệu PCM từ ESP32 thường.'),
     input('btsl_tx','TX GPIO (Điều Khiển S3 -> ESP32)',c.bt_slave?.tx??gpioDefaults.btsl_tx,'number','',String(gpioDefaults.btsl_tx),'Chân TX UART của ESP32-S3 gửi lệnh điều khiển sang RX2 (GPIO16) của ESP32 thường (Mặc định: GPIO 1).'),
     input('btsl_rx','RX GPIO (Metadata ESP32 -> S3)',c.bt_slave?.rx??gpioDefaults.btsl_rx,'number','',String(gpioDefaults.btsl_rx),'Chân RX UART của ESP32-S3 nhận Tên bài hát/Ca sĩ từ TX2 (GPIO17) của ESP32 thường (Mặc định: GPIO 2).')
   ]);
@@ -374,11 +397,9 @@ function renderConfig(){
     check('dfsen','Giảm nhiệt độ chip bằng DFS (Dynamic Frequency Scaling)',c.system?.dfs_enabled===true,'Tự động hạ xung nhịp chip xuống 160MHz ở trạng thái chờ giúp giảm nhiệt 8-12°C và tăng lên 240MHz khi xử lý giọng nói / phát nhạc.'),
     check('logs','Hiển thị logs ra Serial (Baud rate 115200)',c.logs.serial)
   ]));
-  const defaults=isS3
-    ? [['Mic (GPIO Mặc Định)','WS 4 · SCK 5 · SD 6'],['MAX98357 (GPIO Mặc Định)','DIN 7 · BCLK 15 · LRC 16'],['Bluetooth I2S & UART (Mặc Định)','BCLK 14 · WS 21 · DIN 47 · TX 1 · RX 2'],['LED (GPIO Mặc Định)','GPIO48'],['Button (GPIO Mặc Định)','Wake 42 · Vol- 39 · Vol+ 40 · Mic 41']]
-    : [['Mic (GPIO Mặc Định)','WS 13 · SCK 14 · SD 34'],['MAX98357 (GPIO Mặc Định)','DIN 25 · BCLK 27 · LRC 26'],['Bluetooth I2S & UART (Mặc Định)','BCLK 14 · WS 13 · DIN 35 · TX 1 · RX 3'],['LED (GPIO Mặc Định)','GPIO23'],['Button (GPIO Mặc Định)','Mic 32 · Vol+ 33 · Vol- 18 · Wake 19']];
+  const defaults=[['Mic (GPIO Mặc Định)','WS 4 · SCK 5 · SD 6'],['MAX98357 (GPIO Mặc Định)','DIN 7 · BCLK 15 · LRC 16'],['Bluetooth I2S & UART (Mặc Định)','BCLK 14 · WS 21 · DIN 47 · TX 1 · RX 2'],['LED (GPIO Mặc Định)','GPIO48'],['Button (GPIO Mặc Định)','Wake 42 · Vol- 39 · Vol+ 40 · Mic 41']];
   document.getElementById('configMount').innerHTML=`<section class="config-shell">
-    <div class="config-title"><h2>Cấu hình thiết bị</h2><span>${isS3?'ESP32-S3':'ESP32'} · Thay đổi được áp dụng sau khi khởi động lại</span></div>
+    <div class="config-title"><h2>Cấu hình thiết bị</h2><span>ESP32-S3 N16R8 · Thay đổi được áp dụng sau khi khởi động lại</span></div>
     <ul class="nav nav-tabs" role="tablist">
       <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#cfgServer" type="button">Máy chủ</button></li>
       <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#cfgAudio" type="button">Âm thanh</button></li>
@@ -623,8 +644,7 @@ function updateInputModeUi(){
 }
 
 function validateGpioUi(){
-  const isS3=String(state.status?.chip_target||'').startsWith('ESP32S3');
-  const get=n=>Number(document.querySelector(`[name=${n}]`)?.value);
+  const get=n=>document.querySelector(`[name=${n}]`)?.valueAsNumber;
   const enabled=n=>!!document.querySelector(`[name=${n}]`)?.checked;
   const rotary=document.querySelector('[name=inputmode]')?.value==='rotary';
   const standalone=document.querySelector('[name=startupmode]')?.value==='standalone';
@@ -632,7 +652,7 @@ function validateGpioUi(){
   if(enabled('leden'))pins.push(['pled','LED WS2812',get('pled'),'out']);
   if(!standalone)pins.push(['mbclk','Mic SCK',get('mbclk'),'out'],['mws','Mic WS',get('mws'),'out'],['mdin','Mic SD',get('mdin'),'in']);
   pins.push(['dbclk','DAC BCLK',get('dbclk'),'out'],['dlrc','DAC LRC',get('dlrc'),'out'],['ddout','DAC DIN',get('ddout'),'out']);
-  if(enabled('btsl_en'))pins.push(['btsl_bclk','Bluetooth BCLK',get('btsl_bclk'),'in'],['btsl_ws','Bluetooth WS',get('btsl_ws'),'in'],['btsl_din','Bluetooth DIN',get('btsl_din'),'in']);
+  if(enabled('btsl_en'))pins.push(['btsl_bclk','Bluetooth BCLK',get('btsl_bclk'),'in'],['btsl_ws','Bluetooth WS',get('btsl_ws'),'in'],['btsl_din','Bluetooth DIN',get('btsl_din'),'in'],['btsl_tx','Bluetooth UART TX',get('btsl_tx'),'out'],['btsl_rx','Bluetooth UART RX',get('btsl_rx'),'in']);
   if(enabled('btnen')){
     if(rotary)pins.push(['rclk','Rotary CLK',get('rclk'),'pullup'],['rdt','Rotary DT',get('rdt'),'pullup'],['rsw','Rotary SW',get('rsw'),'pullup']);
     else {
@@ -643,10 +663,10 @@ function validateGpioUi(){
   }
   document.querySelectorAll('#cfgGpio input[type=number]').forEach(el=>el.setCustomValidity(''));
   const errors=[];
-  const validPin=p=>Number.isInteger(p)&&p>=0&&(isS3?(p<=48&&!(p>=22&&p<=37)):(p<=39&&p!==20&&p!==24&&!(p>=6&&p<=11)));
-  const canOut=p=>validPin(p)&&!(isS3?p===46:p>=34&&p<=39);
-  const straps=isS3?[0,3,45,46]:[0,2,5,12,15];
-  const fastLed=[0,2,4,5,12,13,14,15,16,17,18,19,21,22,23,25,27,32,33,48];
+  const validPin=p=>Number.isInteger(p)&&((p>=0&&p<=21)||(p>=38&&p<=48));
+  const canOut=p=>validPin(p)&&p!==46;
+  const straps=[0,3,45,46];
+  const fastLed=[2,4,5,12,13,14,15,16,17,18,19,21,48];
   pins.forEach(([field,label,pin,kind])=>{
     let reason='';
     if(!validPin(pin))reason='không hợp lệ với chip';
@@ -849,7 +869,7 @@ async function boot(){
     document.getElementById('actionsMount').insertAdjacentHTML('afterend','<div id="littlefsMount"></div>');
     renderLittleFsPlaceholder();
     setBusy(false,'Giao diện cấu hình WebUI đã sẵn sàng');
-    // Không tự mở TLS khi vừa tải WebUI. ESP32 không PSRAM có thể không còn
+    // Chỉ mở TLS khi người dùng yêu cầu kiểm tra cập nhật. Thiết bị có thể không còn
     // khối heap liên tục đủ lớn nếu WebSocket, MQTT và phản hồi WebUI cùng chạy.
     // Người dùng vẫn có thể kiểm tra bằng nút "Kiểm tra cập nhật".
   }catch(err){
@@ -860,37 +880,90 @@ async function boot(){
     bootInProgress=false;
   }
 }
+window.saveHotwordSensitivity = async function(id, restore = false) {
+  const editor = document.getElementById(`hwSensitivity-${id}`);
+  if (!editor) return;
+  const cutoff = editor.querySelector('[data-cutoff]');
+  const windowField = editor.querySelector('[data-window]');
+  const result = editor.querySelector('[data-result]');
+  if (!restore && (!cutoff.value || !windowField.value || !cutoff.reportValidity() || !windowField.reportValidity())) {
+    result.textContent = 'Nhập ngưỡng từ 0.000001 đến 1 và cửa sổ từ 1 đến 255.';
+    return;
+  }
+  const buttons = editor.querySelectorAll('button');
+  buttons.forEach(button => button.disabled = true);
+  result.textContent = 'Đang lưu…';
+  try {
+    const body = new URLSearchParams({id: String(id)});
+    if (restore) {
+      body.set('reset', '1');
+    } else {
+      body.set('probability_cutoff', cutoff.value);
+      body.set('sliding_window_size', windowField.value);
+    }
+    const response = await fetch('/hotword_sensitivity', {method: 'POST', body});
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || 'Không lưu được độ nhạy.');
+    cutoff.value = data.probability_cutoff;
+    windowField.value = data.sliding_window_size;
+    const original = `Thông số gốc: ${data.default_probability_cutoff} / ${data.default_sliding_window_size}`;
+    result.textContent = `${restore ? 'Đã khôi phục mặc định.' : 'Đã lưu và áp dụng.'} ${original}`;
+  } catch (err) {
+    result.textContent = err.message;
+  } finally {
+    buttons.forEach(button => button.disabled = false);
+  }
+};
+
 window.uploadCustomHotword = async function(e) {
   if (e) e.preventDefault();
   const fileInput = document.getElementById('hwFileInput');
+  const manifestInput = document.getElementById('hwManifestInput');
   const nameInput = document.getElementById('hwNameInput');
   const btn = document.getElementById('hwUploadBtn');
   if (!fileInput || !fileInput.files.length) {
-    alert("Vui lòng chọn một tệp mô hình .bin!");
+    alert("Vui lòng chọn tệp mô hình.");
     return false;
   }
   const file = fileInput.files[0];
-  if (!file.name.toLowerCase().endsWith('.bin')) {
-    alert("Chỉ chấp nhận tệp định dạng .bin đóng gói của WakeNet!");
+  const suffix = manifestInput ? '.tflite' : '.bin';
+  if (!file.name.toLowerCase().endsWith(suffix)) {
+    alert(`Vui lòng chọn tệp mô hình ${suffix}.`);
     return false;
   }
-
-  const fd = new FormData();
-  fd.append('file', file, file.name);
-  if (nameInput && nameInput.value.trim().length > 0) {
-    fd.append('name', nameInput.value.trim());
-  }
+  const name = nameInput?.value.trim() || '';
 
   if (btn) {
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang nạp...';
   }
 
-  const uploadUrl = (nameInput && nameInput.value.trim().length > 0)
-    ? `/upload_hotword?name=${encodeURIComponent(nameInput.value.trim())}`
-    : '/upload_hotword';
-
   try {
+    const fd = new FormData();
+    let uploadUrl = '/upload_hotword';
+    if (manifestInput) {
+      const manifest = manifestInput.files[0];
+      if (!manifest || !manifest.name.toLowerCase().endsWith('.json') || manifest.size > 2048) {
+        throw new Error('Chọn manifest .json đi kèm model (tối đa 2 KiB).');
+      }
+      if (file.size > 256 * 1024) throw new Error('Model vượt quá 256 KiB.');
+      const metadata = JSON.parse(await manifest.text());
+      if (metadata?.type !== 'micro' || metadata.version !== 2) {
+        throw new Error('Manifest phải thuộc microWakeWord v2.');
+      }
+      if (name) metadata.wake_word = name;
+      const encoder = new TextEncoder();
+      if (encoder.encode(file.name).length > 127) throw new Error('Tên tệp model vượt quá 127 byte.');
+      metadata.original_model_filename = file.name;
+      const json = encoder.encode(JSON.stringify(metadata));
+      if (json.length > 2048) throw new Error('Manifest vượt quá 2 KiB.');
+      const prefix = new DataView(new ArrayBuffer(4));
+      prefix.setUint32(0, json.length, true);
+      fd.append('file', new Blob([prefix.buffer, json, file]), 'microwakeword.model');
+    } else {
+      fd.append('file', file, file.name);
+      if (name) uploadUrl += `?name=${encodeURIComponent(name)}`;
+    }
     const res = await fetch(uploadUrl, {
       method: 'POST',
       body: fd
@@ -907,7 +980,7 @@ window.uploadCustomHotword = async function(e) {
       }
     }
   } catch (err) {
-    alert("Lỗi kết nối khi tải lên: " + err.message);
+    alert("Lỗi khi tải lên: " + err.message);
     if (btn) {
       btn.disabled = false;
       btn.innerHTML = '<i class="bi bi-upload"></i> Nạp Hotword';

@@ -1,0 +1,4 @@
+{
+    "build_date":  "13/12/2026",
+    "description":  "Phiên bản 13/12/2026 (Tối ưu riêng cho ESP32-S3 N16R8 - 16MB QIO Flash, 8MB Octal PSRAM): Bổ sung bản microWakeWord v2 (7 từ khóa nhúng sẵn + 5 slot tùy chỉnh, tối ưu SIMD ESP-NN trên ESP32-S3); tối ưu toàn diện độ ổn định đa tác vụ FreeRTOS chống crash/WDT: cân bằng lại Core 0/Core 1 cho micTask/dacTask/websocketTask/ledTask, chuyển giao I2S_NUM_0 an toàn với cơ chế abort tức thời giữa VBot/AirPlay/BT-Slave, sửa tràn bộ đệm ALAC \u0026 đưa buffer giải mã lên PSRAM, gia cố AirPlay 4-Stage Pipeline/DLNA/BT-Slave (mutex, keep-alive, tắt task an toàn), sửa race MQTT cross-core, bỏ block portMAX_DELAY trên AsyncTCP WebUI, tách khóa NVS, tăng LittleFS maxOpenFiles lên 10, bảo vệ cờ lưu NVS trễ bằng spinlock và tối ưu chống ghi mòn Flash NVS."
+}

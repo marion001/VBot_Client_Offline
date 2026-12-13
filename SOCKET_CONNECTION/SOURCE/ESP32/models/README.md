@@ -2,12 +2,14 @@
 
 Thư mục này chứa các tệp nhị phân mô hình nhận diện từ khóa đánh thức **WakeNet9 (On-Device Wake Word Engine)** dành riêng cho ESP32-S3 có PSRAM.
 
+Các model `.tflite` trong [`microwakeword/`](microwakeword/) được nhúng khi build firmware microWakeWord v2 cho ESP32-S3. Chọn một trong bảy từ khóa trên WebUI. Mặc định là **Ê cu**.
+
 ---
 
 ## 1. Giới thiệu WakeNet9 trên ESP32-S3
 
 - **WakeNet9** là kiến trúc mạng nơ-ron nhận diện giọng nói đánh thức tiên tiến nhất của Espressif, được tối ưu hóa cho tập lệnh vector của ESP32-S3.
-- **Hoạt động Offline 100%**: Xử lý trực tiếp trên phần cứng ESP32-S3 với độ trễ phản hồi tức thì (~0ms).
+- **Nhận diện trên chip**: WakeNet xử lý từ khóa trên ESP32-S3. Máy chủ VBot xử lý lệnh sau khi đánh thức.
 - **Tiết kiệm tài nguyên**: Ở trạng thái chờ đánh thức, ESP32 không cần gửi stream âm thanh liên tục qua Wi-Fi về máy chủ, giúp giảm tải mạng và máy chủ VBot.
 
 ---
@@ -43,14 +45,14 @@ Tất cả 18 mô hình WakeNet9 chính thức của Espressif đã được đ�
 
 1. Mở trình duyệt và truy cập địa chỉ IP của ESP32-S3 (ví dụ: `http://192.168.14.147`).
 2. Vào tab **`Cấu Hình Hotword WakeUP`**.
-3. Tại ô **Chế độ Hotword / Đánh thức**, chọn **`WakeNet On-Device (ESP32-S3)`**.
-4. Cuộn xuống phần **Quản Lý Hotword On-Device (ESP32-S3 WakeNet)**:
+3. Tại ô **Chế độ Hotword / Đánh thức**, chọn **WakeNet (trên thiết bị)**.
+4. Cuộn xuống phần **Quản Lý Hotword On-Device (ESP WakeNet)**:
    - Nhấn **Chọn tệp** và chọn file `.bin` bất kỳ trong danh sách ở trên (ví dụ `wn9_alexa.bin` hoặc `wn9_jarvis_tts.bin`).
    - Nhập tên hiển thị gợi nhớ (tùy chọn, ví dụ: `Trợ Lý Jarvis`, `Alexa`).
    - Nhấn nút **Nạp Hotword**.
 5. Sau khi nạp thành công:
    - Từ khóa mới sẽ xuất hiện trong bảng danh sách hotword tùy chỉnh.
-   - Chọn từ khóa vừa nạp tại mục dropdown **`Từ khóa WakeNet On-Device`**.
+   - Chọn từ khóa vừa nạp tại mục **Từ khóa WakeNet**.
    - Nhấn **Lưu cấu hình & khởi động lại**.
 
 > [!NOTE]

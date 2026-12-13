@@ -110,7 +110,7 @@ void srmodel_spiffs_deinit(srmodel_list_t *models);
  *
  * @return the base path od srmodel spiffs
  */
-char *get_model_base_path(void);
+const char *get_model_base_path(void);
 
 /**
  * @brief Return static srmodel pointer.

@@ -1,24 +1,26 @@
 # VBot Client Offline
 
-Hệ thống Client thông minh dành riêng cho **VBot Assistant (Loa Chủ)**, hỗ trợ kết nối qua chuẩn **WebSocket (Socket Connection)**, tích hợp nhận diện từ khóa đánh thức WakeNet On-Device, module thu Bluetooth A2DP âm thanh nổi, giao diện WebUI điều khiển hiện đại và đồng bộ hoàn toàn với **Home Assistant**.
+Hệ thống Client thông minh dành riêng cho **VBot Assistant (Loa Chủ)**, tập trung tối ưu hóa toàn diện cho **ESP32-S3 N16R8 (16MB QIO Flash, 8MB Octal PSRAM)** qua chuẩn **WebSocket (Socket Connection)**, tích hợp nhận diện từ khóa đánh thức ngoại tuyến (**microWakeWord v2** & **WakeNet9**), AirPlay 1, DLNA, module thu Bluetooth A2DP âm thanh nổi, giao diện WebUI hiện đại và đồng bộ hoàn toàn với **Home Assistant**.
+
+> ⚡ **Nạp Firmware trực tiếp trên trình duyệt (Web Flasher):**  
+> 👉 [**Mở VBot Web Flasher (GitHub Pages)**](https://marion001.github.io/VBot_Client_Offline/) *(hỗ trợ Chrome / Edge qua USB, dùng thẳng các file `.bin` trong kho này)*
 
 ---
 
 ## 1. Cấu Trúc Thư Mục Dự Án
 
-* 📁 [**SOCKET_CONNECTION/**](SOCKET_CONNECTION/): Thư mục chứa toàn bộ firmware nhị phân (.bin), bảng phân vùng và tài liệu cho 9 biến thể ESP32 / ESP32-S3:
-  * `ESP32` / `ESP32_WakeNet`: Dành cho ESP32 WROOM / WROVER / Dev Module.
-  * `ESP32S3`: Dành cho ESP32-S3 Flash 8MB (không PSRAM).
-  * `ESP32S3_N8R2` / `ESP32S3_N8R2_WakeNet`: ESP32-S3 Flash 8MB + 2MB PSRAM QSPI.
-  * `ESP32S3_N8R8` / `ESP32S3_N8R8_WakeNet`: ESP32-S3 Flash 8MB + 8MB PSRAM OPI.
-  * `ESP32S3_N16R8` / `ESP32S3_N16R8_WakeNet`: ESP32-S3 Flash 16MB + 8MB PSRAM OPI (Hỗ trợ WakeNet đa từ khóa offline).
+* 🌐 [**index.html**](index.html) & [**flasher/**](flasher/): Trang Web Flasher (ESP Web Tools) nạp trực tiếp firmware qua cổng USB từ GitHub Pages.
+* 📁 [**SOCKET_CONNECTION/**](SOCKET_CONNECTION/): Thư mục chứa toàn bộ firmware nhị phân (`.bin`), bảng phân vùng và tài liệu cho **ESP32-S3 N16R8**:
+  * [`ESP32S3_N16R8_MicroWakeWord`](SOCKET_CONNECTION/ESP32S3_N16R8_MicroWakeWord/) *(Khuyên dùng / Mặc định)*: ESP32-S3 N16R8 tích hợp **microWakeWord v2** (7 từ khóa nhúng sẵn + 5 slot tùy chỉnh, ESP-NN SIMD, LittleFS ~8MB).
+  * [`ESP32S3_N16R8_WakeNet`](SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/): ESP32-S3 N16R8 tích hợp **ESP-SR WakeNet9** + AEC/NS/AGC (4 từ khóa mặc định + 5 slot `.bin` tùy chỉnh).
+  * [`ESP32S3_N16R8`](SOCKET_CONNECTION/ESP32S3_N16R8/): Bản tiêu chuẩn dùng hotword trên máy chủ VBot, tối ưu gọn nhẹ với LittleFS ~8MB.
   * 🎵 [**Bluetooth_ESP32_RECEIVER/**](SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/): **Module bộ thu âm thanh Bluetooth A2DP Sink (ESP32 Thường)** kết nối qua I2S Slave và UART với ESP32-S3, kèm file nạp `.bin` và sơ đồ đấu nối chi tiết.
   * 📁 `Phicomm_R1`: Client dành riêng cho loa thông minh Phicomm R1.
   * 📁 `SOURCE/ESP32`: Toàn bộ mã nguồn hoàn chỉnh C++/Arduino/PlatformIO và giao diện WebUI.
 
 ---
 
-## 2. Các Tính Năng Nổi Bật (Phiên bản 15/11/2026)
+## 2. Các Tính Năng Nổi Bật (Phiên bản 13/12/2026)
 
 1. **Module Thu Bluetooth A2DP & Điều Khiển Toàn Diện**:
    - Nhận nhạc chất lượng cao từ điện thoại/PC qua ESP32 thường, truyền tín hiệu số PCM sang ESP32-S3 qua **I2S Slave RX** (44.1kHz Stereo).

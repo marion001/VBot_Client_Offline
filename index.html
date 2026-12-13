@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VBot Client ESP32-S3 N16R8 — Web Flasher</title>
+  <meta name="description" content="Nạp trực tiếp firmware VBot Client cho ESP32-S3 N16R8 (microWakeWord v2, WakeNet9, Tiêu chuẩn) và Bluetooth ESP32 Receiver ngay trên trình duyệt.">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121b2e;
+      --panel-alt: #18233a;
+      --border: #253453;
+      --border-active: #38bdf8;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-hover: #0284c7;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.45rem, 3vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .header-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: border-color .15s ease, background .15s ease;
+    }
+
+    .pill-link:hover {
+      border-color: var(--accent);
+      background: var(--panel-alt);
+    }
+
+    .alert {
+      padding: 14px 16px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-size: 0.92rem;
+      border: 1px solid;
+      display: none;
+    }
+
+    .alert.show { display: block; }
+
+    .alert-warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 12px;
+      font-weight: 700;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .card {
+      text-align: left;
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      color: inherit;
+      cursor: pointer;
+      transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-family: inherit;
+    }
+
+    .card:hover {
+      border-color: #476399;
+      background: var(--panel-alt);
+      transform: translateY(-1px);
+    }
+
+    .card.active {
+      border-color: var(--border-active);
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.14), rgba(18, 27, 46, 0.95));
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 10px 28px rgba(2, 132, 199, 0.16);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-rec { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badge-chip { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-bt { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.38); }
+
+    .card-desc {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .card-meta {
+      margin-top: auto;
+      padding-top: 6px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      opacity: 0.85;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .flash-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .flash-header h2 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+    }
+
+    .version-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .version-chip {
+      background: rgba(14, 165, 233, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(14, 165, 233, 0.35);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .mode-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .mode-option {
+      flex: 1 1 260px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--panel-alt);
+      cursor: pointer;
+      transition: border-color .15s ease;
+    }
+
+    .mode-option:has(input:checked) {
+      border-color: var(--border-active);
+      background: rgba(14, 165, 233, 0.1);
+    }
+
+    .mode-option input {
+      margin-top: 3px;
+      accent-color: var(--accent);
+    }
+
+    .mode-option strong {
+      display: block;
+      font-size: 0.92rem;
+    }
+
+    .mode-option span {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .flash-btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.35);
+      transition: transform .12s ease, filter .15s ease;
+    }
+
+    .flash-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .flash-btn:active {
+      transform: translateY(0);
+    }
+
+    .flash-note {
+      font-size: 0.86rem;
+      color: var(--muted);
+      flex: 1 1 280px;
+    }
+
+    .changelog {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 3px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: rgba(148, 163, 184, 0.14);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.85em;
+      color: #7dd3fc;
+    }
+
+    .dl-link {
+      color: #38bdf8;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .dl-link:hover { text-decoration: underline; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .steps-list {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      color: #cbd5e1;
+      font-size: 0.9rem;
+    }
+
+    .steps-list li { margin-bottom: 8px; }
+
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    footer a { color: #7dd3fc; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    .unsupported-msg {
+      color: #fca5a5;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>VBot Client — Web Flasher (ESP32-S3 N16R8)</h1>
+        <p>Nạp firmware trực tiếp qua cổng USB từ GitHub — dùng thẳng các file <code>.bin</code> trong kho phát hành.</p>
+      </div>
+      <div class="header-links">
+        <a class="pill-link" href="https://github.com/marion001/VBot_Client_Offline" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="pill-link" href="https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/SOURCE/ESP32" target="_blank" rel="noopener">Mã nguồn PlatformIO</a>
+        <a class="pill-link" href="https://github.com/marion001/VBot_Offline" target="_blank" rel="noopener">VBot Assistant (Loa Chủ)</a>
+      </div>
+    </header>
+
+    <div id="browserAlert" class="alert alert-warn">
+      <strong>Trình duyệt chưa hỗ trợ Web Serial:</strong> Vui lòng mở trang này bằng <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong> hoặc <strong>Opera</strong> trên máy tính (Windows / macOS / Linux) qua kết nối <code>https://</code> để nạp firmware trực tiếp qua USB.
+    </div>
+
+    <p class="section-title">Bước 1 · Chọn phiên bản firmware cần nạp</p>
+    <div class="cards" id="firmwareCards"></div>
+
+    <div class="panel">
+      <div class="flash-header">
+        <div>
+          <h2 id="selectedTitle">VBot Client — ESP32-S3 N16R8 microWakeWord v2</h2>
+          <div class="version-line">
+            <span class="version-chip" id="selectedVersion">Phiên bản: 13/12/2026</span>
+            <span id="selectedChip">Chip: ESP32-S3 (16MB QIO Flash, 8MB Octal PSRAM)</span>
+          </div>
+        </div>
+        <a id="readmeLink" class="pill-link" href="#" target="_blank" rel="noopener">Xem README bản này</a>
+      </div>
+
+      <div id="changelogBox" class="changelog">Đang tải thông tin phiên bản từ Version.json...</div>
+
+      <div id="modeWrapper">
+        <p class="section-title" style="margin-bottom:8px;">Bước 2 · Chọn chế độ nạp</p>
+        <div class="mode-box">
+          <label class="mode-option">
+            <input type="radio" name="flashMode" value="full" checked>
+            <div>
+              <strong>Nạp đầy đủ (Cài mới / Đổi biến thể)</strong>
+              <span>Ghi Bootloader, Bảng phân vùng, Firmware và LittleFS (và <code>srmodels.bin</code> nếu là WakeNet). Nên chọn khi nạp lần đầu hoặc chuyển giữa WakeNet ↔ microWakeWord.</span>
+            </div>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="flashMode" value="app">
+            <div>
+              <strong>Chỉ cập nhật Firmware (Giữ nguyên LittleFS &amp; Wi-Fi)</strong>
+              <span>Chỉ ghi <code>firmware.bin</code> tại <code>0x10000</code>. Nhanh hơn và giữ nguyên hotword tùy chỉnh, âm báo trong LittleFS cùng cấu hình NVS (chỉ dùng khi đang ở cùng biến thể).</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <esp-web-install-button id="installBtn" manifest="flasher/manifest-microwakeword-full.json">
+          <button slot="activate" class="flash-btn">⚡ Kết nối &amp; Nạp Firmware qua USB</button>
+          <span slot="unsupported" class="unsupported-msg">Trình duyệt này không hỗ trợ Web Serial. Hãy dùng Chrome hoặc Edge trên máy tính.</span>
+          <span slot="not-allowed" class="unsupported-msg">Web Serial yêu cầu mở trang qua HTTPS (GitHub Pages) hoặc localhost.</span>
+        </esp-web-install-button>
+        <div class="flash-note" id="flashNote">
+          Cắm cáp USB dữ liệu vào ESP32-S3 N16R8, bấm nút bên trái rồi chọn đúng cổng COM. Nếu không tự vào chế độ nạp: giữ nút <strong>BOOT</strong>, bấm nhả <strong>RESET</strong>, rồi thả <strong>BOOT</strong>.
+        </div>
+      </div>
+
+      <p class="section-title">Danh sách file nhị phân (<code>.bin</code>) sẽ được nạp</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Tệp nhị phân</th>
+              <th>Địa chỉ Flash</th>
+              <th>Vai trò</th>
+              <th>Tải lẻ</th>
+            </tr>
+          </thead>
+          <tbody id="partsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel" style="margin-bottom:0;">
+        <p class="section-title">Hướng dẫn nhanh sau khi nạp</p>
+        <ol class="steps-list">
+          <li>Sau khi nạp xong, mạch tự khởi động lại. Nếu chưa có Wi-Fi, ESP32-S3 sẽ phát Wi-Fi cấu hình <strong>VBot Client AP</strong> để nhập mật khẩu Wi-Fi.</li>
+          <li>Mở địa chỉ IP của ESP32-S3 trên trình duyệt để vào <strong>WebUI</strong> cấu hình địa chỉ máy chủ VBot, chân GPIO, LED, AirPlay, DLNA, MQTT và Hotword.</li>
+          <li>Với bản <strong>microWakeWord v2</strong>: có sẵn 7 từ khóa (mặc định <em>Ê cu</em>) và 5 slot tải thêm cặp <code>.tflite</code> + <code>.json</code> trên WebUI.</li>
+          <li>Nếu mạch không nhận cổng COM trên Windows, hãy cài driver <strong>CH340 / CP210x</strong> hoặc cắm đúng cổng USB-UART (hoặc cổng USB OTG khi đã vào chế độ BOOT).</li>
+        </ol>
+      </div>
+
+      <div class="panel" style="margin-bottom:0;">
+        <p class="section-title">Chân GPIO mặc định ESP32-S3 N16R8</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Ngoại vi</th>
+              <th>GPIO mặc định</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Mic I2S (INMP441)</td><td>BCLK <code>5</code> · WS <code>4</code> · SD <code>6</code></td></tr>
+            <tr><td>DAC Loa (MAX98357A)</td><td>BCLK <code>15</code> · LRC <code>16</code> · DIN <code>7</code></td></tr>
+            <tr><td>LED WS2812</td><td>DATA <code>48</code></td></tr>
+            <tr><td>Nút bấm (Mic/Vol+/Vol-/Wake)</td><td><code>41</code> / <code>40</code> / <code>39</code> / <code>42</code></td></tr>
+            <tr><td>Rotary Encoder (CLK/DT/SW)</td><td><code>41</code> / <code>40</code> / <code>42</code></td></tr>
+            <tr><td>Bluetooth Receiver (I2S / UART)</td><td><code>14</code>/<code>21</code>/<code>47</code> · TX <code>1</code> / RX <code>2</code></td></tr>
+          </tbody>
+        </table>
+        <p style="margin:10px 0 0;font-size:0.8rem;color:var(--muted);">
+          Tránh dùng <code>GPIO26–37</code> (Flash/PSRAM OPI) và các chân strapping <code>0, 3, 45, 46</code>.
+        </p>
+      </div>
+    </div>
+
+    <footer>
+      VBot Client Offline · ESP32-S3 N16R8 Edition ·
+      <a href="https://github.com/marion001/VBot_Client_Offline" target="_blank" rel="noopener">marion001/VBot_Client_Offline</a>
+    </footer>
+  </div>
+
+  <script>
+    const TARGETS = [
+      {
+        id: 'microwakeword',
+        title: 'ESP32-S3 N16R8 · microWakeWord v2',
+        badge: 'Khuyên dùng',
+        badgeClass: 'badge-rec',
+        chip: 'ESP32-S3 (16MB QIO Flash, 8MB Octal PSRAM)',
+        shortDesc: 'Nhận diện từ khóa tiếng Việt trên chip (7 từ khóa nhúng sẵn + 5 slot tùy chỉnh, ESP-NN SIMD).',
+        meta: 'LittleFS ~8 MB · AirPlay · DLNA · BT Slave',
+        versionUrl: 'SOCKET_CONNECTION/ESP32S3_N16R8_MicroWakeWord/Version.json',
+        readmeUrl: 'https://github.com/marion001/VBot_Client_Offline/blob/main/SOCKET_CONNECTION/ESP32S3_N16R8_MicroWakeWord/README.md',
+        supportsAppOnly: true,
+        manifests: {
+          full: 'flasher/manifest-microwakeword-full.json',
+          app: 'flasher/manifest-microwakeword-app.json'
+        },
+        parts: {
+          full: [
+            { name: 'bootloader.bin', offset: '0x0000', role: 'Bootloader ESP32-S3', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_MicroWakeWord/bin/bootloader.bin' },
+            { name: 'partitions.bin', offset: '0x8000', role: 'Bảng phân vùng 16MB OTA', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_MicroWakeWord/bin/partitions.bin' },
+            { name: 'boot_app0.bin', offset: '0xE000', role: 'OTA data khởi tạo', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_MicroWakeWord/bin/boot_app0.bin' },
+            { name: 'firmware.bin', offset: '0x10000', role: 'Firmware VBot microWakeWord v2', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_MicroWakeWord/bin/firmware.bin' },
+            { name: 'littlefs.bin', offset: '0x810000', role: 'WebUI & âm báo hệ thống (~8MB)', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_MicroWakeWord/bin/littlefs.bin' }
+          ],
+          app: [
+            { name: 'firmware.bin', offset: '0x10000', role: 'Cập nhật Firmware (giữ nguyên LittleFS & NVS)', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_MicroWakeWord/bin/firmware.bin' }
+          ]
+        }
+      },
+      {
+        id: 'wakenet',
+        title: 'ESP32-S3 N16R8 · WakeNet9 (ESP-SR)',
+        badge: 'ESP-SR + AEC',
+        badgeClass: 'badge-chip',
+        chip: 'ESP32-S3 (16MB QIO Flash, 8MB Octal PSRAM)',
+        shortDesc: 'Đánh thức trên chip bằng ESP-SR WakeNet9 kèm lọc nhiễu NS/AGC/AEC, 4 từ khóa mặc định + 5 slot .bin.',
+        meta: 'LittleFS 4 MB + srmodels 4 MB',
+        versionUrl: 'SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/Version.json',
+        readmeUrl: 'https://github.com/marion001/VBot_Client_Offline/blob/main/SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/README.md',
+        supportsAppOnly: true,
+        manifests: {
+          full: 'flasher/manifest-wakenet-full.json',
+          app: 'flasher/manifest-wakenet-app.json'
+        },
+        parts: {
+          full: [
+            { name: 'bootloader.bin', offset: '0x0000', role: 'Bootloader ESP32-S3', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/bootloader.bin' },
+            { name: 'partitions.bin', offset: '0x8000', role: 'Bảng phân vùng 16MB WakeNet', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/partitions.bin' },
+            { name: 'boot_app0.bin', offset: '0xE000', role: 'OTA data khởi tạo', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/boot_app0.bin' },
+            { name: 'firmware.bin', offset: '0x10000', role: 'Firmware VBot WakeNet9', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/firmware.bin' },
+            { name: 'littlefs.bin', offset: '0x810000', role: 'WebUI & âm báo hệ thống (4MB)', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/littlefs.bin' },
+            { name: 'srmodels.bin', offset: '0xC00000', role: 'Phân vùng model WakeNet9 (4MB)', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/srmodels.bin' }
+          ],
+          app: [
+            { name: 'firmware.bin', offset: '0x10000', role: 'Cập nhật Firmware (giữ nguyên LittleFS, srmodels & NVS)', path: 'SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/firmware.bin' }
+          ]
+        }
+      },
+      {
+        id: 'standard',
+        title: 'ESP32-S3 N16R8 · Tiêu chuẩn',
+        badge: 'Server Hotword',
+        badgeClass: 'badge-chip',
+        chip: 'ESP32-S3 (16MB QIO Flash, 8MB Octal PSRAM)',
+        shortDesc: 'Nhận diện từ khóa qua máy chủ VBot hoặc nút nhấn, nhẹ RAM/Flash tối đa.',
+        meta: 'LittleFS ~8 MB · AirPlay · DLNA · BT Slave',
+        versionUrl: 'SOCKET_CONNECTION/ESP32S3_N16R8/Version.json',
+        readmeUrl: 'https://github.com/marion001/VBot_Client_Offline/blob/main/SOCKET_CONNECTION/ESP32S3_N16R8/README.md',
+        supportsAppOnly: true,
+        manifests: {
+          full: 'flasher/manifest-standard-full.json',
+          app: 'flasher/manifest-standard-app.json'
+        },
+        parts: {
+          full: [
+            { name: 'bootloader.bin', offset: '0x0000', role: 'Bootloader ESP32-S3', path: 'SOCKET_CONNECTION/ESP32S3_N16R8/bin/bootloader.bin' },
+            { name: 'partitions.bin', offset: '0x8000', role: 'Bảng phân vùng 16MB OTA', path: 'SOCKET_CONNECTION/ESP32S3_N16R8/bin/partitions.bin' },
+            { name: 'boot_app0.bin', offset: '0xE000', role: 'OTA data khởi tạo', path: 'SOCKET_CONNECTION/ESP32S3_N16R8/bin/boot_app0.bin' },
+            { name: 'firmware.bin', offset: '0x10000', role: 'Firmware VBot Tiêu chuẩn', path: 'SOCKET_CONNECTION/ESP32S3_N16R8/bin/firmware.bin' },
+            { name: 'littlefs.bin', offset: '0x810000', role: 'WebUI & âm báo hệ thống (~8MB)', path: 'SOCKET_CONNECTION/ESP32S3_N16R8/bin/littlefs.bin' }
+          ],
+          app: [
+            { name: 'firmware.bin', offset: '0x10000', role: 'Cập nhật Firmware (giữ nguyên LittleFS & NVS)', path: 'SOCKET_CONNECTION/ESP32S3_N16R8/bin/firmware.bin' }
+          ]
+        }
+      },
+      {
+        id: 'bt-receiver',
+        title: 'Bluetooth A2DP Receiver',
+        badge: 'ESP32 Thường',
+        badgeClass: 'badge-bt',
+        chip: 'ESP32 Dev Module (4MB Flash)',
+        shortDesc: 'Firmware cho bo ESP32 phụ nhận nhạc Bluetooth A2DP và đẩy I2S Slave + UART sang ESP32-S3.',
+        meta: 'I2S 44.1kHz Stereo · AVRCP · UART Sync',
+        versionUrl: null,
+        readmeUrl: 'https://github.com/marion001/VBot_Client_Offline/blob/main/SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/README.md',
+        supportsAppOnly: false,
+        manifests: {
+          full: 'flasher/manifest-bt-receiver.json'
+        },
+        parts: {
+          full: [
+            { name: 'bootloader.bin', offset: '0x1000', role: 'Bootloader ESP32', path: 'SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/bin/bootloader.bin' },
+            { name: 'partitions.bin', offset: '0x8000', role: 'Bảng phân vùng 4MB', path: 'SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/bin/partitions.bin' },
+            { name: 'boot_app0.bin', offset: '0xE000', role: 'OTA data khởi tạo', path: 'SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/bin/boot_app0.bin' },
+            { name: 'firmware.bin', offset: '0x10000', role: 'Firmware Bluetooth A2DP Receiver', path: 'SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/bin/firmware.bin' }
+          ]
+        }
+      }
+    ];
+
+    let currentTarget = TARGETS[0];
+    let currentMode = 'full';
+    const versionCache = new Map();
+
+    const cardsEl = document.getElementById('firmwareCards');
+    const titleEl = document.getElementById('selectedTitle');
+    const versionEl = document.getElementById('selectedVersion');
+    const chipEl = document.getElementById('selectedChip');
+    const readmeEl = document.getElementById('readmeLink');
+    const changelogEl = document.getElementById('changelogBox');
+    const modeWrapperEl = document.getElementById('modeWrapper');
+    const installBtnEl = document.getElementById('installBtn');
+    const partsBodyEl = document.getElementById('partsTableBody');
+    const flashNoteEl = document.getElementById('flashNote');
+
+    if (!('serial' in navigator) || location.protocol === 'file:') {
+      document.getElementById('browserAlert').classList.add('show');
+    }
+
+    function renderCards() {
+      cardsEl.innerHTML = '';
+      for (const target of TARGETS) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'card' + (target.id === currentTarget.id ? ' active' : '');
+        btn.innerHTML = `
+          <div class="card-head">
+            <span class="card-title">${target.title}</span>
+            <span class="badge ${target.badgeClass}">${target.badge}</span>
+          </div>
+          <div class="card-desc">${target.shortDesc}</div>
+          <div class="card-meta">${target.meta}</div>
+        `;
+        btn.addEventListener('click', () => {
+          currentTarget = target;
+          if (!currentTarget.supportsAppOnly) {
+            currentMode = 'full';
+            document.querySelector('input[name="flashMode"][value="full"]').checked = true;
+          }
+          renderCards();
+          updateView();
+        });
+        cardsEl.appendChild(btn);
+      }
+    }
+
+    async function loadVersionInfo(target) {
+      if (!target.versionUrl) {
+        versionEl.textContent = 'Phiên bản: Bluetooth Receiver';
+        changelogEl.textContent = 'Module thu âm thanh Bluetooth A2DP chạy trên ESP32 thường, kết nối I2S Slave + UART tới ESP32-S3 N16R8.';
+        return;
+      }
+      if (versionCache.has(target.versionUrl)) {
+        const info = versionCache.get(target.versionUrl);
+        versionEl.textContent = 'Phiên bản: ' + (info.build_date || '13/12/2026');
+        changelogEl.textContent = info.description || '';
+        return;
+      }
+      versionEl.textContent = 'Phiên bản: 13/12/2026';
+      changelogEl.textContent = 'Đang tải ghi chú phát hành...';
+      try {
+        const res = await fetch(target.versionUrl + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const info = await res.json();
+        versionCache.set(target.versionUrl, info);
+        if (currentTarget.id === target.id) {
+          versionEl.textContent = 'Phiên bản: ' + (info.build_date || '13/12/2026');
+          changelogEl.textContent = info.description || 'Phiên bản ổn định dành riêng cho ESP32-S3 N16R8.';
+        }
+      } catch (err) {
+        if (currentTarget.id === target.id) {
+          changelogEl.textContent = 'Phiên bản 13/12/2026 dành riêng cho ESP32-S3 N16R8 (tối ưu đa tác vụ FreeRTOS, microWakeWord v2, AirPlay, DLNA, BT Slave).';
+        }
+      }
+    }
+
+    function updateView() {
+      const effectiveMode = currentTarget.supportsAppOnly ? currentMode : 'full';
+      titleEl.textContent = currentTarget.title;
+      chipEl.textContent = 'Chip: ' + currentTarget.chip;
+      readmeEl.href = currentTarget.readmeUrl;
+      modeWrapperEl.style.display = currentTarget.supportsAppOnly ? 'block' : 'none';
+
+      const manifestPath = currentTarget.manifests[effectiveMode];
+      installBtnEl.setAttribute('manifest', manifestPath);
+
+      if (currentTarget.id === 'bt-receiver') {
+        flashNoteEl.innerHTML = 'Cắm bo <strong>ESP32 thường</strong> vào USB, bấm nút bên trái rồi chọn đúng cổng COM. Nếu cần, giữ nút <strong>BOOT</strong> khi bắt đầu kết nối.';
+      } else if (effectiveMode === 'app') {
+        flashNoteEl.innerHTML = 'Chế độ <strong>Chỉ cập nhật Firmware</strong>: chỉ ghi <code>firmware.bin</code> tại <code>0x10000</code>, giữ nguyên dữ liệu LittleFS và Wi-Fi. Không tích chọn Erase device nếu muốn giữ dữ liệu.';
+      } else {
+        flashNoteEl.innerHTML = 'Cắm cáp USB dữ liệu vào <strong>ESP32-S3 N16R8</strong>, bấm nút bên trái rồi chọn đúng cổng COM. Nếu không tự vào bootloader: giữ <strong>BOOT</strong>, bấm nhả <strong>RESET</strong>, rồi thả <strong>BOOT</strong>.';
+      }
+
+      const parts = currentTarget.parts[effectiveMode];
+      partsBodyEl.innerHTML = parts.map(p => `
+        <tr>
+          <td><code>${p.name}</code></td>
+          <td><code>${p.offset}</code></td>
+          <td>${p.role}</td>
+          <td><a class="dl-link" href="${p.path}" download>Tải .bin</a></td>
+        </tr>
+      `).join('');
+
+      loadVersionInfo(currentTarget);
+    }
+
+    document.querySelectorAll('input[name="flashMode"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        currentMode = e.target.value;
+        updateView();
+      });
+    });
+
+    renderCards();
+    updateView();
+  </script>
+</body>
+</html>

@@ -39,20 +39,37 @@
 #include "vbot_airplay.h"
 #include "vbot_bt_slave.h"
 
+#if !defined(CONFIG_IDF_TARGET_ESP32S3)
+#error "VBot Client requires ESP32-S3 N16R8."
+#endif
+
 #if defined(CONFIG_FREERTOS_UNICORE) && CONFIG_FREERTOS_UNICORE
 #error "VBot Client ESP32 yêu cầu chip ESP có CPU 2 core trở lên. Các chip có CPU 1 core không được hỗ trợ."
 #endif
 
 #define VBOT_I2S_COMM_FORMAT I2S_COMM_FORMAT_STAND_I2S
 
-static const char *VBOT_CLIENT_VERSION = "24/11/2026";
+static const char *VBOT_CLIENT_VERSION = "13/12/2026";
 static constexpr uint16_t DEFAULT_VBOT_API_PORT = 5002;
 #ifndef VBOT_BUILD_TARGET
-#define VBOT_BUILD_TARGET "ESP32"
+#define VBOT_BUILD_TARGET "ESP32S3_N16R8"
 #endif
 #ifndef VBOT_UPDATE_FAMILY
-#define VBOT_UPDATE_FAMILY "ESP32"
+#define VBOT_UPDATE_FAMILY "ESP32S3"
 #endif
+
+#if VBOT_ENABLE_MICROWAKEWORD
+static constexpr char LOCAL_HOTWORD_ENGINE[] = "microWakeWord v2";
+static constexpr char LOCAL_HOTWORD_PREF[] = "mww_en";
+static constexpr char LOCAL_HOTWORD_MODEL_PREF[] = "mww_model";
+#else
+static constexpr char LOCAL_HOTWORD_ENGINE[] = "WakeNet";
+static constexpr char LOCAL_HOTWORD_PREF[] = "wn_en";
+static constexpr char LOCAL_HOTWORD_MODEL_PREF[] = "wn_model";
+#endif
+static bool localBargeInSupported() {
+  return VBOT_WAKENET_SUPPORTED && vbot_wakenet_is_supported();
+}
 
 static constexpr uint32_t MIC_SAMPLE_RATE = 16000;
 static constexpr size_t FRAME_SAMPLES = 512;
@@ -68,7 +85,7 @@ static constexpr size_t VAD_PREROLL_FRAMES = 4;
 static constexpr uint32_t VAD_HANGOVER_MS = 850;
 static constexpr int I2S_DMA_BUFFER_COUNT = 4;
 static constexpr int I2S_DMA_BUFFER_LENGTH = 256;
-#if VBOT_WAKENET_SUPPORTED
+#if VBOT_WAKENET_SUPPORTED || VBOT_ENABLE_MICROWAKEWORD
 static constexpr uint32_t MIC_TASK_STACK = 10240;
 #else
 static constexpr uint32_t MIC_TASK_STACK = 6144;
@@ -78,7 +95,7 @@ static constexpr uint32_t DAC_TASK_STACK = 12288;
 // FastLED trên ESP32-S3 cần nhiều stack hơn ESP32 thường. Stack 2048 có thể làm
 // core chạy LED rơi vào panic/double exception trước khi setup() hoàn tất, sau
 // đó TG1WDT reset toàn hệ thống mà chưa kịp in Guru Meditation/backtrace.
-static constexpr uint32_t LED_TASK_STACK = 3072;
+static constexpr uint32_t LED_TASK_STACK = 4096;
 static constexpr uint32_t BUTTON_TASK_STACK = 4096;
 static constexpr uint32_t WIFI_TASK_STACK = 5120;
 static constexpr uint32_t UPDATE_TASK_STACK = 8192;
@@ -111,123 +128,28 @@ struct AppConfig {
   char ledThinkColor[8] = "#0000FF";
   char ledMuteColor[8] = "#FF8C00";
   char ledErrorColor[8] = "#FF2814";
-  int pinLed =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    48;
-#else
-    23;
-#endif
-  int pinBtnMic =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    41;
-#else
-    32;
-#endif
-  int pinBtnVolUp =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    40;
-#else
-    33;
-#endif
-  int pinBtnVolDown =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    39;
-#else
-    18;
-#endif
-  int pinBtnWake =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    42;
-#else
-    19;
-#endif
-  int pinRotaryClk =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    41;
-#else
-    32;
-#endif
-  int pinRotaryDt =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    40;
-#else
-    33;
-#endif
-  int pinRotarySw =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    42;
-#else
-    19;
-#endif
+  int pinLed = 48;
+  int pinBtnMic = 41;
+  int pinBtnVolUp = 40;
+  int pinBtnVolDown = 39;
+  int pinBtnWake = 42;
+  int pinRotaryClk = 41;
+  int pinRotaryDt = 40;
+  int pinRotarySw = 42;
   uint8_t rotaryVolumeStep = 2;
-  int micBclk =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    5;
-#else
-    14;
-#endif
-  int micWs =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    4;
-#else
-    13;
-#endif
-  int micDin =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    6;
-#else
-    34;
-#endif
+  int micBclk = 5;
+  int micWs = 4;
+  int micDin = 6;
   char micChannel[2] = "L";
-  int dacBclk =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    15;
-#else
-    27;
-#endif
-  int dacLrc =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    16;
-#else
-    26;
-#endif
-  int dacDout =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    7;
-#else
-    25;
-#endif
+  int dacBclk = 15;
+  int dacLrc = 16;
+  int dacDout = 7;
   bool btSlaveEnabled = false;
-  int btSlaveBclk =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    14;
-#else
-    14;
-#endif
-  int btSlaveWs =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    21;
-#else
-    13;
-#endif
-  int btSlaveDin =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    47;
-#else
-    35;
-#endif
-  int btSlaveTx =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    1;
-#else
-    1;
-#endif
-  int btSlaveRx =
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-    2;
-#else
-    3;
-#endif
+  int btSlaveBclk = 14;
+  int btSlaveWs = 21;
+  int btSlaveDin = 47;
+  int btSlaveTx = 1;
+  int btSlaveRx = 2;
   bool micEnabled = true;
   bool hotwordStreamEnabled = true;
   bool wakenetEnabled = false;
@@ -337,6 +259,7 @@ struct AudioCommand {
   size_t pcmLen = 0;
   uint32_t sampleRate = 16000;
   bool clearSuspendedAudio = true;
+  bool keepSilentDac = true;
   bool speakLed = true;
   bool autoContinueAfter = false;
   LedEffect playLedEffect = LED_SPEAK;
@@ -532,7 +455,39 @@ private:
 public:
   AudioOutputVBotAEC(int port = 0, int output_mode = EXTERNAL_I2S, int dma_buf_count = 8, int use_apll = APLL_DISABLE)
     : AudioOutputI2S(port, output_mode, dma_buf_count, use_apll) {}
-  
+
+  bool begin() override {
+    if (i2sOn) return true;
+    const auto port = static_cast<i2s_port_t>(portNo);
+    i2s_config_t config{};
+    config.mode = static_cast<i2s_mode_t>(I2S_MODE_MASTER | I2S_MODE_TX);
+    config.sample_rate = hertz;
+    config.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
+    config.channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT;
+    config.communication_format = I2S_COMM_FORMAT_STAND_I2S;
+    config.intr_alloc_flags = ESP_INTR_FLAG_LEVEL1;
+    config.dma_buf_count = dma_buf_count;
+    config.dma_buf_len = 128;
+    config.use_apll = use_apll == APLL_ENABLE;
+    config.tx_desc_auto_clear = true;
+    if (i2s_driver_install(port, &config, 0, nullptr) != ESP_OK) return false;
+
+    // Send the signed no-MCLK sentinel directly to the driver.
+    i2s_pin_config_t pins{};
+    pins.mck_io_num = I2S_PIN_NO_CHANGE;
+    pins.bck_io_num = bclkPin;
+    pins.ws_io_num = wclkPin;
+    pins.data_out_num = doutPin;
+    pins.data_in_num = I2S_PIN_NO_CHANGE;
+    if (i2s_set_pin(port, &pins) != ESP_OK) {
+      i2s_driver_uninstall(port);
+      return false;
+    }
+    i2s_zero_dma_buffer(port);
+    i2sOn = true;
+    return SetRate(hertz);
+  }
+
   virtual bool SetRate(int hz) override {
     currentHz = hz;
     if (hz > 0) {
@@ -561,7 +516,7 @@ public:
         }
       } else if (resampleStep > 0) {
         resamplePhase += resampleStep;
-        if (resamplePhase >= 65536) {
+        while (resamplePhase >= 65536) {
           resamplePhase -= 65536;
           aecChunk[aecChunkCount++] = mono;
           if (aecChunkCount >= 128) {
@@ -706,6 +661,9 @@ volatile bool volumeLedActive = false;
 volatile bool volumeZeroLedActive = false;
 volatile uint8_t volumeLedValue = 0;
 volatile uint32_t volumeLedUntilMs = 0;
+static std::atomic<bool> mqttConnectedState{false};
+static std::atomic<bool> audioAbortRequested{false};
+static portMUX_TYPE deferredSaveMux = portMUX_INITIALIZER_UNLOCKED;
 
 #define LOGF(fmt, ...) do { if (cfg.serialLogs) Serial.printf("[%lu] " fmt "\n", millis(), ##__VA_ARGS__); } while (0)
 #define LOG(msg) do { if (cfg.serialLogs) { Serial.print("["); Serial.print(millis()); Serial.print("] "); Serial.println(msg); } } while (0)
@@ -721,11 +679,11 @@ static void unlockMediaState() {
 }
 
 static void lockNvs() {
-  if (nvsMutex) xSemaphoreTake(nvsMutex, portMAX_DELAY);
+  if (nvsMutex) xSemaphoreTakeRecursive(nvsMutex, portMAX_DELAY);
 }
 
 static void unlockNvs() {
-  if (nvsMutex) xSemaphoreGive(nvsMutex);
+  if (nvsMutex) xSemaphoreGiveRecursive(nvsMutex);
 }
 
 static void lockMicI2s() {
@@ -746,12 +704,14 @@ static bool scheduleRestart(uint32_t delayMs, const char *reason) {
     return false;
   }
   uint32_t deadline = millis() + max(delayMs, 100U);
+  char reasonCopy[sizeof(restartReason)];
+  strlcpy(reasonCopy, reason && *reason ? reason : "Không rõ nguyên nhân", sizeof(reasonCopy));
   portENTER_CRITICAL(&restartMux);
   restartAtMs = deadline;
-  strlcpy(restartReason, reason && *reason ? reason : "Không rõ nguyên nhân", sizeof(restartReason));
+  strlcpy(restartReason, reasonCopy, sizeof(restartReason));
   restartBlockedLogged = false;
   portEXIT_CRITICAL(&restartMux);
-  UART_LOGF("Đã lên lịch khởi động lại sau %u ms. Lý do: %s", (unsigned)delayMs, restartReason);
+  UART_LOGF("Đã lên lịch khởi động lại sau %u ms. Lý do: %s", (unsigned)delayMs, reasonCopy);
   return true;
 }
 
@@ -786,8 +746,11 @@ class AudioFileSourceHTTPSStream : public AudioFileSource {
     pos = 0;
     size = 0;
     http.end();
-    if (!psramFound() && (ESP.getFreeHeap() < 55000U || ESP.getMaxAllocHeap() < 36000U)) {
-      cb.st(STATUS_HTTPFAIL, PSTR("Không đủ heap liên tục cho luồng HTTPS"));
+    // mbedTLS luôn cấp phát từ Internal SRAM (CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC=1)
+    const uint32_t internalCaps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    if (heap_caps_get_free_size(internalCaps) < 55000U ||
+        heap_caps_get_largest_free_block(internalCaps) < 36000U) {
+      cb.st(STATUS_HTTPFAIL, PSTR("Không đủ Internal SRAM liên tục cho luồng HTTPS"));
       return false;
     }
     client.setInsecure();
@@ -856,8 +819,12 @@ class AudioFileSourceHTTPSStream : public AudioFileSource {
     if ((size > 0) && (len > (uint32_t)(size - pos))) len = size - pos;
     if (!nonBlock) {
       uint32_t start = millis();
-      while ((stream->available() < (int)len) && (millis() - start < 500)) vTaskDelay(pdMS_TO_TICKS(1));
+      while ((stream->available() < (int)len) && (millis() - start < 500)) {
+        if (audioAbortRequested.load(std::memory_order_acquire)) return 0;
+        vTaskDelay(pdMS_TO_TICKS(1));
+      }
     }
+    if (audioAbortRequested.load(std::memory_order_acquire)) return 0;
     size_t avail = stream->available();
     if (!nonBlock && !avail) {
       cb.st(STATUS_NODATA, PSTR("Không có dữ liệu luồng HTTPS nào khả dụng."));
@@ -1173,12 +1140,6 @@ static String configPortalSsid() {
   return "VBot_Client_AP_" + chipIdHex();
 }
 
-static bool chipIsEsp32S3() {
-  String model = ESP.getChipModel();
-  model.toUpperCase();
-  return model.indexOf("S3") >= 0;
-}
-
 static const char *buildTarget() {
   return VBOT_BUILD_TARGET;
 }
@@ -1188,57 +1149,23 @@ static const char *updateFamily() {
 }
 
 static const char *updateTargetDirectory() {
-  static char dir[48];
-  const char *target = buildTarget();
-  if (strcmp(updateFamily(), "ESP32S3") != 0) {
-    if (strstr(target, "WakeNet") != nullptr) {
-      strcpy(dir, "ESP32_WakeNet");
-    } else {
-      strcpy(dir, "ESP32");
-    }
-    return dir;
-  }
-
-  if (strcmp(target, "ESP32S3") == 0 || strcmp(target, "ESP32S3_N8") == 0) {
-    strcpy(dir, "ESP32S3");
-  } else if (strncmp(target, "ESP32S3_", 8) == 0) {
-    snprintf(dir, sizeof(dir), "%s", target);
-  } else {
-    strcpy(dir, "ESP32S3");
-  }
-  return dir;
+  return buildTarget();
 }
 
 static const char *updateVersionUrl() {
-  static char url[256];
-  snprintf(url, sizeof(url),
-    "https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/%s/Version.json",
-    updateTargetDirectory());
-  return url;
+  return "https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/" VBOT_BUILD_TARGET "/Version.json";
 }
 
 static const char *updateVersionFallbackUrl() {
-  static char url[256];
-  snprintf(url, sizeof(url),
-    "https://github.com/marion001/VBot_Client_Offline/raw/refs/heads/main/SOCKET_CONNECTION/%s/Version.json",
-    updateTargetDirectory());
-  return url;
+  return "https://github.com/marion001/VBot_Client_Offline/raw/refs/heads/main/SOCKET_CONNECTION/" VBOT_BUILD_TARGET "/Version.json";
 }
 
 static const char *updateBinUrl() {
-  static char url[256];
-  snprintf(url, sizeof(url),
-    "https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/%s/bin/firmware.bin",
-    updateTargetDirectory());
-  return url;
+  return "https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/" VBOT_BUILD_TARGET "/bin/firmware.bin";
 }
 
 static const char *updateLittleFsBinUrl() {
-  static char url[256];
-  snprintf(url, sizeof(url),
-    "https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/%s/bin/littlefs.bin",
-    updateTargetDirectory());
-  return url;
+  return "https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/" VBOT_BUILD_TARGET "/bin/littlefs.bin";
 }
 
 static String sanitizeIdentifier(const String &input) {
@@ -1305,6 +1232,11 @@ static void lockCfg() {
   if (cfgMutex) xSemaphoreTake(cfgMutex, portMAX_DELAY);
 }
 
+static bool tryLockCfg(uint32_t timeoutMs = 50) {
+  if (!cfgMutex) return true;
+  return xSemaphoreTake(cfgMutex, pdMS_TO_TICKS(timeoutMs)) == pdTRUE;
+}
+
 static void unlockCfg() {
   if (cfgMutex) xSemaphoreGive(cfgMutex);
 }
@@ -1317,12 +1249,7 @@ static bool vbotServerStartupEnabled() {
   return strcmp(cfg.startupMode, "standalone") != 0;
 }
 
-static String validateHardwareGpioPins(
-  int pinLed, int pinBtnMic, int pinBtnVolUp, int pinBtnVolDown, int pinBtnWake,
-  int pinRotaryClk, int pinRotaryDt, int pinRotarySw,
-  int micBclk, int micWs, int micDin, int dacBclk, int dacLrc, int dacDout,
-  bool buttonActiveHigh = false
-);
+static String validateHardwareGpioPins(const AppConfig &config);
 
 static void loadConfig() {
   prefs.begin("vbot", false);
@@ -1366,8 +1293,9 @@ static void loadConfig() {
   cfg.dacDout = prefs.getInt("ddout", cfg.dacDout);
   cfg.micEnabled = prefs.getBool("micen", cfg.micEnabled);
   cfg.hotwordStreamEnabled = prefs.getBool("hword", cfg.hotwordStreamEnabled);
-  cfg.wakenetEnabled = prefs.getBool("wn_en", cfg.wakenetEnabled);
-  cfg.wakenetModel = prefs.getUChar("wn_model", cfg.wakenetModel);
+  cfg.wakenetEnabled = prefs.getBool(LOCAL_HOTWORD_PREF, cfg.wakenetEnabled);
+  cfg.wakenetModel = prefs.getUChar(LOCAL_HOTWORD_MODEL_PREF, cfg.wakenetModel);
+  if (cfg.wakenetModel >= WAKENET_MODEL_COUNT) cfg.wakenetModel = WAKENET_MODEL_HILILI_TTS;
   cfg.micVadEnabled = prefs.getBool("mvad", cfg.micVadEnabled);
   cfg.conversationMode = prefs.getBool("conv", cfg.conversationMode);
   cfg.startupSoundEnabled = prefs.getBool("bootsnd", cfg.startupSoundEnabled);
@@ -1459,128 +1387,118 @@ static void loadConfig() {
   validateBtnAction(cfg.volDownDoubleAction, "none");
 }
 
+static void putPrefStringIfChanged(const char *key, const char *val) {
+  const char *v = val ? val : "";
+  if (!prefs.isKey(key) || prefs.getString(key, "") != v) prefs.putString(key, v);
+}
+static void putPrefBoolIfChanged(const char *key, bool val) {
+  if (!prefs.isKey(key) || prefs.getBool(key, !val) != val) prefs.putBool(key, val);
+}
+static void putPrefIntIfChanged(const char *key, int32_t val) {
+  if (!prefs.isKey(key) || prefs.getInt(key, val ^ 1) != val) prefs.putInt(key, val);
+}
+static void putPrefUCharIfChanged(const char *key, uint8_t val) {
+  if (!prefs.isKey(key) || prefs.getUChar(key, val ^ 1) != val) prefs.putUChar(key, val);
+}
+static void putPrefUShortIfChanged(const char *key, uint16_t val) {
+  if (!prefs.isKey(key) || prefs.getUShort(key, val ^ 1) != val) prefs.putUShort(key, val);
+}
+static void putPrefFloatIfChanged(const char *key, float val) {
+  if (!prefs.isKey(key) || prefs.getFloat(key, val + 1.0f) != val) prefs.putFloat(key, val);
+}
+
 static void saveConfig(const AppConfig &saved = cfg) {
   const AppConfig &cfg = saved;
   lockNvs();
-  prefs.putString("cname", cfg.clientName);
-  prefs.putString("host", cfg.serverHost);
-  prefs.putUShort("port", cfg.serverPort);
-  prefs.putUShort("apiport", cfg.apiPort);
-  prefs.putString("path", cfg.serverPath);
-  prefs.putString("sapi", cfg.streamApiUrl);
-  prefs.putBool("usesapi", cfg.useCustomStreamApiUrl);
-  prefs.putBool("sfbapi", cfg.fallbackStreamApiToServer);
-  prefs.putString("sid", sanitizeIdentifier(String(cfg.clientName)));
-  prefs.putString("startupmode", cfg.startupMode);
-  prefs.putString("mode", cfg.workingMode);
-  prefs.putUChar("vol", cfg.volume);
-  prefs.putBool("leden", cfg.ledEnabled);
-  prefs.putBool("btnen", cfg.buttonsEnabled);
-  prefs.putString("inputmode", cfg.inputMode);
-  prefs.putString("btnlevel", cfg.buttonActiveLevel);
-  prefs.putUChar("ledbr", cfg.ledBrightnessPct);
-  prefs.putUShort("ledcnt", cfg.ledCount);
-  prefs.putString("lthink", cfg.ledThinkColor);
-  prefs.putString("lmute", cfg.ledMuteColor);
-  prefs.putString("lerrclr", cfg.ledErrorColor);
-  prefs.putInt("pled", cfg.pinLed);
-  prefs.putInt("bmic", cfg.pinBtnMic);
-  prefs.putInt("bup", cfg.pinBtnVolUp);
-  prefs.putInt("bdn", cfg.pinBtnVolDown);
-  prefs.putInt("bwake", cfg.pinBtnWake);
-  prefs.putInt("rclk", cfg.pinRotaryClk);
-  prefs.putInt("rdt", cfg.pinRotaryDt);
-  prefs.putInt("rsw", cfg.pinRotarySw);
-  prefs.putUChar("rstep", cfg.rotaryVolumeStep);
-  prefs.putInt("mbclk", cfg.micBclk);
-  prefs.putInt("mws", cfg.micWs);
-  prefs.putInt("mdin", cfg.micDin);
-  prefs.putString("mch", cfg.micChannel);
-  prefs.putInt("dbclk", cfg.dacBclk);
-  prefs.putInt("dlrc", cfg.dacLrc);
-  prefs.putInt("ddout", cfg.dacDout);
-  prefs.putBool("micen", cfg.micEnabled);
-  prefs.putBool("hword", cfg.hotwordStreamEnabled);
-  prefs.putBool("wn_en", cfg.wakenetEnabled);
-  prefs.putUChar("wn_model", cfg.wakenetModel);
-  prefs.putBool("mvad", cfg.micVadEnabled);
-  prefs.putBool("conv", cfg.conversationMode);
-  prefs.putBool("bootsnd", cfg.startupSoundEnabled);
-  prefs.putBool("logs", cfg.serialLogs);
-  prefs.putBool("mdns", cfg.mdnsEnabled);
-  prefs.putBool("dlnaen", cfg.dlnaEnabled);
-  prefs.putBool("airplayen", cfg.airplayEnabled);
-  prefs.putBool("btsl_en", cfg.btSlaveEnabled);
-  prefs.putInt("btsl_bclk", cfg.btSlaveBclk);
-  prefs.putInt("btsl_ws", cfg.btSlaveWs);
-  prefs.putInt("btsl_din", cfg.btSlaveDin);
-  prefs.putInt("btsl_tx", cfg.btSlaveTx);
-  prefs.putInt("btsl_rx", cfg.btSlaveRx);
-  prefs.putBool("nsen", cfg.nsEnabled);
-  prefs.putBool("agcen", cfg.agcEnabled);
-  prefs.putInt("agcgain", cfg.agcGain);
-  prefs.putUChar("lspef", cfg.ledSpeakEffect);
-  prefs.putUChar("lthkef", cfg.ledThinkEffect);
-  prefs.putUChar("lmuteef", cfg.ledMuteEffect);
-  prefs.putUChar("lerref", cfg.ledErrorEffect);
-  prefs.putBool("dfsen", cfg.dfsEnabled);
-  prefs.putBool("mqen", cfg.mqttEnabled);
-  prefs.putString("mqhost", cfg.mqttHost);
-  prefs.putUShort("mqport", cfg.mqttPort);
-  prefs.putString("mquser", cfg.mqttUsername);
-  prefs.putString("mqpass", cfg.mqttPassword);
-  prefs.putString("mqclient", cfg.mqttClientName);
-  prefs.putString("wla", cfg.wakeLongAction);
-  prefs.putString("wda", cfg.wakeDoubleAction);
-  prefs.putString("mla", cfg.micLongAction);
-  prefs.putString("mda", cfg.micDoubleAction);
-  prefs.putString("vupla", cfg.volUpLongAction);
-  prefs.putString("vupda", cfg.volUpDoubleAction);
-  prefs.putString("vdnla", cfg.volDownLongAction);
-  prefs.putString("vdnda", cfg.volDownDoubleAction);
-  prefs.putFloat("micgain", cfg.micGain);
-  prefs.putFloat("pcmboost", cfg.pcmVolumeBoost);
-  prefs.putUShort("bdbp", cfg.buttonPressDebounceMs);
-  prefs.putUShort("bdbr", cfg.buttonReleaseDebounceMs);
-  prefs.putUShort("bhold", cfg.buttonHoldMs);
-  prefs.putUShort("bsdelay", cfg.buttonStartupDelayMs);
+  putPrefStringIfChanged("cname", cfg.clientName);
+  putPrefStringIfChanged("host", cfg.serverHost);
+  putPrefUShortIfChanged("port", cfg.serverPort);
+  putPrefUShortIfChanged("apiport", cfg.apiPort);
+  putPrefStringIfChanged("path", cfg.serverPath);
+  putPrefStringIfChanged("sapi", cfg.streamApiUrl);
+  putPrefBoolIfChanged("usesapi", cfg.useCustomStreamApiUrl);
+  putPrefBoolIfChanged("sfbapi", cfg.fallbackStreamApiToServer);
+  String sid = sanitizeIdentifier(String(cfg.clientName));
+  putPrefStringIfChanged("sid", sid.c_str());
+  putPrefStringIfChanged("startupmode", cfg.startupMode);
+  putPrefStringIfChanged("mode", cfg.workingMode);
+  putPrefUCharIfChanged("vol", cfg.volume);
+  putPrefBoolIfChanged("leden", cfg.ledEnabled);
+  putPrefBoolIfChanged("btnen", cfg.buttonsEnabled);
+  putPrefStringIfChanged("inputmode", cfg.inputMode);
+  putPrefStringIfChanged("btnlevel", cfg.buttonActiveLevel);
+  putPrefUCharIfChanged("ledbr", cfg.ledBrightnessPct);
+  putPrefUShortIfChanged("ledcnt", cfg.ledCount);
+  putPrefStringIfChanged("lthink", cfg.ledThinkColor);
+  putPrefStringIfChanged("lmute", cfg.ledMuteColor);
+  putPrefStringIfChanged("lerrclr", cfg.ledErrorColor);
+  putPrefIntIfChanged("pled", cfg.pinLed);
+  putPrefIntIfChanged("bmic", cfg.pinBtnMic);
+  putPrefIntIfChanged("bup", cfg.pinBtnVolUp);
+  putPrefIntIfChanged("bdn", cfg.pinBtnVolDown);
+  putPrefIntIfChanged("bwake", cfg.pinBtnWake);
+  putPrefIntIfChanged("rclk", cfg.pinRotaryClk);
+  putPrefIntIfChanged("rdt", cfg.pinRotaryDt);
+  putPrefIntIfChanged("rsw", cfg.pinRotarySw);
+  putPrefUCharIfChanged("rstep", cfg.rotaryVolumeStep);
+  putPrefIntIfChanged("mbclk", cfg.micBclk);
+  putPrefIntIfChanged("mws", cfg.micWs);
+  putPrefIntIfChanged("mdin", cfg.micDin);
+  putPrefStringIfChanged("mch", cfg.micChannel);
+  putPrefIntIfChanged("dbclk", cfg.dacBclk);
+  putPrefIntIfChanged("dlrc", cfg.dacLrc);
+  putPrefIntIfChanged("ddout", cfg.dacDout);
+  putPrefBoolIfChanged("micen", cfg.micEnabled);
+  putPrefBoolIfChanged("hword", cfg.hotwordStreamEnabled);
+  putPrefBoolIfChanged(LOCAL_HOTWORD_PREF, cfg.wakenetEnabled);
+  putPrefUCharIfChanged(LOCAL_HOTWORD_MODEL_PREF, cfg.wakenetModel);
+  putPrefBoolIfChanged("mvad", cfg.micVadEnabled);
+  putPrefBoolIfChanged("conv", cfg.conversationMode);
+  putPrefBoolIfChanged("bootsnd", cfg.startupSoundEnabled);
+  putPrefBoolIfChanged("logs", cfg.serialLogs);
+  putPrefBoolIfChanged("mdns", cfg.mdnsEnabled);
+  putPrefBoolIfChanged("dlnaen", cfg.dlnaEnabled);
+  putPrefBoolIfChanged("airplayen", cfg.airplayEnabled);
+  putPrefBoolIfChanged("btsl_en", cfg.btSlaveEnabled);
+  putPrefIntIfChanged("btsl_bclk", cfg.btSlaveBclk);
+  putPrefIntIfChanged("btsl_ws", cfg.btSlaveWs);
+  putPrefIntIfChanged("btsl_din", cfg.btSlaveDin);
+  putPrefIntIfChanged("btsl_tx", cfg.btSlaveTx);
+  putPrefIntIfChanged("btsl_rx", cfg.btSlaveRx);
+  putPrefBoolIfChanged("nsen", cfg.nsEnabled);
+  putPrefBoolIfChanged("agcen", cfg.agcEnabled);
+  putPrefIntIfChanged("agcgain", cfg.agcGain);
+  putPrefUCharIfChanged("lspef", cfg.ledSpeakEffect);
+  putPrefUCharIfChanged("lthkef", cfg.ledThinkEffect);
+  putPrefUCharIfChanged("lmuteef", cfg.ledMuteEffect);
+  putPrefUCharIfChanged("lerref", cfg.ledErrorEffect);
+  putPrefBoolIfChanged("dfsen", cfg.dfsEnabled);
+  putPrefBoolIfChanged("mqen", cfg.mqttEnabled);
+  putPrefStringIfChanged("mqhost", cfg.mqttHost);
+  putPrefUShortIfChanged("mqport", cfg.mqttPort);
+  putPrefStringIfChanged("mquser", cfg.mqttUsername);
+  putPrefStringIfChanged("mqpass", cfg.mqttPassword);
+  putPrefStringIfChanged("mqclient", cfg.mqttClientName);
+  putPrefStringIfChanged("wla", cfg.wakeLongAction);
+  putPrefStringIfChanged("wda", cfg.wakeDoubleAction);
+  putPrefStringIfChanged("mla", cfg.micLongAction);
+  putPrefStringIfChanged("mda", cfg.micDoubleAction);
+  putPrefStringIfChanged("vupla", cfg.volUpLongAction);
+  putPrefStringIfChanged("vupda", cfg.volUpDoubleAction);
+  putPrefStringIfChanged("vdnla", cfg.volDownLongAction);
+  putPrefStringIfChanged("vdnda", cfg.volDownDoubleAction);
+  putPrefFloatIfChanged("micgain", cfg.micGain);
+  putPrefFloatIfChanged("pcmboost", cfg.pcmVolumeBoost);
+  putPrefUShortIfChanged("bdbp", cfg.buttonPressDebounceMs);
+  putPrefUShortIfChanged("bdbr", cfg.buttonReleaseDebounceMs);
+  putPrefUShortIfChanged("bhold", cfg.buttonHoldMs);
+  putPrefUShortIfChanged("bsdelay", cfg.buttonStartupDelayMs);
   unlockNvs();
 }
 
 static void migrateUnsafeDefaultPins() {
   bool changed = false;
-  if (!prefs.getBool("pin_safe_v2", false)) {
-#if !defined(ESP32S3) && !defined(CONFIG_IDF_TARGET_ESP32S3)
-    if (cfg.pinLed == 4) {
-      cfg.pinLed = 23;
-      changed = true;
-    }
-    if (cfg.micWs == 15) {
-      cfg.micWs = 13;
-      changed = true;
-    }
-    if (cfg.dacLrc == 12) {
-      cfg.dacLrc = 26;
-      changed = true;
-    }
-    if (cfg.dacDout == 13) {
-      cfg.dacDout = 25;
-      changed = true;
-    }
-    if (cfg.pinBtnVolDown == 25) {
-      cfg.pinBtnVolDown = 18;
-      changed = true;
-    }
-    if (cfg.pinBtnWake == 26) {
-      cfg.pinBtnWake = 19;
-      changed = true;
-    }
-#endif
-    prefs.putBool("pin_safe_v2", true);
-  }
-
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
-  // ESP32-S3 N8R8/N16R8 dùng GPIO26..37 cho flash/OPI PSRAM. Không cấu hình
+  // ESP32-S3 N16R8 dùng GPIO26..37 cho flash/OPI PSRAM. Không cấu hình
   // pinMode hay I2S trên dải này. GPIO22..25 cũng không tồn tại trên S3.
   if (!prefs.getBool("pin_safe_s3_v2", false)) {
     if (cfg.pinLed >= 22 && cfg.pinLed <= 25) {
@@ -1648,7 +1566,7 @@ static void migrateUnsafeDefaultPins() {
   }
 
   // Bộ nút mặc định ESP32-S3 v4: tránh GPIO0 boot strap và dải GPIO của
-  // flash/OPI PSRAM trên các module N8R8/N16R8.
+  // flash và Octal PSRAM trên ESP32-S3 N16R8.
   if (!prefs.getBool("btn_def_s3_v4", false)) {
     if (cfg.pinBtnMic == 8 && cfg.pinBtnVolUp == 9 && cfg.pinBtnVolDown == 10 && cfg.pinBtnWake == 11) {
       cfg.pinBtnMic = 41;
@@ -1665,13 +1583,23 @@ static void migrateUnsafeDefaultPins() {
     }
     prefs.putBool("btn_def_s3_v4", true);
   }
-#endif
 
   if (changed) {
     saveConfig();
     LOG("Đã chuyển các chân GPIO mặc định không hợp lệ sang cấu hình an toàn cho chip hiện tại.");
   }
 }
+
+#if VBOT_ENABLE_MICROWAKEWORD
+static void fillHotwordSensitivity(JsonObject model, uint8_t id) {
+  MicroWakeWordSensitivity effective{}, defaults{};
+  if (!vbot_microwakeword_get_sensitivity(id, effective, defaults)) return;
+  model["probability_cutoff"] = effective.cutoff;
+  model["sliding_window_size"] = effective.window;
+  model["default_probability_cutoff"] = defaults.cutoff;
+  model["default_sliding_window_size"] = defaults.window;
+}
+#endif
 
 static void fillConfigJson(JsonObject doc) {
   doc["version"] = VBOT_CLIENT_VERSION;
@@ -1695,7 +1623,8 @@ static void fillConfigJson(JsonObject doc) {
   doc["audio"]["wakenet_model"] = cfg.wakenetModel;
   doc["audio"]["wakenet_supported"] = vbot_wakenet_is_supported();
   doc["audio"]["aec_supported"] = vbot_aec_is_active();
-  doc["audio"]["barge_in_supported"] = vbot_wakenet_is_supported();
+  doc["audio"]["barge_in_supported"] = localBargeInSupported();
+  doc["audio"]["local_hotword_engine"] = LOCAL_HOTWORD_ENGINE;
   doc["audio"]["psram_active"] = psramFound();
   doc["audio"]["wakenet_model_name"] = vbot_wakenet_get_model_name((WakeNetModelId)cfg.wakenetModel);
   doc["audio"]["hotword_mode"] = cfg.wakenetEnabled ? "wakenet" : (cfg.hotwordStreamEnabled ? "server" : "none");
@@ -1706,6 +1635,10 @@ static void fillConfigJson(JsonObject doc) {
       obj["id"] = m;
       obj["name"] = vbot_wakenet_get_model_name((WakeNetModelId)m);
       obj["key"] = vbot_wakenet_get_model_key((WakeNetModelId)m);
+#if VBOT_ENABLE_MICROWAKEWORD
+      obj["filename"] = vbot_microwakeword_builtin_filename((WakeNetModelId)m);
+      fillHotwordSensitivity(obj, m);
+#endif
       obj["is_custom"] = false;
     }
     for (uint8_t s = 0; s < WAKENET_MAX_CUSTOM_MODELS; s++) {
@@ -1715,6 +1648,10 @@ static void fillConfigJson(JsonObject doc) {
         obj["id"] = WAKENET_DEFAULT_MODEL_COUNT + s;
         obj["name"] = cslot.name;
         obj["key"] = cslot.key;
+#if VBOT_ENABLE_MICROWAKEWORD
+        obj["filename"] = cslot.modelFilename;
+        fillHotwordSensitivity(obj, WAKENET_DEFAULT_MODEL_COUNT + s);
+#endif
         obj["is_custom"] = true;
         obj["slot"] = s;
       }
@@ -1729,6 +1666,9 @@ static void fillConfigJson(JsonObject doc) {
         if (cslot.active) {
           obj["name"] = cslot.name;
           obj["key"] = cslot.key;
+#if VBOT_ENABLE_MICROWAKEWORD
+          obj["filename"] = cslot.modelFilename;
+#endif
           obj["size"] = cslot.size;
         }
       }
@@ -1848,7 +1788,11 @@ static bool applyConfigJson(JsonDocument &doc) {
   if (doc["audio"]["startup_sound_enabled"].is<bool>()) cfg.startupSoundEnabled = doc["audio"]["startup_sound_enabled"];
   if (doc["audio"]["mic_gain"].is<float>()) cfg.micGain = constrain((float)doc["audio"]["mic_gain"], 0.1f, 16.0f);
   if (doc["audio"]["pcm_volume_boost"].is<float>()) cfg.pcmVolumeBoost = constrain((float)doc["audio"]["pcm_volume_boost"], 0.1f, 16.0f);
+  if (doc["audio"]["ns_enabled"].is<bool>()) cfg.nsEnabled = doc["audio"]["ns_enabled"];
+  if (doc["audio"]["agc_enabled"].is<bool>()) cfg.agcEnabled = doc["audio"]["agc_enabled"];
+  if (doc["audio"]["agc_gain"].is<int>()) cfg.agcGain = constrain((int)doc["audio"]["agc_gain"], 0, 30);
   if (doc["logs"]["serial"].is<bool>()) cfg.serialLogs = doc["logs"]["serial"];
+  if (doc["system"]["dfs_enabled"].is<bool>()) cfg.dfsEnabled = doc["system"]["dfs_enabled"];
   if (doc["network"]["mdns_enabled"].is<bool>()) cfg.mdnsEnabled = doc["network"]["mdns_enabled"];
   if (doc["network"]["dlna_enabled"].is<bool>()) cfg.dlnaEnabled = doc["network"]["dlna_enabled"];
   if (doc["network"]["airplay_enabled"].is<bool>()) cfg.airplayEnabled = doc["network"]["airplay_enabled"];
@@ -1865,6 +1809,9 @@ static bool applyConfigJson(JsonDocument &doc) {
   if (doc["led"]["think_color"].is<const char *>()) strlcpy(cfg.ledThinkColor, doc["led"]["think_color"], sizeof(cfg.ledThinkColor));
   if (doc["led"]["mute_color"].is<const char *>()) strlcpy(cfg.ledMuteColor, doc["led"]["mute_color"], sizeof(cfg.ledMuteColor));
   if (doc["led"]["error_color"].is<const char *>()) strlcpy(cfg.ledErrorColor, doc["led"]["error_color"], sizeof(cfg.ledErrorColor));
+  if (doc["led"]["speak_effect"].is<int>()) cfg.ledSpeakEffect = constrain((int)doc["led"]["speak_effect"], 0, 3);
+  if (doc["led"]["think_effect"].is<int>()) cfg.ledThinkEffect = constrain((int)doc["led"]["think_effect"], 0, 2);
+  if (doc["led"]["mute_effect"].is<int>()) cfg.ledMuteEffect = constrain((int)doc["led"]["mute_effect"], 0, 2);
   if (doc["led"]["error_effect"].is<int>()) cfg.ledErrorEffect = constrain((int)doc["led"]["error_effect"], 0, 3);
   if (doc["button"]["active"].is<bool>()) cfg.buttonsEnabled = doc["button"]["active"];
   if (doc["button"]["input_mode"].is<const char *>()) {
@@ -1911,21 +1858,7 @@ static bool applyConfigJson(JsonDocument &doc) {
   if (doc["bt_slave"]["din"].is<int>()) cfg.btSlaveDin = doc["bt_slave"]["din"];
   if (doc["bt_slave"]["tx"].is<int>()) cfg.btSlaveTx = doc["bt_slave"]["tx"];
   if (doc["bt_slave"]["rx"].is<int>()) cfg.btSlaveRx = doc["bt_slave"]["rx"];
-  String gpioConflicts = validateHardwareGpioPins(
-    cfg.ledEnabled ? cfg.pinLed : -1,
-    cfg.buttonsEnabled && strcmp(cfg.inputMode, "rotary") != 0 ? cfg.pinBtnMic : -1,
-    cfg.buttonsEnabled && strcmp(cfg.inputMode, "rotary") != 0 ? cfg.pinBtnVolUp : -1,
-    cfg.buttonsEnabled && strcmp(cfg.inputMode, "rotary") != 0 ? cfg.pinBtnVolDown : -1,
-    cfg.buttonsEnabled && strcmp(cfg.inputMode, "rotary") != 0 ? cfg.pinBtnWake : -1,
-    cfg.buttonsEnabled && strcmp(cfg.inputMode, "rotary") == 0 ? cfg.pinRotaryClk : -1,
-    cfg.buttonsEnabled && strcmp(cfg.inputMode, "rotary") == 0 ? cfg.pinRotaryDt : -1,
-    cfg.buttonsEnabled && strcmp(cfg.inputMode, "rotary") == 0 ? cfg.pinRotarySw : -1,
-    strcmp(cfg.startupMode, "standalone") != 0 ? cfg.micBclk : -1,
-    strcmp(cfg.startupMode, "standalone") != 0 ? cfg.micWs : -1,
-    strcmp(cfg.startupMode, "standalone") != 0 ? cfg.micDin : -1,
-    cfg.dacBclk, cfg.dacLrc, cfg.dacDout,
-    strcmp(cfg.buttonActiveLevel, "high") == 0
-  );
+  String gpioConflicts = validateHardwareGpioPins(cfg);
   if (gpioConflicts.length()) {
     LOGF("Không khôi phục Config vì GPIO không hợp lệ:\n%s", gpioConflicts.c_str());
     return false;
@@ -2225,15 +2158,13 @@ static bool applyManualLedCommand(JsonObjectConst command, String &error) {
 
 static bool gpioSupportsFastLed(int pin) {
   switch (pin) {
-    case 0: case 2: case 4: case 5:
+    case 2: case 4: case 5:
     case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
-    case 21: case 33:
+    case 21: case 48:
       return true;
     default:
-      break;
+      return false;
   }
-  if (chipIsEsp32S3()) return pin == 48;
-  return pin == 22 || pin == 23 || pin == 25 || pin == 27 || pin == 32;
 }
 
 static void initLed() {
@@ -2249,7 +2180,6 @@ static void initLed() {
     return;
   }
   switch (cfg.pinLed) {
-    case 0: FastLED.addLeds<WS2812B, 0, GRB>(leds, cfg.ledCount); break;
     case 2: FastLED.addLeds<WS2812B, 2, GRB>(leds, cfg.ledCount); break;
     case 4: FastLED.addLeds<WS2812B, 4, GRB>(leds, cfg.ledCount); break;
     case 5: FastLED.addLeds<WS2812B, 5, GRB>(leds, cfg.ledCount); break;
@@ -2262,17 +2192,7 @@ static void initLed() {
     case 18: FastLED.addLeds<WS2812B, 18, GRB>(leds, cfg.ledCount); break;
     case 19: FastLED.addLeds<WS2812B, 19, GRB>(leds, cfg.ledCount); break;
     case 21: FastLED.addLeds<WS2812B, 21, GRB>(leds, cfg.ledCount); break;
-#if !defined(ESP32S3) && !defined(CONFIG_IDF_TARGET_ESP32S3)
-    case 22: FastLED.addLeds<WS2812B, 22, GRB>(leds, cfg.ledCount); break;
-    case 23: FastLED.addLeds<WS2812B, 23, GRB>(leds, cfg.ledCount); break;
-    case 25: FastLED.addLeds<WS2812B, 25, GRB>(leds, cfg.ledCount); break;
-    case 27: FastLED.addLeds<WS2812B, 27, GRB>(leds, cfg.ledCount); break;
-    case 32: FastLED.addLeds<WS2812B, 32, GRB>(leds, cfg.ledCount); break;
-#endif
-    case 33: FastLED.addLeds<WS2812B, 33, GRB>(leds, cfg.ledCount); break;
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
     case 48: FastLED.addLeds<WS2812B, 48, GRB>(leds, cfg.ledCount); break;
-#endif
     default:
       LOGF("FastLED không hỗ trợ GPIO %d trong firmware này; LED đã được tắt để tránh dùng nhầm GPIO", cfg.pinLed);
       delete[] leds;
@@ -2583,6 +2503,9 @@ static bool audioIdle();
 static void ledTask(void *) {
   uint16_t step = 0;
   LedEffect lastStaticEffect = (LedEffect)255;
+  ManualLedState lastManualSolid{};
+  uint8_t lastManualSolidMaster = 255;
+  bool manualSolidRendered = false;
   for (;;) {
     if (!leds) {
       vTaskDelay(pdMS_TO_TICKS(100));
@@ -2591,11 +2514,13 @@ static void ledTask(void *) {
     if (ledRefreshRequested) {
       ledRefreshRequested = false;
       lastStaticEffect = (LedEffect)255;
+      manualSolidRendered = false;
     }
     if (volumeLedActive) {
       if ((int32_t)(millis() - volumeLedUntilMs) < 0) {
         if (volumeZeroLedActive) showSolid(CRGB::Red);
         else showVolumeLevel(volumeLedValue);
+        manualSolidRendered = false;
         vTaskDelay(pdMS_TO_TICKS(45));
         continue;
       }
@@ -2603,6 +2528,7 @@ static void ledTask(void *) {
       volumeLedActive = false;
       volumeZeroLedActive = false;
       lastStaticEffect = (LedEffect)255;
+      manualSolidRendered = false;
     }
     LedEffect effect = ledEffect;
     if (wsReady && effect == LED_SOCKET_ERROR) {
@@ -2616,12 +2542,30 @@ static void ledTask(void *) {
     }
     ManualLedState manual = manualLedSnapshot();
     if (manual.on && (effect == LED_OFF || effect == LED_MUTE)) {
-      showManualLed(manual, step);
       lastStaticEffect = (LedEffect)255;
+      if (manual.effect == MANUAL_LED_SOLID) {
+        uint8_t curMaster = cfg.ledBrightnessPct;
+        if (!manualSolidRendered ||
+            lastManualSolidMaster != curMaster ||
+            lastManualSolid.red != manual.red ||
+            lastManualSolid.green != manual.green ||
+            lastManualSolid.blue != manual.blue ||
+            lastManualSolid.brightness != manual.brightness) {
+          showManualLed(manual, step);
+          lastManualSolid = manual;
+          lastManualSolidMaster = curMaster;
+          manualSolidRendered = true;
+        }
+        vTaskDelay(pdMS_TO_TICKS(50));
+        continue;
+      }
+      manualSolidRendered = false;
+      showManualLed(manual, step);
       ++step;
-      vTaskDelay(pdMS_TO_TICKS(manual.effect == MANUAL_LED_SOLID ? 50 : 20));
+      vTaskDelay(pdMS_TO_TICKS(20));
       continue;
     }
+    manualSolidRendered = false;
     bool animated = effect == LED_SPEAK || effect == LED_LOADING ||
                     (effect == LED_MUTE && cfg.ledMuteEffect != 0) ||
                     effect == LED_ERROR ||
@@ -2722,6 +2666,7 @@ static void installSilentDac() {
   pinConfig.ws_io_num = cfg.dacLrc;
   pinConfig.data_out_num = cfg.dacDout;
   pinConfig.data_in_num = I2S_PIN_NO_CHANGE;
+
   esp_err_t err = i2s_driver_install(PCM_I2S_PORT, &i2sConfig, 0, nullptr);
   if (err != ESP_OK) {
     LOGF("Không cài được driver DAC I2S im lặng: %s (%d)", esp_err_to_name(err), err);
@@ -2815,6 +2760,10 @@ static bool playMp3FilePath(const char *path, bool autoContinueAfter = false, Le
 static String encodeAudioUrl(const char *url);
 
 static bool startMp3Source(const char *source, bool localFile, bool feedbackOnFail = true) {
+  if (audioAbortRequested.load(std::memory_order_acquire)) {
+    audioOpening = false;
+    return false;
+  }
   // Dọn phiên trước khi tạo source mới. Không gọi stopMp3() sau khi source mới
   // đã mở vì hàm đó sở hữu và xóa cả mp3File/mp3RawFile.
   stopMp3(false);
@@ -2822,10 +2771,8 @@ static bool startMp3Source(const char *source, bool localFile, bool feedbackOnFa
   String audioUrl(source);
   // Nhường DMA/RAM của mic khi giải mã và tránh thu tiếng loa vọng lại.
   suspendMicForAudio();
-  // Giữ clock I2S và phát im lặng trong lúc mở source để MAX98357 thoát
-  // standby trước khi decoder gửi mẫu MP3 đầu tiên.
   installSilentDac();
-  uint32_t dacWarmupStarted = millis();
+  const uint32_t dacWarmupStarted = millis();
   //LOGF("Heap trước khi mở MP3: free=%u, min=%u", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap());
   if (localFile) {
     mp3File = new (std::nothrow) AudioFileSourceLittleFS(source);
@@ -2833,6 +2780,12 @@ static bool startMp3Source(const char *source, bool localFile, bool feedbackOnFa
     mp3RawFile = new (std::nothrow) AudioFileSourceHTTPSStream(source);
   } else {
     mp3RawFile = new (std::nothrow) AudioFileSourceHTTPStream(source);
+  }
+  if (audioAbortRequested.load(std::memory_order_acquire)) {
+    uninstallPcmTx();
+    stopMp3(false);
+    audioOpening = false;
+    return false;
   }
   if (!localFile && mp3RawFile && mp3RawFile->isOpen()) {
     if (mp3PsramStreamBuffer) {
@@ -2845,18 +2798,30 @@ static bool startMp3Source(const char *source, bool localFile, bool feedbackOnFa
     LOGF("Không mở được MP3 %s: %s", localFile ? "từ bộ nhớ LittleFS" : "từ URL", source);
     stopMp3();
     //setLedEffect(LED_ERROR);
-    if (feedbackOnFail && !strstr(source, "dong.mp3")) playMp3FilePath("/sound/dong.mp3");
+    if (feedbackOnFail && !audioAbortRequested.load(std::memory_order_acquire) && !strstr(source, "dong.mp3")) {
+      playMp3FilePath("/sound/dong.mp3");
+    }
     audioOpening = false;
     resumeMicAfterAudio();
     return false;
   }
-  uint32_t targetWarmupMs = localFile ? 30 : DAC_MP3_WARMUP_MS;
-  uint32_t warmupElapsed = millis() - dacWarmupStarted;
-  if (warmupElapsed < targetWarmupMs) {
-    vTaskDelay(pdMS_TO_TICKS(targetWarmupMs - warmupElapsed));
-  }
   // AudioOutputI2S sẽ cài và sở hữu driver I2S trong thời gian giải mã.
-  // Chỉ gỡ driver DAC im lặng. Source MP3 vừa mở phải còn nguyên cho begin().
+  const uint32_t targetWarmupMs = localFile ? 30 : DAC_MP3_WARMUP_MS;
+  while ((millis() - dacWarmupStarted) < targetWarmupMs) {
+    if (audioAbortRequested.load(std::memory_order_acquire)) {
+      uninstallPcmTx();
+      stopMp3(false);
+      audioOpening = false;
+      return false;
+    }
+    vTaskDelay(pdMS_TO_TICKS(5));
+  }
+  if (audioAbortRequested.load(std::memory_order_acquire)) {
+    uninstallPcmTx();
+    stopMp3(false);
+    audioOpening = false;
+    return false;
+  }
   uninstallPcmTx();
   //LOGF("Đã mở source MP3: size=%u, free=%u, min=%u", (unsigned)mp3File->getSize(), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap());
   mp3Out = new (std::nothrow) AudioOutputVBotAEC(0, AudioOutputI2S::EXTERNAL_I2S, psramFound() ? 8 : 6);
@@ -2868,7 +2833,7 @@ static bool startMp3Source(const char *source, bool localFile, bool feedbackOnFa
     resumeMicAfterAudio();
     return false;
   }
-  mp3Out->SetPinout(cfg.dacBclk, cfg.dacLrc, cfg.dacDout, I2S_PIN_NO_CHANGE);
+  mp3Out->SetPinout(cfg.dacBclk, cfg.dacLrc, cfg.dacDout);
   mp3Out->SetGain((float)cfg.volume / 100.0f);
   if (mp3PreallocBuffer) {
     mp3 = new (std::nothrow) AudioGeneratorMP3(mp3PreallocBuffer, (int)MP3_PREALLOC_SIZE);
@@ -2904,6 +2869,11 @@ static bool startMp3Source(const char *source, bool localFile, bool feedbackOnFa
   uint32_t targetOutputWarmupMs = localFile ? 20 : DAC_MP3_WARMUP_MS;
   uint32_t outputWarmupDeadline = millis() + targetOutputWarmupMs;
   while (!deadlineReached(outputWarmupDeadline)) {
+    if (audioAbortRequested.load(std::memory_order_acquire)) {
+      stopMp3(false);
+      audioOpening = false;
+      return false;
+    }
     if (!mp3Out->ConsumeSample(silentSample)) vTaskDelay(pdMS_TO_TICKS(1));
   }
   //LOGF("Đã bắt đầu phát MP3: free=%u, min=%u", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap());
@@ -2917,13 +2887,18 @@ static bool startMp3Url(const char *url) {
 
 static bool startMp3UrlWithFallback(const char *url, const char *originalUrl) {
   if (startMp3Source(url, false, false)) return true;
+  if (audioAbortRequested.load(std::memory_order_acquire)) return false;
 
   // Lỗi mở HTTP có thể chỉ là TCP/proxy chậm nhất thời. stopMp3() bên trong
   // startMp3Source() đã đóng HTTPClient; nhường một nhịp rồi thử lại chính URL
   // trước khi đổi proxy để tránh bỏ phát dù endpoint vẫn đang hoạt động.
   LOGF("Proxy audio chưa mở được, thử lại cùng địa chỉ sau 300 ms");
-  vTaskDelay(pdMS_TO_TICKS(300));
+  for (int i = 0; i < 30; ++i) {
+    if (audioAbortRequested.load(std::memory_order_acquire)) return false;
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
   if (WiFi.status() == WL_CONNECTED && startMp3Source(url, false, false)) return true;
+  if (audioAbortRequested.load(std::memory_order_acquire)) return false;
 
   String fallbackUrl = fallbackAudioProxyUrl(originalUrl, url);
   if (!fallbackUrl.length()) {
@@ -2988,7 +2963,7 @@ static void initMic() {
 }
 
 static void suspendMicForAudio() {
-  if (cfg.wakenetEnabled) return; // Cho phép mic tiếp tục chạy để nhận diện từ khóa và ngắt lời (Barge-in)
+  if (cfg.wakenetEnabled && localBargeInSupported()) return; // Cho phép mic tiếp tục chạy để nhận diện từ khóa và ngắt lời (Barge-in)
   if (!micRxInstalled) return;
   micSuspendedForAudio = true;
   lockMicI2s();
@@ -3074,14 +3049,22 @@ static bool readMicFrame(MicFrame &frame, int32_t *outAvg = nullptr, int32_t *ou
 }
 
 static bool audioIdle();
-static bool stopAudioPlayback(bool clearSuspendedAudio);
+static bool stopAudioPlayback(bool clearSuspendedAudio = true, bool keepSilentDac = true);
 
 static void micTask(void *) {
   bool wasCapturing = false;
+#if VBOT_ENABLE_MICROWAKEWORD
+  bool wasFeedingHotword = false;
+#endif
   for (;;) {
     bool shouldCapture = !otaUpdateActive && wsReady && (!mqttNetworkBusy || recording) &&
-                         micActive() && !vbot_airplay_is_streaming() && !vbot_bt_slave_is_streaming() && (audioIdle() || cfg.wakenetEnabled) &&
+                         micActive() && !vbot_airplay_is_streaming() && !vbot_bt_slave_is_streaming() && (audioIdle() || (cfg.wakenetEnabled && localBargeInSupported())) &&
                          (recording || ((cfg.hotwordStreamEnabled || cfg.wakenetEnabled) && (waitingToWake || !audioIdle())));
+#if VBOT_ENABLE_MICROWAKEWORD
+    const bool feedingHotword = shouldCapture && !recording && waitingToWake && cfg.wakenetEnabled;
+    if (wasFeedingHotword && !feedingHotword) vbot_microwakeword_reset();
+    wasFeedingHotword = feedingHotword;
+#endif
     if (!shouldCapture) {
       if (wasCapturing) {
         wasCapturing = false;
@@ -3115,7 +3098,7 @@ static void micTask(void *) {
     if (!recording && (waitingToWake || !audioIdle()) && cfg.wakenetEnabled) {
       if (vbot_wakenet_is_running()) {
         if (vbot_wakenet_feed(cleanFrame, FRAME_SAMPLES)) {
-          LOG("[WakeNet] Phát hiện từ khóa đánh thức!");
+          LOGF("[%s] Phát hiện từ khóa đánh thức!", LOCAL_HOTWORD_ENGINE);
           vbot_bt_slave_suspend();
           vbot_airplay_suspend();
           if (!audioIdle()) {
@@ -3125,10 +3108,10 @@ static void micTask(void *) {
           wakeSkipRequest = true;
           setLedEffect(LED_THINK);
         }
-        if (!cfg.hotwordStreamEnabled && audioIdle()) {
-          vTaskDelay(1);
-          continue;
-        }
+      }
+      if (!cfg.hotwordStreamEnabled && audioIdle()) {
+        vTaskDelay(1);
+        continue;
       }
     }
 
@@ -3419,27 +3402,37 @@ static bool queueGoogleTranslateTts(const String &input) {
   return queued;
 }
 
-static bool stopAudioPlayback(bool clearSuspendedAudio = true) {
+static bool stopAudioPlayback(bool clearSuspendedAudio, bool keepSilentDac) {
   vbotPlaybackPending = false;
   if (!mp3RunningFlag && !pcmPlaybackActive && !audioOpening && !pcmTxInstalled &&
       (!audioQueue || uxQueueMessagesWaiting(audioQueue) == 0)) {
     return true;
   }
+  audioAbortRequested.store(true, std::memory_order_release);
   clearPendingAudioCommands();
   AudioCommand cmd = {};
   cmd.type = AUDIO_CMD_STOP;
   cmd.clearSuspendedAudio = clearSuspendedAudio;
+  cmd.keepSilentDac = keepSilentDac;
   return queueAudioCommand(cmd);
 }
 
-static void stopAudioPlaybackAndWait(bool clearSuspendedAudio = true, uint32_t timeoutMs = 450) {
-  stopAudioPlayback(clearSuspendedAudio);
+static bool stopAudioPlaybackAndWait(bool clearSuspendedAudio = true, uint32_t timeoutMs = 800, bool keepSilentDac = false) {
+  stopAudioPlayback(clearSuspendedAudio, keepSilentDac);
   uint32_t t0 = millis();
-  while ((mp3RunningFlag || pcmPlaybackActive || audioOpening || pcmTxInstalled ||
+  while ((mp3RunningFlag || pcmPlaybackActive || audioOpening || (!keepSilentDac && pcmTxInstalled) ||
           (audioQueue && uxQueueMessagesWaiting(audioQueue) > 0)) &&
          (millis() - t0 < timeoutMs)) {
     vTaskDelay(pdMS_TO_TICKS(5));
   }
+  bool released = !mp3RunningFlag && !pcmPlaybackActive && !audioOpening &&
+                  (keepSilentDac || !pcmTxInstalled);
+  if (!released) {
+    UART_LOGF("[Audio] Cảnh báo: dacTask chưa nhả I2S_NUM_0 sau %ums (mp3=%d pcm=%d open=%d tx=%d)",
+              (unsigned)timeoutMs, (int)mp3RunningFlag, (int)pcmPlaybackActive,
+              (int)audioOpening, (int)pcmTxInstalled);
+  }
+  return released;
 }
 
 static bool stopAudioPlaybackWithFeedback(bool clearSuspendedAudio = true) {
@@ -3463,32 +3456,51 @@ static bool beginWifiResetSequence(bool resetConfigToo) {
 
 static void runPendingResetSequences() {
   uint32_t now = millis();
+  bool triggerVolumeFeedback = false;
+  bool doVolumeSave = false;
+  uint8_t volSaveVal = 0;
+  bool volSaveFeedback = false;
+  bool doLedBrSave = false;
+  uint8_t ledBrVal = 0;
+
+  portENTER_CRITICAL(&deferredSaveMux);
   if (volumeFeedbackPending && deadlineReached(volumeFeedbackAtMs, now)) {
     volumeFeedbackPending = false;
+    triggerVolumeFeedback = true;
+  }
+  if (volumeSavePending && deadlineReached(volumeSaveAtMs, now)) {
+    volSaveVal = volumeSaveValue;
+    volSaveFeedback = volumeSaveFeedbackPending;
+    volumeSavePending = false;
+    volumeSaveFeedbackPending = false;
+    doVolumeSave = true;
+  }
+  if (ledBrightnessSavePending && deadlineReached(ledBrightnessSaveAtMs, now)) {
+    ledBrVal = ledBrightnessSaveValue;
+    ledBrightnessSavePending = false;
+    doLedBrSave = true;
+  }
+  portEXIT_CRITICAL(&deferredSaveMux);
+
+  if (triggerVolumeFeedback) {
     if (cfg.volume > 0 && waitingToWake && !recording && audioIdle() && localTutTutAvailable && !vbot_bt_slave_is_streaming()) {
       playMp3FilePath("/sound/tut_tut.mp3", false, LED_SPEAK, false);
     }
   }
-  if (volumeSavePending && deadlineReached(volumeSaveAtMs, now)) {
-    uint8_t value = volumeSaveValue;
-    bool playFeedback = volumeSaveFeedbackPending;
-    volumeSavePending = false;
-    volumeSaveFeedbackPending = false;
+  if (doVolumeSave) {
     lockNvs();
-    prefs.putUChar("vol", value);
+    prefs.putUChar("vol", volSaveVal);
     unlockNvs();
-    LOGF("Đã lưu âm lượng vào NVS: %u", value);
-    if (playFeedback && value > 0 && waitingToWake && !recording && audioIdle() && localTutTutAvailable) {
+    LOGF("Đã lưu âm lượng vào NVS: %u", volSaveVal);
+    if (volSaveFeedback && volSaveVal > 0 && waitingToWake && !recording && audioIdle() && localTutTutAvailable) {
       playMp3FilePath("/sound/tut_tut.mp3", false, LED_SPEAK, false);
     }
   }
-  if (ledBrightnessSavePending && deadlineReached(ledBrightnessSaveAtMs, now)) {
-    uint8_t value = ledBrightnessSaveValue;
-    ledBrightnessSavePending = false;
+  if (doLedBrSave) {
     lockNvs();
-    prefs.putUChar("ledbr", value);
+    prefs.putUChar("ledbr", ledBrVal);
     unlockNvs();
-    LOGF("Đã lưu độ sáng đèn LED vào NVS: %u", value);
+    LOGF("Đã lưu độ sáng đèn LED vào NVS: %u", ledBrVal);
   }
   if (pendingFactoryResetAtMs && deadlineReached(pendingFactoryResetAtMs, now)) {
     pendingFactoryResetAtMs = 0;
@@ -3672,7 +3684,7 @@ static void dacTask(void *) {
           size_t written = 0;
           //Áp dụng volume chung cho PCM realtime
           amplifyPcm16((uint8_t *)cmd.pcm, cmd.pcmLen, cfg.volume);
-          if (vbot_aec_is_active()) {
+          if (vbot_aec_is_active() && cmd.sampleRate == 16000) {
             vbot_aec_feed_ref((const int16_t*)cmd.pcm, cmd.pcmLen / sizeof(int16_t));
           }
           esp_err_t writeResult = i2s_write(
@@ -3703,12 +3715,13 @@ static void dacTask(void *) {
       }
       //Dừng âm thanh đang phát, bao gồm MP3 và PCM
       else if (cmd.type == AUDIO_CMD_STOP) {
+        audioAbortRequested.store(false, std::memory_order_release);
         pcmPlaybackActive = false;
         vbot_aec_set_playback_active(false);
         pendingAutoContinue = false;
         bool airplayActive = vbot_airplay_is_active() || vbot_airplay_is_streaming();
         bool btSlaveActive = vbot_bt_slave_is_streaming();
-        if (airplayActive || btSlaveActive) {
+        if (!cmd.keepSilentDac || airplayActive || btSlaveActive) {
           uninstallPcmTx();
           stopMp3(false);
         } else {
@@ -3728,8 +3741,9 @@ static void dacTask(void *) {
       }
     }
     if (mp3 && mp3->isRunning()) {
-      if (!mp3->loop()) {
-        stopMp3();
+      bool aborted = audioAbortRequested.load(std::memory_order_acquire);
+      if (aborted || !mp3->loop()) {
+        stopMp3(!aborted);
         lockMediaState();
         currentAudioUrl = "";
         if (googleTtsState == 2) {
@@ -3738,7 +3752,9 @@ static void dacTask(void *) {
         }
         unlockMediaState();
         mqttStateDirty = true;
-        resumeMicAfterAudio();
+        if (!aborted) {
+          resumeMicAfterAudio();
+        }
       }
     }
     //auto stop PCM playback nếu đã lâu không nhận được chunk mới
@@ -4215,7 +4231,7 @@ static String buildLittleFsInfoJson() {
   doc["used_bytes"] = LittleFS.usedBytes();
   doc["free_bytes"] = LittleFS.totalBytes() > LittleFS.usedBytes() ? LittleFS.totalBytes() - LittleFS.usedBytes() : 0;
   JsonArray files = doc["files"].to<JsonArray>();
-  fsListDir(files, "/", 8);
+  fsListDir(files, "/", 4);
   String out;
   serializeJson(doc, out);
   return out;
@@ -4243,128 +4259,65 @@ static void appendGpioError(String &message, const char *name, int pin, const ch
 }
 
 static bool gpioIsValidForChip(int pin) {
-  if (pin < 0) return false;
-  if (chipIsEsp32S3()) {
-    return pin <= 48 && !(pin >= 22 && pin <= 25) && !(pin >= 26 && pin <= 37);
-  }
-  // GPIO6..11 are normally wired to the module SPI flash.
-  return pin <= 39 && pin != 20 && pin != 24 && !(pin >= 6 && pin <= 11);
+  return (pin >= 0 && pin <= 21) || (pin >= 38 && pin <= 48);
 }
 
 static bool gpioIsBootStrap(int pin) {
-  if (chipIsEsp32S3()) return pin == 0 || pin == 3 || pin == 45 || pin == 46;
-  return pin == 0 || pin == 2 || pin == 5 || pin == 12 || pin == 15;
+  return pin == 0 || pin == 3 || pin == 45 || pin == 46;
 }
 
 static bool gpioCanOutput(int pin) {
-  if (!gpioIsValidForChip(pin)) return false;
-  if (!chipIsEsp32S3() && pin >= 34 && pin <= 39) return false;
-  if (chipIsEsp32S3() && pin == 46) return false;
-  return true;
+  return gpioIsValidForChip(pin) && pin != 46;
 }
 
-static bool gpioCanInputPullup(int pin) {
-  return gpioCanOutput(pin);
-}
-
-static bool gpioCanInput(int pin) {
-  return gpioIsValidForChip(pin);
-}
-
-static String validateHardwareGpioPins(
-  int pinLed, int pinBtnMic, int pinBtnVolUp, int pinBtnVolDown, int pinBtnWake,
-  int pinRotaryClk, int pinRotaryDt, int pinRotarySw,
-  int micBclk, int micWs, int micDin, int dacBclk, int dacLrc, int dacDout,
-  bool buttonActiveHigh
-) {
-  struct PinItem { const char *name; int pin; };
+static String validateHardwareGpioPins(const AppConfig &config) {
+  enum class PinMode { Input, Output, Pull };
+  struct PinItem { const char *name; int pin; PinMode mode; bool enabled; };
+  const bool rotary = config.buttonsEnabled && strcmp(config.inputMode, "rotary") == 0;
+  const bool buttons = config.buttonsEnabled && !rotary;
+  const bool mic = strcmp(config.startupMode, "standalone") != 0;
+  const bool bluetooth = config.btSlaveEnabled;
+  const char *buttonPull = strcmp(config.buttonActiveLevel, "high") == 0 ? "INPUT_PULLDOWN" : "INPUT_PULLUP";
   const PinItem pins[] = {
-    {"LED WS2812", pinLed},
-    {"Button Mic", pinBtnMic},
-    {"Button Volume+", pinBtnVolUp},
-    {"Button Volume-", pinBtnVolDown},
-    {"Button WakeUP", pinBtnWake},
-    {"Rotary CLK", pinRotaryClk},
-    {"Rotary DT", pinRotaryDt},
-    {"Rotary SW", pinRotarySw},
-    {"I2S Mic BCLK", micBclk},
-    {"I2S Mic WS/LRCL", micWs},
-    {"I2S Mic DOUT", micDin},
-    {"I2S DAC BCLK", dacBclk},
-    {"I2S DAC LRC", dacLrc},
-    {"I2S DAC DIN", dacDout}
+    {"LED WS2812", config.pinLed, PinMode::Output, config.ledEnabled},
+    {"Button Mic", config.pinBtnMic, PinMode::Pull, buttons},
+    {"Button Volume+", config.pinBtnVolUp, PinMode::Pull, buttons},
+    {"Button Volume-", config.pinBtnVolDown, PinMode::Pull, buttons},
+    {"Button WakeUP", config.pinBtnWake, PinMode::Pull, buttons},
+    {"Rotary CLK", config.pinRotaryClk, PinMode::Pull, rotary},
+    {"Rotary DT", config.pinRotaryDt, PinMode::Pull, rotary},
+    {"Rotary SW", config.pinRotarySw, PinMode::Pull, rotary},
+    {"I2S Mic BCLK", config.micBclk, PinMode::Output, mic},
+    {"I2S Mic WS/LRCL", config.micWs, PinMode::Output, mic},
+    {"I2S Mic DOUT", config.micDin, PinMode::Input, mic},
+    {"I2S DAC BCLK", config.dacBclk, PinMode::Output, true},
+    {"I2S DAC LRC", config.dacLrc, PinMode::Output, true},
+    {"I2S DAC DIN", config.dacDout, PinMode::Output, true},
+    {"Bluetooth I2S BCLK", config.btSlaveBclk, PinMode::Input, bluetooth},
+    {"Bluetooth I2S WS", config.btSlaveWs, PinMode::Input, bluetooth},
+    {"Bluetooth I2S DIN", config.btSlaveDin, PinMode::Input, bluetooth},
+    {"Bluetooth UART TX", config.btSlaveTx, PinMode::Output, bluetooth},
+    {"Bluetooth UART RX", config.btSlaveRx, PinMode::Input, bluetooth}
   };
-  String conflicts;
-  for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); i++) {
-    if (pins[i].pin >= 0 && !gpioIsValidForChip(pins[i].pin)) {
-      appendGpioError(conflicts, pins[i].name, pins[i].pin, "Không hợp lệ với chip hiện tại");
+  String errors;
+  for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); ++i) {
+    const PinItem &pin = pins[i];
+    if (!pin.enabled) continue;
+    if (!gpioIsValidForChip(pin.pin)) {
+      appendGpioError(errors, pin.name, pin.pin, "GPIO không khả dụng trên ESP32-S3 N16R8");
+    } else if (gpioIsBootStrap(pin.pin)) {
+      appendGpioError(errors, pin.name, pin.pin, "GPIO strapping ảnh hưởng đến khởi động");
+    } else if (pin.mode != PinMode::Input && !gpioCanOutput(pin.pin)) {
+      const char *mode = pin.mode == PinMode::Output ? "output" : (rotary ? "INPUT_PULLUP" : buttonPull);
+      appendGpioError(errors, pin.name, pin.pin, mode);
+    } else if (i == 0 && !gpioSupportsFastLed(pin.pin)) {
+      appendGpioError(errors, pin.name, pin.pin, "FastLED hỗ trợ GPIO 2, 4, 5, 12–19, 21, 48");
+    }
+    for (size_t j = 0; j < i; ++j) {
+      if (pins[j].enabled) appendGpioConflict(errors, pins[j].name, pins[j].pin, pin.name, pin.pin);
     }
   }
-  for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); i++) {
-    if (pins[i].pin >= 0 && gpioIsValidForChip(pins[i].pin) && gpioIsBootStrap(pins[i].pin)) {
-      appendGpioError(conflicts, pins[i].name, pins[i].pin,
-                      "GPIO boot strap, ngoại vi có thể làm ESP không boot nếu kéo sai mức khi reset");
-    }
-  }
-  const PinItem outputPins[] = {
-    {"LED WS2812", pinLed},
-    {"I2S Mic BCLK", micBclk},
-    {"I2S Mic WS/LRCL", micWs},
-    {"I2S DAC BCLK", dacBclk},
-    {"I2S DAC LRC", dacLrc},
-    {"I2S DAC DIN", dacDout}
-  };
-  for (size_t i = 0; i < sizeof(outputPins) / sizeof(outputPins[0]); i++) {
-    if (outputPins[i].pin >= 0 && !gpioCanOutput(outputPins[i].pin)) {
-      appendGpioError(conflicts, outputPins[i].name, outputPins[i].pin, "Không hỗ trợ output");
-    }
-  }
-  if (micDin >= 0 && !gpioCanInput(micDin)) {
-    appendGpioError(conflicts, "I2S Mic DOUT", micDin, "Không hỗ trợ input");
-  }
-  if (pinLed >= 0 && gpioIsValidForChip(pinLed) && gpioCanOutput(pinLed) && !gpioSupportsFastLed(pinLed)) {
-    const int candidates[] = {0, 2, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 27, 32, 33, 48};
-    String available;
-    for (int candidate : candidates) {
-      if (!gpioIsValidForChip(candidate) || gpioIsBootStrap(candidate) || !gpioCanOutput(candidate) || !gpioSupportsFastLed(candidate)) continue;
-      bool occupied = false;
-      // Bỏ qua LED hiện tại (pins[0]); loại mọi GPIO đã cấp cho chức năng khác.
-      for (size_t i = 1; i < sizeof(pins) / sizeof(pins[0]); ++i) {
-        if (pins[i].pin == candidate) {
-          occupied = true;
-          break;
-        }
-      }
-      if (occupied) continue;
-      if (available.length()) available += ", ";
-      available += "GPIO";
-      available += candidate;
-    }
-    String reason = "FastLED không hỗ trợ GPIO này trong firmware. GPIO được hỗ trợ và chưa được cấu hình: ";
-    reason += available.length() ? available : "không còn GPIO phù hợp";
-    appendGpioError(conflicts, "LED WS2812", pinLed, reason.c_str());
-  }
-  const PinItem pullupPins[] = {
-    {"Button Mic", pinBtnMic},
-    {"Button Volume+", pinBtnVolUp},
-    {"Button Volume-", pinBtnVolDown},
-    {"Button WakeUP", pinBtnWake},
-    {"Rotary CLK", pinRotaryClk},
-    {"Rotary DT", pinRotaryDt},
-    {"Rotary SW", pinRotarySw}
-  };
-  for (size_t i = 0; i < sizeof(pullupPins) / sizeof(pullupPins[0]); i++) {
-    if (pullupPins[i].pin >= 0 && !gpioCanInputPullup(pullupPins[i].pin)) {
-      appendGpioError(conflicts, pullupPins[i].name, pullupPins[i].pin,
-                      (buttonActiveHigh && i < 4) ? "Không hỗ trợ INPUT_PULLDOWN" : "Không hỗ trợ INPUT_PULLUP");
-    }
-  }
-  for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); i++) {
-    for (size_t j = i + 1; j < sizeof(pins) / sizeof(pins[0]); j++) {
-      appendGpioConflict(conflicts, pins[i].name, pins[i].pin, pins[j].name, pins[j].pin);
-    }
-  }
-  return conflicts;
+  return errors;
 }
 
 static void addChipInfo(JsonDocument &doc) {
@@ -4385,15 +4338,16 @@ static void addTaskStatus(JsonObject tasks, const char *name, TaskHandle_t handl
 }
 
 static bool fetchHttpText(const char *url, String &body, int &httpCode, String &error) {
-  // mbedTLS cần một khối heap liên tục khá lớn. Từ chối sớm thay vì để quá
-  // trình handshake làm phân mảnh heap hoặc khiến WebUI/AsyncTCP mất ổn định.
-  const uint32_t freeHeap = ESP.getFreeHeap();
-  const uint32_t largestBlock = ESP.getMaxAllocHeap();
-  if (freeHeap < 70000U || largestBlock < 40000U) {
-    error = "Không đủ bộ nhớ cho HTTPS (heap=" + String(freeHeap) +
+  // mbedTLS luôn cấp phát từ Internal SRAM (CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC=1).
+  // Từ chối sớm nếu Internal SRAM liên tục thấp để tránh phân mảnh hoặc mất ổn định WebUI/AsyncTCP.
+  const uint32_t internalCaps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+  const uint32_t freeHeap = heap_caps_get_free_size(internalCaps);
+  const uint32_t largestBlock = heap_caps_get_largest_free_block(internalCaps);
+  if (freeHeap < 65000U || largestBlock < 40000U) {
+    error = "Không đủ Internal SRAM cho HTTPS (free=" + String(freeHeap) +
             ", largest=" + String(largestBlock) + ")";
     httpCode = 0;
-    LOGF("Bỏ qua HTTPS do bộ nhớ thấp: free=%u, largest=%u",
+    LOGF("Bỏ qua HTTPS do Internal SRAM thấp: free=%u, largest=%u",
          (unsigned)freeHeap, (unsigned)largestBlock);
     return false;
   }
@@ -4513,7 +4467,7 @@ static String buildWebUiStateJson(const char *&failureReason) {
   doc["status"]["rssi"] = WiFi.isConnected() ? WiFi.RSSI() : 0;
   doc["status"]["websocket_connected"] = (bool)wsReady;
   doc["status"]["mqtt_enabled"] = cfg.mqttEnabled;
-  doc["status"]["mqtt_connected"] = mqttClient.connected();
+  doc["status"]["mqtt_connected"] = mqttConnectedState.load(std::memory_order_acquire);
   doc["status"]["hardware_gpio_valid"] = (bool)hardwareGpioValid;
   doc["status"]["hardware_gpio_errors"] = hardwareGpioErrors;
   doc["status"]["socket"] = socketUrl();
@@ -4521,11 +4475,7 @@ static String buildWebUiStateJson(const char *&failureReason) {
   doc["status"]["chip_revision"] = ESP.getChipRevision();
   doc["status"]["chip_cores"] = ESP.getChipCores();
   doc["status"]["cpu_freq_mhz"] = getCpuFrequencyMhz();
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
   doc["status"]["cpu_temp_c"] = round(temperatureRead() * 10.0f) / 10.0f;
-#else
-  doc["status"]["cpu_temp_c"] = 0;
-#endif
   doc["status"]["chip_target"] = buildTarget();
   doc["status"]["update_family"] = updateFamily();
   doc["status"]["uptime_ms"] = millis();
@@ -4754,12 +4704,16 @@ static void onAirPlayPeak(uint16_t peak) {
 
 static void onAirPlayPlay() {
   UART_LOG("[AirPlay] Bắt đầu phát từ iPhone / Mac.");
+  if (!stopAudioPlaybackAndWait(true, 800, false)) {
+    UART_LOG("[AirPlay] Bỏ qua chiếm I2S vì dacTask chưa nhả xong.");
+    vbot_airplay_suspend();
+    return;
+  }
   lockMediaState();
   currentMqttMediaTitle = "Apple AirPlay Audio";
   currentMqttMediaCover = "";
   unlockMediaState();
   mqttStateDirty = true;
-  stopAudioPlaybackAndWait(true, 450);
   vbot_bt_slave_suspend();
   suspendMicForAudio();
   if (!isVBotAssistantBusy()) {
@@ -4792,8 +4746,7 @@ static void initWeb() {
   web.on("/api/webui_state", HTTP_GET, sendWebUiState);
   web.on("/webui_state", HTTP_GET, sendWebUiState);
   // Không dùng serveStatic cho cả thư mục: handler này mặc định dò index.htm và
-  // tạo thêm ETag/header động. Trên ESP32 không PSRAM, request /webui/ hoặc file
-  // không tồn tại có thể làm phân mảnh heap rồi std::bad_alloc/abort.
+  // tạo thêm ETag/header động cho từng yêu cầu.
   web.on("/webui", HTTP_GET, [](AsyncWebServerRequest *request) {
     request->redirect("/");
   });
@@ -4825,7 +4778,10 @@ static void initWeb() {
   web.on("/download_config", HTTP_GET, [](AsyncWebServerRequest *request) {
     if (!admitWebUiWork(request)) return;
     JsonDocument doc;
-    lockCfg();
+    if (!tryLockCfg(50)) {
+      sendWebUiUnavailable(request, "config_locked");
+      return;
+    }
     fillConfigJson(doc.to<JsonObject>());
     String clientName = cfg.clientName;
     unlockCfg();
@@ -4870,7 +4826,19 @@ static void initWeb() {
     },
     [](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
       if (index == 0) {
+        if (request->_tempObject) {
+          free(request->_tempObject);
+          request->_tempObject = nullptr;
+        }
         request->_tempObject = calloc(1, sizeof(RestoreUploadContext));
+        if (request->_tempObject) {
+          request->onDisconnect([request]() {
+            if (request->_tempObject) {
+              free(request->_tempObject);
+              request->_tempObject = nullptr;
+            }
+          });
+        }
       }
       RestoreUploadContext *upload = static_cast<RestoreUploadContext *>(request->_tempObject);
       if (upload) {
@@ -4887,10 +4855,16 @@ static void initWeb() {
   );
   struct HotwordUploadContext {
     File file;
+    char path[48]{};
     bool failed = false;
     String err;
     size_t totalBytes = 0;
   };
+#if VBOT_ENABLE_MICROWAKEWORD
+  static constexpr size_t maxHotwordUploadBytes = 256 * 1024 + 2048 + 4;
+#else
+  static constexpr size_t maxHotwordUploadBytes = 2000000;
+#endif
   web.on(
     "/upload_hotword",
     HTTP_POST,
@@ -4906,13 +4880,11 @@ static void initWeb() {
       }
       if (ctx->failed) {
         String msg = ctx->err.length() ? ctx->err : "Tải lên tệp thất bại";
+        LittleFS.remove(ctx->path);
         delete ctx;
-        LittleFS.remove("/models/upload_temp.bin");
         sendJsonResult(request, 400, false, msg.c_str());
         return;
       }
-      delete ctx;
-
       String displayName = "";
       if (request->hasParam("name")) {
         displayName = request->getParam("name")->value();
@@ -4921,8 +4893,9 @@ static void initWeb() {
       }
 
       String errOut;
-      bool ok = vbot_wakenet_add_custom_model("/models/upload_temp.bin", displayName.c_str(), errOut);
-      LittleFS.remove("/models/upload_temp.bin");
+      bool ok = vbot_wakenet_add_custom_model(ctx->path, displayName.c_str(), errOut);
+      LittleFS.remove(ctx->path);
+      delete ctx;
 
       if (!ok) {
         sendJsonResult(request, 400, false, errOut.c_str());
@@ -4933,9 +4906,14 @@ static void initWeb() {
     },
     [](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
       if (index == 0) {
+        if (request->_tempObject) {
+          static_cast<HotwordUploadContext *>(request->_tempObject)->failed = true;
+          return;
+        }
         HotwordUploadContext *ctx = new HotwordUploadContext();
         LittleFS.mkdir("/models");
-        ctx->file = LittleFS.open("/models/upload_temp.bin", "w");
+        snprintf(ctx->path, sizeof(ctx->path), "/models/upload_%p.tmp", static_cast<void *>(request));
+        ctx->file = LittleFS.open(ctx->path, "w");
         if (!ctx->file) {
           ctx->failed = true;
           ctx->err = "Không thể tạo tệp tạm trên LittleFS";
@@ -4946,17 +4924,17 @@ static void initWeb() {
           if (orphan) {
             request->_tempObject = nullptr;
             if (orphan->file) orphan->file.close();
+            LittleFS.remove(orphan->path);
             delete orphan;
-            LittleFS.remove("/models/upload_temp.bin");
           }
         });
       }
       HotwordUploadContext *ctx = static_cast<HotwordUploadContext *>(request->_tempObject);
       if (ctx && !ctx->failed) {
         ctx->totalBytes += len;
-        if (ctx->totalBytes > 2000000) {
+        if (ctx->totalBytes > maxHotwordUploadBytes) {
           ctx->failed = true;
-          ctx->err = "Dung lượng tệp vượt quá 2MB";
+          ctx->err = "Tệp vượt quá giới hạn dung lượng hotword.";
         } else if (ctx->file.write(data, len) != len) {
           ctx->failed = true;
           ctx->err = "Lỗi ghi dữ liệu vào LittleFS";
@@ -4967,13 +4945,70 @@ static void initWeb() {
       }
     }
   );
+#if VBOT_ENABLE_MICROWAKEWORD
+  web.on("/hotword_sensitivity", HTTP_POST, [](AsyncWebServerRequest *request) {
+    const auto *model = request->getParam("id", true);
+    if (!model) {
+      sendJsonResult(request, 400, false, "Thiếu ID hotword.");
+      return;
+    }
+    const char *idText = model->value().c_str();
+    char *end = nullptr;
+    const long id = strtol(idText, &end, 10);
+    if (end == idText || *end || id < 0 || id >= WAKENET_MODEL_COUNT) {
+      sendJsonResult(request, 400, false, "ID hotword không hợp lệ.");
+      return;
+    }
+    MicroWakeWordSensitivity effective{}, defaults{};
+    if (!vbot_microwakeword_get_sensitivity(id, effective, defaults)) {
+      sendJsonResult(request, 404, false, "Hotword này không tồn tại.");
+      return;
+    }
+    const auto *reset = request->getParam("reset", true);
+    const bool restore = reset && reset->value() == "1";
+    MicroWakeWordSensitivity settings{};
+    if (!restore) {
+      const auto *cutoff = request->getParam("probability_cutoff", true);
+      const auto *window = request->getParam("sliding_window_size", true);
+      if (!cutoff || !window) {
+        sendJsonResult(request, 400, false, "Cần nhập cả hai thông số độ nhạy.");
+        return;
+      }
+      const char *cutoffText = cutoff->value().c_str();
+      settings.cutoff = strtof(cutoffText, &end);
+      if (end == cutoffText || *end || !(settings.cutoff >= 0.000001f && settings.cutoff <= 1.0f)) {
+        sendJsonResult(request, 400, false, "probability_cutoff phải từ 0.000001 đến 1.");
+        return;
+      }
+      const char *windowText = window->value().c_str();
+      const long windowSize = strtol(windowText, &end, 10);
+      if (end == windowText || *end || windowSize < 1 || windowSize > 255) {
+        sendJsonResult(request, 400, false, "sliding_window_size phải là số nguyên từ 1 đến 255.");
+        return;
+      }
+      settings.window = static_cast<uint8_t>(windowSize);
+    }
+    const bool saved = vbot_microwakeword_set_sensitivity(id, restore ? nullptr : &settings);
+    if (!saved) {
+      sendJsonResult(request, 500, false, "Không lưu được độ nhạy.");
+      return;
+    }
+    JsonDocument response;
+    response["success"] = true;
+    fillHotwordSensitivity(response.as<JsonObject>(), id);
+    String body;
+    serializeJson(response, body);
+    request->send(200, CONTENT_JSON, body);
+  });
+#endif
   web.on("/delete_hotword", HTTP_POST, [](AsyncWebServerRequest *request) {
     const AsyncWebParameter *pSlot = request->hasParam("slot", true) ? request->getParam("slot", true) : (request->hasParam("slot") ? request->getParam("slot") : nullptr);
     if (!pSlot) {
       sendJsonResult(request, 400, false, "Thiếu tham số slot");
       return;
     }
-    int slot = pSlot->value().toInt();
+    const String &value = pSlot->value();
+    const int slot = value.length() == 1 ? value[0] - '0' : -1;
     if (slot < 0 || slot >= WAKENET_MAX_CUSTOM_MODELS) {
       sendJsonResult(request, 400, false, "Slot không hợp lệ (0-4). Các hotword mặc định không được phép xóa!");
       return;
@@ -4986,15 +5021,19 @@ static void initWeb() {
     }
 
     lockCfg();
-    if (cfg.wakenetModel == (uint8_t)(WAKENET_DEFAULT_MODEL_COUNT + slot)) {
+    const bool selected = cfg.wakenetModel == (uint8_t)(WAKENET_DEFAULT_MODEL_COUNT + slot);
+    if (selected) {
       cfg.wakenetModel = (uint8_t)WAKENET_MODEL_HILILI_TTS;
       lockNvs();
-      prefs.putUChar("wn_model", cfg.wakenetModel);
+      prefs.putUChar(LOCAL_HOTWORD_MODEL_PREF, cfg.wakenetModel);
       unlockNvs();
     }
     unlockCfg();
 
     request->send(200, CONTENT_JSON, "{\"success\":true,\"message\":\"Đã xóa hotword tùy chỉnh thành công!\"}");
+#if VBOT_ENABLE_MICROWAKEWORD
+    if (selected) scheduleRestart(700, "Áp dụng từ khóa mặc định sau khi xóa hotword");
+#endif
   });
   web.on("/Check_PS_RAM", HTTP_GET, [](AsyncWebServerRequest *request) {
     bool active = psramFound();
@@ -5087,19 +5126,22 @@ static void initWeb() {
     String response;
     int status = 202;
     bool startCheck = false;
-    xSemaphoreTake(updateMutex, portMAX_DELAY);
-    if (updateCheckReady) {
-      response = updateCheckResult;
-      updateCheckReady = false;
-      status = 200;
+    if (updateMutex && xSemaphoreTake(updateMutex, pdMS_TO_TICKS(50)) == pdTRUE) {
+      if (updateCheckReady) {
+        response = updateCheckResult;
+        updateCheckReady = false;
+        status = 200;
+      } else {
+        response = updatePendingJson();
+        if (!updateCheckRunning) {
+          updateCheckRunning = true;
+          startCheck = true;
+        }
+      }
+      xSemaphoreGive(updateMutex);
     } else {
       response = updatePendingJson();
-      if (!updateCheckRunning) {
-        updateCheckRunning = true;
-        startCheck = true;
-      }
     }
-    xSemaphoreGive(updateMutex);
     if (startCheck && updateTaskHandle) xTaskNotifyGive(updateTaskHandle);
     request->send(status, CONTENT_JSON, response);
   });
@@ -5119,7 +5161,14 @@ static void initWeb() {
       return;
     }
     bool ok = LittleFS.format();
-    if (ok) refreshLocalSoundCache();
+    if (ok) {
+      if (s_cachedIndexHtmlGz) {
+        free(s_cachedIndexHtmlGz);
+        s_cachedIndexHtmlGz = nullptr;
+        s_cachedIndexHtmlGzLen = 0;
+      }
+      refreshLocalSoundCache();
+    }
     fsMaintenanceActive = false;
     JsonDocument doc;
     doc["success"] = ok;
@@ -5281,7 +5330,10 @@ static void initWeb() {
       return;
     }
     JsonDocument doc;
-    lockCfg();
+    if (!tryLockCfg(50)) {
+      sendWebUiUnavailable(request, "config_locked");
+      return;
+    }
     doc["success"] = true;
     doc["project_name"] = "VBot Client Offline Socket";
     doc["connection_protocol"] = "Socket";
@@ -5290,7 +5342,7 @@ static void initWeb() {
     doc["client_name"] = cfg.clientName;
     doc["mqtt_client_name"] = cfg.mqttClientName;
     addChipInfo(doc);
-    doc["update"]["target"] = chipIsEsp32S3() ? "ESP32S3" : "ESP32";
+    doc["update"]["target"] = updateFamily();
     doc["update"]["version_url"] = updateVersionUrl();
     doc["update"]["version_fallback_url"] = updateVersionFallbackUrl();
     doc["update"]["bin_url"] = updateBinUrl();
@@ -5326,8 +5378,9 @@ static void initWeb() {
     doc["audio"]["wakenet_enabled"] = cfg.wakenetEnabled;
     doc["audio"]["wakenet_model"] = cfg.wakenetModel;
     doc["audio"]["wakenet_supported"] = vbot_wakenet_is_supported();
-  doc["audio"]["aec_supported"] = vbot_aec_is_active();
-  doc["audio"]["barge_in_supported"] = vbot_wakenet_is_supported();
+    doc["audio"]["aec_supported"] = vbot_aec_is_active();
+    doc["audio"]["barge_in_supported"] = localBargeInSupported();
+    doc["audio"]["local_hotword_engine"] = LOCAL_HOTWORD_ENGINE;
     doc["audio"]["psram_active"] = psramFound();
     doc["audio"]["wakenet_model_name"] = vbot_wakenet_get_model_name((WakeNetModelId)cfg.wakenetModel);
     doc["audio"]["hotword_mode"] = cfg.wakenetEnabled ? "wakenet" : (cfg.hotwordStreamEnabled ? "server" : "none");
@@ -5338,6 +5391,10 @@ static void initWeb() {
         obj["id"] = m;
         obj["name"] = vbot_wakenet_get_model_name((WakeNetModelId)m);
         obj["key"] = vbot_wakenet_get_model_key((WakeNetModelId)m);
+#if VBOT_ENABLE_MICROWAKEWORD
+        obj["filename"] = vbot_microwakeword_builtin_filename((WakeNetModelId)m);
+        fillHotwordSensitivity(obj, m);
+#endif
         obj["is_custom"] = false;
       }
       for (uint8_t s = 0; s < WAKENET_MAX_CUSTOM_MODELS; s++) {
@@ -5347,6 +5404,10 @@ static void initWeb() {
           obj["id"] = WAKENET_DEFAULT_MODEL_COUNT + s;
           obj["name"] = cslot.name;
           obj["key"] = cslot.key;
+#if VBOT_ENABLE_MICROWAKEWORD
+          obj["filename"] = cslot.modelFilename;
+          fillHotwordSensitivity(obj, WAKENET_DEFAULT_MODEL_COUNT + s);
+#endif
           obj["is_custom"] = true;
           obj["slot"] = s;
         }
@@ -5361,6 +5422,9 @@ static void initWeb() {
           if (cslot.active) {
             obj["name"] = cslot.name;
             obj["key"] = cslot.key;
+#if VBOT_ENABLE_MICROWAKEWORD
+            obj["filename"] = cslot.modelFilename;
+#endif
             obj["size"] = cslot.size;
           }
         }
@@ -5441,43 +5505,37 @@ static void initWeb() {
     AppConfig pendingCfg = ::cfg;
     AppConfig &cfg = pendingCfg;
     bool oldConversationMode = cfg.conversationMode;
-    int newPinLed = argInt(request, "pled", cfg.pinLed);
-    int newPinBtnMic = argInt(request, "bmic", cfg.pinBtnMic);
-    int newPinBtnVolUp = argInt(request, "bup", cfg.pinBtnVolUp);
-    int newPinBtnVolDown = argInt(request, "bdn", cfg.pinBtnVolDown);
-    int newPinBtnWake = argInt(request, "bwake", cfg.pinBtnWake);
+    cfg.pinLed = argInt(request, "pled", cfg.pinLed);
+    cfg.pinBtnMic = argInt(request, "bmic", cfg.pinBtnMic);
+    cfg.pinBtnVolUp = argInt(request, "bup", cfg.pinBtnVolUp);
+    cfg.pinBtnVolDown = argInt(request, "bdn", cfg.pinBtnVolDown);
+    cfg.pinBtnWake = argInt(request, "bwake", cfg.pinBtnWake);
+    cfg.pinRotaryClk = argInt(request, "rclk", cfg.pinRotaryClk);
+    cfg.pinRotaryDt = argInt(request, "rdt", cfg.pinRotaryDt);
+    cfg.pinRotarySw = argInt(request, "rsw", cfg.pinRotarySw);
+    cfg.micBclk = argInt(request, "mbclk", cfg.micBclk);
+    cfg.micWs = argInt(request, "mws", cfg.micWs);
+    cfg.micDin = argInt(request, "mdin", cfg.micDin);
+    cfg.dacBclk = argInt(request, "dbclk", cfg.dacBclk);
+    cfg.dacLrc = argInt(request, "dlrc", cfg.dacLrc);
+    cfg.dacDout = argInt(request, "ddout", cfg.dacDout);
+    cfg.btSlaveEnabled = request->hasParam("btsl_en", true);
+    cfg.btSlaveBclk = argInt(request, "btsl_bclk", cfg.btSlaveBclk);
+    cfg.btSlaveWs = argInt(request, "btsl_ws", cfg.btSlaveWs);
+    cfg.btSlaveDin = argInt(request, "btsl_din", cfg.btSlaveDin);
+    cfg.btSlaveTx = argInt(request, "btsl_tx", cfg.btSlaveTx);
+    cfg.btSlaveRx = argInt(request, "btsl_rx", cfg.btSlaveRx);
     String newStartupMode = argStr(request, "startupmode", cfg.startupMode);
-    bool newVbotServerMode = newStartupMode != "standalone";
     String newInputMode = argStr(request, "inputmode", cfg.inputMode);
-    bool newRotaryMode = newInputMode == "rotary";
     String newButtonActiveLevel = argStr(request, "btnlevel", cfg.buttonActiveLevel);
-    bool newButtonActiveHigh = newButtonActiveLevel == "high";
-    int newPinRotaryClk = argInt(request, "rclk", cfg.pinRotaryClk);
-    int newPinRotaryDt = argInt(request, "rdt", cfg.pinRotaryDt);
-    int newPinRotarySw = argInt(request, "rsw", cfg.pinRotarySw);
     bool newLedEnabled = request->hasParam("leden", true);
     bool newButtonsEnabled = request->hasParam("btnen", true);
-    int newMicBclk = argInt(request, "mbclk", cfg.micBclk);
-    int newMicWs = argInt(request, "mws", cfg.micWs);
-    int newMicDin = argInt(request, "mdin", cfg.micDin);
-    int newDacBclk = argInt(request, "dbclk", cfg.dacBclk);
-    int newDacLrc = argInt(request, "dlrc", cfg.dacLrc);
-    int newDacDout = argInt(request, "ddout", cfg.dacDout);
-    String gpioConflicts = validateHardwareGpioPins(
-      newLedEnabled ? newPinLed : -1,
-      newButtonsEnabled && !newRotaryMode ? newPinBtnMic : -1,
-      newButtonsEnabled && !newRotaryMode ? newPinBtnVolUp : -1,
-      newButtonsEnabled && !newRotaryMode ? newPinBtnVolDown : -1,
-      newButtonsEnabled && !newRotaryMode ? newPinBtnWake : -1,
-      newButtonsEnabled && newRotaryMode ? newPinRotaryClk : -1,
-      newButtonsEnabled && newRotaryMode ? newPinRotaryDt : -1,
-      newButtonsEnabled && newRotaryMode ? newPinRotarySw : -1,
-      newVbotServerMode ? newMicBclk : -1,
-      newVbotServerMode ? newMicWs : -1,
-      newVbotServerMode ? newMicDin : -1,
-      newDacBclk, newDacLrc, newDacDout,
-      newButtonActiveHigh
-    );
+    strlcpy(cfg.startupMode, newStartupMode == "standalone" ? "standalone" : "vbot_server", sizeof(cfg.startupMode));
+    strlcpy(cfg.inputMode, newInputMode == "rotary" ? "rotary" : "button", sizeof(cfg.inputMode));
+    strlcpy(cfg.buttonActiveLevel, newButtonActiveLevel == "high" ? "high" : "low", sizeof(cfg.buttonActiveLevel));
+    cfg.ledEnabled = newLedEnabled;
+    cfg.buttonsEnabled = newButtonsEnabled;
+    String gpioConflicts = validateHardwareGpioPins(cfg);
     if (gpioConflicts.length()) {
       unlockCfg();
       String message = "Chân kết nối GPIO bị trùng hoặc không hợp lệ, sẽ không lưu cấu hình:\n" + gpioConflicts;
@@ -5491,7 +5549,6 @@ static void initWeb() {
     cfg.useCustomStreamApiUrl = request->hasParam("usesapi", true);
     cfg.fallbackStreamApiToServer = request->hasParam("sfbapi", true);
     strlcpy(cfg.sessionId, sanitizeIdentifier(String(cfg.clientName)).c_str(), sizeof(cfg.sessionId));
-    strlcpy(cfg.startupMode, newStartupMode == "standalone" ? "standalone" : "vbot_server", sizeof(cfg.startupMode));
     strlcpy(cfg.workingMode, argStr(request, "mode", cfg.workingMode).c_str(), sizeof(cfg.workingMode));
     cfg.serverPort = argInt(request, "port", cfg.serverPort);
     cfg.apiPort = constrain(argInt(request, "apiport", cfg.apiPort), 1, 65535);
@@ -5504,29 +5561,14 @@ static void initWeb() {
     }
     cfg.ledBrightnessPct = constrain(argInt(request, "ledbr", cfg.ledBrightnessPct), 0, 100);
     cfg.ledCount = constrain(argInt(request, "ledcnt", cfg.ledCount), 1, 300);
-    cfg.ledEnabled = newLedEnabled;
-    cfg.buttonsEnabled = newButtonsEnabled;
-    strlcpy(cfg.inputMode, newRotaryMode ? "rotary" : "button", sizeof(cfg.inputMode));
-    strlcpy(cfg.buttonActiveLevel, newButtonActiveHigh ? "high" : "low", sizeof(cfg.buttonActiveLevel));
     normalizeHexColor(cfg.ledThinkColor, sizeof(cfg.ledThinkColor), argStr(request, "lthink", cfg.ledThinkColor).c_str(), "#0066FF");
     normalizeHexColor(cfg.ledMuteColor, sizeof(cfg.ledMuteColor), argStr(request, "lmute", cfg.ledMuteColor).c_str(), "#FF8C00");
     normalizeHexColor(cfg.ledErrorColor, sizeof(cfg.ledErrorColor), argStr(request, "lerrclr", cfg.ledErrorColor).c_str(), "#FF2814");
-    cfg.pinLed = newPinLed;
-    cfg.pinBtnMic = newPinBtnMic;
-    cfg.pinBtnVolUp = newPinBtnVolUp;
-    cfg.pinBtnVolDown = newPinBtnVolDown;
-    cfg.pinBtnWake = newPinBtnWake;
-    cfg.pinRotaryClk = newPinRotaryClk;
-    cfg.pinRotaryDt = newPinRotaryDt;
-    cfg.pinRotarySw = newPinRotarySw;
     cfg.rotaryVolumeStep = constrain(argInt(request, "rstep", cfg.rotaryVolumeStep), 1, 20);
     cfg.buttonPressDebounceMs = constrain(argInt(request, "bdbp", cfg.buttonPressDebounceMs), 10, 1000);
     cfg.buttonReleaseDebounceMs = constrain(argInt(request, "bdbr", cfg.buttonReleaseDebounceMs), 10, 1000);
     cfg.buttonHoldMs = constrain(argInt(request, "bhold", cfg.buttonHoldMs), 300, 10000);
     cfg.buttonStartupDelayMs = constrain(argInt(request, "bsdelay", cfg.buttonStartupDelayMs), 0, 10000);
-    cfg.micBclk = newMicBclk;
-    cfg.micWs = newMicWs;
-    cfg.micDin = newMicDin;
     if (request->hasParam("mch", true)) {
       String channel = request->getParam("mch", true)->value();
       strlcpy(cfg.micChannel, channel == "R" ? "R" : "L", sizeof(cfg.micChannel));
@@ -5555,15 +5597,6 @@ static void initWeb() {
     if (request->hasParam("vdnda", true)) {
       strlcpy(cfg.volDownDoubleAction, request->getParam("vdnda", true)->value().c_str(), sizeof(cfg.volDownDoubleAction));
     }
-    cfg.dacBclk = newDacBclk;
-    cfg.dacLrc = newDacLrc;
-    cfg.dacDout = newDacDout;
-    cfg.btSlaveEnabled = request->hasParam("btsl_en", true);
-    cfg.btSlaveBclk = argInt(request, "btsl_bclk", cfg.btSlaveBclk);
-    cfg.btSlaveWs = argInt(request, "btsl_ws", cfg.btSlaveWs);
-    cfg.btSlaveDin = argInt(request, "btsl_din", cfg.btSlaveDin);
-    cfg.btSlaveTx = argInt(request, "btsl_tx", cfg.btSlaveTx);
-    cfg.btSlaveRx = argInt(request, "btsl_rx", cfg.btSlaveRx);
     cfg.micEnabled = request->hasParam("micen", true);
     if (request->hasParam("hotword_mode", true)) {
       String mode = request->getParam("hotword_mode", true)->value();
@@ -5591,11 +5624,13 @@ static void initWeb() {
     cfg.mdnsEnabled = request->hasParam("mdns", true);
     cfg.dlnaEnabled = request->hasParam("dlnaen", true);
     cfg.airplayEnabled = request->hasParam("airplayen", true);
+#if !VBOT_ENABLE_MICROWAKEWORD
     cfg.nsEnabled = request->hasParam("nsen", true);
     cfg.agcEnabled = request->hasParam("agcen", true);
     if (request->hasParam("agcgain", true)) {
       cfg.agcGain = constrain(request->getParam("agcgain", true)->value().toInt(), 0, 30);
     }
+#endif
     if (request->hasParam("lspef", true)) {
       cfg.ledSpeakEffect = constrain(request->getParam("lspef", true)->value().toInt(), 0, 3);
     }
@@ -5707,6 +5742,11 @@ static void initWeb() {
     BtSlaveCallbacks btCb;
     btCb.onPlay = []() {
       UART_LOG("[BT-Slave] Bắt đầu phát nhạc Bluetooth từ ESP32 thường.");
+      if (!stopAudioPlaybackAndWait(true, 800, false)) {
+        UART_LOG("[BT-Slave] Bỏ qua chiếm I2S vì dacTask chưa nhả xong.");
+        vbot_bt_slave_suspend();
+        return;
+      }
       lockMediaState();
       BtSlaveInfo btInfo = vbot_bt_slave_get_info();
       if (btInfo.title[0]) {
@@ -5721,7 +5761,6 @@ static void initWeb() {
       currentMqttMediaCover = "";
       unlockMediaState();
       mqttStateDirty = true;
-      stopAudioPlaybackAndWait(true, 450);
       suspendMicForAudio();
       // Khong bat LED_SPEAK o day de tranh nhay LED khi moi ket noi hoac khi chua phat nhac
     };
@@ -5789,8 +5828,8 @@ static void initWeb() {
     vbot_bt_slave_set_pins(cfg.btSlaveBclk, cfg.btSlaveWs, cfg.btSlaveDin);
     vbot_bt_slave_set_dac_pins(cfg.dacBclk, cfg.dacLrc, cfg.dacDout);
     vbot_bt_slave_set_volume(cfg.volume);
-    vbot_bt_slave_sync_config(cfg.clientName, cfg.btSlaveEnabled);
     vbot_bt_slave_init(btCb);
+    vbot_bt_slave_sync_config(cfg.clientName, cfg.btSlaveEnabled);
   }
   web.onNotFound([](AsyncWebServerRequest *request) {
     markWebUiActive();
@@ -5810,8 +5849,10 @@ static void applyVolumeDelta(int delta) {
   if (next == cfg.volume) {
     unlockCfg();
     if (cfg.volume > 0 && waitingToWake && !recording && localTutTutAvailable && !vbot_bt_slave_is_streaming()) {
+      portENTER_CRITICAL(&deferredSaveMux);
       volumeFeedbackAtMs = millis() + 80;
       volumeFeedbackPending = true;
+      portEXIT_CRITICAL(&deferredSaveMux);
     }
     return;
   }
@@ -5821,14 +5862,18 @@ static void applyVolumeDelta(int delta) {
   vbot_bt_slave_set_volume(volume);
   vbot_airplay_set_volume(volume);
   vbot_dlna_set_volume(volume);
+  bool btStreaming = vbot_bt_slave_is_streaming();
+  uint32_t now = millis();
+  portENTER_CRITICAL(&deferredSaveMux);
   volumeSaveValue = volume;
-  volumeSaveAtMs = millis() + VOLUME_SAVE_DELAY_MS;
+  volumeSaveAtMs = now + VOLUME_SAVE_DELAY_MS;
   volumeSavePending = true;
   volumeSaveFeedbackPending = false;
-  if (!vbot_bt_slave_is_streaming()) {
-    volumeFeedbackAtMs = millis() + 140;
+  if (!btStreaming) {
+    volumeFeedbackAtMs = now + 140;
     volumeFeedbackPending = true;
   }
+  portEXIT_CRITICAL(&deferredSaveMux);
   mqttStateDirty = true;
   AudioCommand cmd = {};
   cmd.type = AUDIO_CMD_SET_VOLUME;
@@ -6043,9 +6088,9 @@ static void handleVolumeButton(ButtonRuntime &state, int pin, int delta, const c
     }
   }
 
-  if (state.stablePressed && !state.longFired) {
+  if (state.stablePressed) {
     if (hasLongAction) {
-      if (now - state.pressStartMs >= cfg.buttonHoldMs) {
+      if (!state.longFired && now - state.pressStartMs >= cfg.buttonHoldMs) {
         state.longFired = true;
         state.clickCount = 0;
         state.releaseMs = 0;
@@ -6196,12 +6241,25 @@ static void buttonTask(void *) {
 }
 
 static void wifiPortalOnce() {
+  if (otaUpdateActive || fsMaintenanceActive) {
+    UART_LOG("Bỏ qua mở WiFi portal vì đang OTA hoặc bảo trì LittleFS.");
+    return;
+  }
+  if (vbot_airplay_is_active() || vbot_airplay_is_streaming()) {
+    vbot_airplay_disconnect();
+  }
+  stopAudioPlaybackAndWait(true, 500, true);
   WiFiManager wm;
   wm.setConfigPortalTimeout(180);
   LOG("Khởi động chế độ phát wifi, tồn tại trong vòng 180s để cấu hình kết nối wifi mới...");
+  vTaskDelay(pdMS_TO_TICKS(50));
   web.end();
   String apName = configPortalSsid();
-  wm.startConfigPortal(apName.c_str());
+  bool configured = wm.startConfigPortal(apName.c_str());
+  if (configured && WiFi.isConnected()) {
+    scheduleRestart(400, "Đã cấu hình WiFi mới qua portal");
+    return;
+  }
   web.begin();
 }
 
@@ -6485,10 +6543,12 @@ static void mqttSetVolume(int value) {
   vbot_bt_slave_set_volume(volume);
   vbot_airplay_set_volume(volume);
   vbot_dlna_set_volume(volume);
+  portENTER_CRITICAL(&deferredSaveMux);
   volumeSaveValue = volume;
   volumeSaveAtMs = millis() + VOLUME_SAVE_DELAY_MS;
   volumeSavePending = true;
   volumeSaveFeedbackPending = false;
+  portEXIT_CRITICAL(&deferredSaveMux);
   mqttStateDirty = true;
   AudioCommand cmd = {};
   cmd.type = AUDIO_CMD_SET_VOLUME;
@@ -6552,9 +6612,11 @@ static void mqttMessageCallback(char *topicRaw, uint8_t *payloadRaw, unsigned in
     uint8_t brightness = cfg.ledBrightnessPct;
     unlockCfg();
     ledRefreshRequested = true;
+    portENTER_CRITICAL(&deferredSaveMux);
     ledBrightnessSaveValue = brightness;
     ledBrightnessSaveAtMs = millis() + VOLUME_SAVE_DELAY_MS;
     ledBrightnessSavePending = true;
+    portEXIT_CRITICAL(&deferredSaveMux);
     mqttStateDirty = true;
   } else if (topicValue.endsWith("/switch/mic_on_off/set")) {
     bool enabled;
@@ -6641,6 +6703,17 @@ static void mqttMessageCallback(char *topicRaw, uint8_t *payloadRaw, unsigned in
     }
     if (enabled != cfg.btSlaveEnabled) {
       lockCfg();
+      if (enabled) {
+        AppConfig proposed = cfg;
+        proposed.btSlaveEnabled = true;
+        String pinErrors = validateHardwareGpioPins(proposed);
+        if (pinErrors.length()) {
+          unlockCfg();
+          LOGF("Bluetooth GPIO: %s", pinErrors.c_str());
+          mqttStateDirty = true;
+          return;
+        }
+      }
       cfg.btSlaveEnabled = enabled;
       unlockCfg();
       lockNvs();
@@ -6995,9 +7068,16 @@ static void maintainMdns() {
 static void maintainMqtt() {
   // OTA uses the same WiFi radio and AsyncTCP buffers. Keep the MQTT socket
   // allocated but pause broker traffic until the firmware upload has ended.
-  if (otaUpdateActive || !cfg.mqttEnabled || !WiFi.isConnected() || !cfg.mqttHost[0]) return;
+  if (otaUpdateActive || !cfg.mqttEnabled || !WiFi.isConnected() || !cfg.mqttHost[0]) {
+    if (!cfg.mqttEnabled || !WiFi.isConnected() || !cfg.mqttHost[0]) {
+      mqttConnectedState.store(false, std::memory_order_release);
+    }
+    return;
+  }
   if (isWebUiActive()) return;
-  if (!mqttClient.connected()) {
+  bool isConnected = mqttClient.connected();
+  mqttConnectedState.store(isConnected, std::memory_order_release);
+  if (!isConnected) {
     uint32_t now = millis();
     if (now - mqttLastReconnectMs < 5000) return;
     mqttLastReconnectMs = now;
@@ -7009,9 +7089,11 @@ static void maintainMqtt() {
       ? mqttClient.connect(cfg.mqttClientName, cfg.mqttUsername, cfg.mqttPassword, willTopic.c_str(), 1, true, "offline")
       : mqttClient.connect(cfg.mqttClientName, willTopic.c_str(), 1, true, "offline");
     if (!connected) {
+      mqttConnectedState.store(false, std::memory_order_release);
       mqttNetworkBusy = false;
       return;
     }
+    mqttConnectedState.store(true, std::memory_order_release);
     LOGF("MQTT đã kết nối broker %s:%u, bắt đầu đồng bộ trạng thái.", cfg.mqttHost, cfg.mqttPort);
     mqttSubscribePaced("number/volume/set");
     mqttSubscribePaced("number/led_brightness/set");
@@ -7038,6 +7120,7 @@ static void maintainMqtt() {
     mqttNetworkBusy = false;
   }
   mqttClient.loop();
+  mqttConnectedState.store(mqttClient.connected(), std::memory_order_release);
   uint32_t now = millis();
   if (mqttForceSyncRequested) {
     mqttForceSyncRequested = false;
@@ -7078,7 +7161,7 @@ void setup() {
   cfgMutex = xSemaphoreCreateMutex();
   if (!cfgMutex) fatalHalt("Không tạo được cấu hình mutex Semaphore");
   mediaStateMutex = xSemaphoreCreateMutex();
-  nvsMutex = xSemaphoreCreateMutex();
+  nvsMutex = xSemaphoreCreateRecursiveMutex();
   if (!nvsMutex) fatalHalt("Không tạo được NVS mutex Semaphore");
   micI2sMutex = xSemaphoreCreateMutex();
   if (!micI2sMutex) fatalHalt("Không tạo được microphone I2S mutex Semaphore");
@@ -7087,21 +7170,7 @@ void setup() {
   if (!mediaStateMutex) fatalHalt("Không tạo được media state mutex Semaphore");
   loadConfig();
   migrateUnsafeDefaultPins();
-  hardwareGpioErrors = validateHardwareGpioPins(
-    cfg.ledEnabled ? cfg.pinLed : -1,
-    cfg.buttonsEnabled && !inputModeRotary() ? cfg.pinBtnMic : -1,
-    cfg.buttonsEnabled && !inputModeRotary() ? cfg.pinBtnVolUp : -1,
-    cfg.buttonsEnabled && !inputModeRotary() ? cfg.pinBtnVolDown : -1,
-    cfg.buttonsEnabled && !inputModeRotary() ? cfg.pinBtnWake : -1,
-    cfg.buttonsEnabled && inputModeRotary() ? cfg.pinRotaryClk : -1,
-    cfg.buttonsEnabled && inputModeRotary() ? cfg.pinRotaryDt : -1,
-    cfg.buttonsEnabled && inputModeRotary() ? cfg.pinRotarySw : -1,
-    vbotServerStartupEnabled() ? cfg.micBclk : -1,
-    vbotServerStartupEnabled() ? cfg.micWs : -1,
-    vbotServerStartupEnabled() ? cfg.micDin : -1,
-    cfg.dacBclk, cfg.dacLrc, cfg.dacDout,
-    strcmp(cfg.buttonActiveLevel, "high") == 0
-  );
+  hardwareGpioErrors = validateHardwareGpioPins(cfg);
   hardwareGpioValid = hardwareGpioErrors.length() == 0;
   if (!hardwareGpioValid) {
     Serial.println("Cấu hình GPIO không hợp lệ. Khởi động chế độ an toàn WebUI, quá trình khởi tạo GPIO phần cứng bị vô hiệu hóa:");
@@ -7172,17 +7241,32 @@ void setup() {
   for (uint8_t slot = 0; slot < DAC_QUEUE_LEN; ++slot) {
     xQueueSend(pcmFreeQueue, &slot, 0);
   }
-  if (!LittleFS.begin(true, "/littlefs", 4, "littlefs")) {
+  if (!LittleFS.begin(false, "/littlefs", 10, "littlefs")) {
     LOG("LittleFS mount lỗi, WebUI sẽ không hoạt động cho tới khi upload file: littlefs.bin");
   }
   if (LittleFS.totalBytes() > 0) refreshLocalSoundCache();
+#if VBOT_ENABLE_MICROWAKEWORD
+  vbot_microwakeword_set_nvs_locker(lockNvs, unlockNvs);
+#endif
   vbot_wakenet_init_custom_storage();
 
   if (hardwareGpioValid) {
     initButtons();
     if (vbotServerStartupEnabled()) initMic();
     if (cfg.wakenetEnabled) {
-      vbot_wakenet_init((WakeNetModelId)cfg.wakenetModel);
+      bool started = vbot_wakenet_init((WakeNetModelId)cfg.wakenetModel);
+#if VBOT_ENABLE_MICROWAKEWORD
+      if (!started && vbot_wakenet_is_custom(cfg.wakenetModel)) {
+        cfg.wakenetModel = WAKENET_MODEL_HILILI_TTS;
+        started = vbot_wakenet_init(WAKENET_MODEL_HILILI_TTS);
+      }
+      if (!started) cfg.wakenetEnabled = false;
+#else
+      if (started) {
+        vbot_agc_deinit();
+        vbot_agc_init(cfg.agcGain);
+      }
+#endif
     }
     initAudioMp3();
     installSilentDac();
@@ -7213,13 +7297,16 @@ void setup() {
   // Chỉ cho hiệu ứng FastLED chạy sau khi WiFiManager, I2S, LittleFS và WebUI
   // đã khởi tạo xong. Việc chạy task LED song song với WiFiManager trên core 0
   // có thể che mất panic ban đầu và cuối cùng chỉ còn thấy TG1WDT_SYS_RST.
+  // Phân bổ 2 nhân cho ESP32-S3:
+  // Core 0: Wi-Fi / lwIP / AsyncTCP / LED / Button / WiFiTask (nhẹ, không nghẽn IDLE0 WDT)
+  // Core 1: DAC (prio 4) / WebSocket (prio 3) / Mic+WakeWord (prio 2) / loop() / Update
   if (hardwareGpioValid) ledTaskHandle = createPinnedTaskRequired(ledTask, "led", LED_TASK_STACK, 1, 0);
   if (hardwareGpioValid && vbotServerStartupEnabled()) {
-    micTaskHandle = createPinnedTaskRequired(micTask, "mic", MIC_TASK_STACK, 3, 0);
-    websocketTaskHandle = createPinnedTaskRequired(websocketTask, "websocket", WEBSOCKET_TASK_STACK, 4, 1);
+    micTaskHandle = createPinnedTaskRequired(micTask, "mic", MIC_TASK_STACK, 2, 1);
+    websocketTaskHandle = createPinnedTaskRequired(websocketTask, "websocket", WEBSOCKET_TASK_STACK, 3, 1);
   }
   if (hardwareGpioValid) {
-    dacTaskHandle = createPinnedTaskRequired(dacTask, "dac", DAC_TASK_STACK, 3, 1);
+    dacTaskHandle = createPinnedTaskRequired(dacTask, "dac", DAC_TASK_STACK, 4, 1);
     buttonTaskHandle = createPinnedTaskRequired(buttonTask, "button", BUTTON_TASK_STACK, 2, 0);
   }
   wifiTaskHandle = createPinnedTaskRequired(wifiTask, "wifi", WIFI_TASK_STACK, 1, 0);
@@ -7227,7 +7314,6 @@ void setup() {
 }
 
 static void maintainDfs() {
-#if defined(ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S3)
   if (!cfg.dfsEnabled) {
     if (getCpuFrequencyMhz() != 240) {
       setCpuFrequencyMhz(240);
@@ -7246,7 +7332,7 @@ static void maintainDfs() {
     lastBusyMs = now;
     if (getCpuFrequencyMhz() != 240) {
       setCpuFrequencyMhz(240);
-      LOGF("[DFS] Chuyển xung nhịp CPU: 240 MHz (Trạng thái: Hoạt động / WakeNet / Âm thanh)");
+      LOGF("[DFS] Chuyển xung nhịp CPU: 240 MHz (Trạng thái: Hoạt động / Hotword / Âm thanh)");
     }
     return;
   }
@@ -7258,7 +7344,6 @@ static void maintainDfs() {
       LOGF("[DFS] Chuyển xung nhịp CPU: 160 MHz (Trạng thái: Nghỉ ngơi làm mát chip)");
     }
   }
-#endif
 }
 
 void loop() {

@@ -1,37 +1,10 @@
-# ESP32 VBot Socket Client (Làm Client Cho Loa Chủ Đang Chạy VBot Assistant)
+# VBot Socket Client cho ESP32-S3 N16R8
 
-## Có thể sử dụng ESP32 hoặc Loa PhicommR1 làm CLient Tương Ứng Theo Từng Thư Mục
-
-Lưu ý quan trọng: bootloader ESP32 dùng offset `0x1000`, còn bootloader ESP32-S3 dùng offset `0x0000`. Không dùng chung offset giữa hai dòng chip.
-
-WebUI có thể chọn khởi chạy kết nối máy chủ VBot hoặc chạy độc lập. Chế độ độc lập không khởi tạo Mic/WebSocket; MQTT, mDNS, phát âm thanh, nút nhấn, LED, WebUI và OTA vẫn hoạt động.
-
-Client ESP32 cho `Streaming.py` khi server đặt `connection_protocol = "socket"`.
-
-- [Hướng dẫn flash fimware Client](README_FLASH.md)
-- [Trang Chính VBot Assistant (Loa Chủ)](https://github.com/marion001/VBot_Offline)
-## Chọn và nhập liệu đúng theo bảng sau khi nạp bằng Espressif Flash Download Tool
-
-| Environment | Chip | Flash | PSRAM | bootloader.bin | partitions.bin | firmware.bin | littlefs.bin |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `esp32` | ESP32 | 4 MB | Không | `0x1000` | `0x8000` | `0x10000` | `0x350000` |
-| `esp32-psram` | ESP32 | 4 MB | Có | `0x1000` | `0x8000` | `0x10000` | `0x350000` |
-| `esp32-wrover` | ESP32-WROVER | 4 MB | Có | `0x1000` | `0x8000` | `0x10000` | `0x350000` |
-| `esp32-psram-8mb` | ESP32 | 8 MB | Có | `0x1000` | `0x8000` | `0x10000` | `0x610000` |
-| `esp32-psram-16mb` | ESP32 | 16 MB | Có | `0x1000` | `0x8000` | `0x10000` | `0x810000` |
-| `esp32-wakenet` | ESP32 | 16 MB | Có | `0x1000` | `0x8000` | `0x10000` | `0x810000` *(srmodels: `0xC00000`, boot_app0: `0xE000`)* |
-| `esp32s3` | ESP32-S3 | 8 MB | Không | `0x0000` | `0x8000` | `0x10000` | `0x610000` |
-| `esp32s3-n8r2` | ESP32-S3 | 8 MB | 2 MB QSPI | `0x0000` | `0x8000` | `0x10000` | `0x610000` |
-| `esp32s3-n8r2-wakenet` | ESP32-S3 | 8 MB | 2 MB QSPI | `0x0000` | `0x8000` | `0x10000` | `0x490000` *(srmodels: `0x670000`, boot_app0: `0xE000`)* |
-| `esp32s3-n8r8` | ESP32-S3 | 8 MB | 8 MB OPI | `0x0000` | `0x8000` | `0x10000` | `0x610000` |
-| `esp32s3-n8r8-wakenet` | ESP32-S3 | 8 MB | 8 MB OPI | `0x0000` | `0x8000` | `0x10000` | `0x490000` *(srmodels: `0x670000`, boot_app0: `0xE000`)* |
-| `esp32s3-n16r8` | ESP32-S3 | 16 MB | 8 MB OPI | `0x0000` | `0x8000` | `0x10000` | `0x810000` |
-| `esp32s3-n16r8-wakenet` | ESP32-S3 | 16 MB | 8 MB OPI | `0x0000` | `0x8000` | `0x10000` | `0x810000` *(srmodels: `0xC00000`, boot_app0: `0xE000`)* |
-| `Bluetooth_ESP32_RECEIVER` | ESP32 | 4 MB | Không | `0x1000` | `0x8000` | `0x10000` | Không dùng *(boot_app0: `0xE000`)* |
+Firmware VBot Client dành cho **ESP32-S3 N16R8**, với 16 MB flash và 8 MB PSRAM Octal. Xem [hướng dẫn build, phân vùng và chân GPIO](README_FLASH.md).
 
 ## Module Thu Âm Thanh Bluetooth A2DP (ESP32 Thường)
 
-Dành riêng cho việc nâng cấp loa VBot Client thành một chiếc loa Bluetooth thông minh cao cấp. Firmware và hướng dẫn nạp được đóng gói độc lập tại thư mục [Bluetooth_ESP32_RECEIVER](Bluetooth_ESP32_RECEIVER/):
+Dành riêng cho việc nâng cấp loa VBot Client thành một chiếc loa Bluetooth thông minh cao cấp. Firmware và hướng dẫn nạp được đóng gói độc lập tại thư mục [Bluetooth_ESP32_RECEIVER](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER):
 
 * **Âm thanh số thuần túy qua I2S**: Nhận luồng Bluetooth Stereo 44.1kHz và truyền trực tiếp sang ESP32-S3 qua **I2S Slave RX** mà không qua DAC trung gian, chống nhiễu tuyệt đối.
 * **Giao tiếp hai chiều qua UART (115200 baud)**:
@@ -41,7 +14,7 @@ Dành riêng cho việc nâng cấp loa VBot Client thành một chiếc loa Blu
   * Đồng bộ Metadata bài hát (**Title, Artist, Album**) sang ESP32-S3 để hiển thị lên WebUI và Home Assistant.
   * Nhận lệnh điều khiển `PLAY`, `PAUSE`, `NEXT`, `PREV`, `DISCONNECT` từ phím bấm cứng, WebUI VBot hoặc các Automation/Dashboard của Home Assistant.
 * **Cơ chế chuyển tiếp Zero-Collision**:
-  * Khi nhạc tạm dừng (>800ms im lặng), ESP32-S3 tự động ngắt I2S Slave RX, trả lại cổng I2S_NUM_1 cho Microphone INMP441 và WakeNet ("VBot ơi") hoạt động bình thường.
+  * Khi nhạc tạm dừng (hơn 800 ms im lặng), ESP32-S3 ngắt I2S Slave RX và trả cổng I2S_NUM_1 cho mic INMP441 để tiếp tục chế độ đánh thức đã chọn.
   * Khi nhạc phát lại, tự động chuyển DAC Loa sang 44.1kHz Stereo mượt mà.
 
 ### Sơ đồ nối dây giữa ESP32 Thường và ESP32-S3
@@ -78,8 +51,8 @@ Dành riêng cho việc nâng cấp loa VBot Client thành một chiếc loa Blu
 - **Tab WebUI riêng `Bluetooth Control`**: Điều khiển phát/tạm dừng, bài tiếp theo/bài trước, ngắt kết nối, thanh trượt âm lượng, hiển thị tên loa Bluetooth, tên điện thoại đang kết nối và thông tin bài hát thời gian thực.
 - **Tab WebUI `Cấu Hình GPIO (LED, MIC, Bluetooth, Audio)`**: Cấu hình trực quan toàn bộ chân phần cứng (LED WS2812, Mic INMP441, DAC Loa MAX98357, nút bấm, rotary encoder, chân Bluetooth I2S & UART).
 - **Đồng bộ toàn diện MQTT Home Assistant**: Xuất bản tự động các cảm biến Bluetooth (`sensor/bluetooth_connection`, `sensor/bluetooth_device_name`, `sensor/bluetooth_playing`, `sensor/bluetooth_title`, `sensor/bluetooth_artist`, `sensor/bluetooth_album`, `sensor/bluetooth_enabled`) và entity `media_player` chuẩn Home Assistant.
-- **Nhận diện từ khóa đánh thức WakeNet9 On-Device (`esp32s3-n16r8-wakenet`)**: Xử lý nhận diện giọng nói đánh thức hoàn toàn Offline trên chip (~0ms), không tốn băng thông Wi-Fi và không phụ thuộc máy chủ khi ở trạng thái chờ.
-- **Tab WebUI riêng `Cấu Hình Hotword WakeUP` (dành riêng cho bản WakeNet)**: Tích hợp sẵn 4 từ khóa chuẩn (*Hi Lily, Alexa, Sophia, Jarvis*) và cho phép tải lên tối đa **5 từ khóa tùy chỉnh** (`.bin`) trực tiếp qua WebUI.
+- **Nhận diện từ khóa đánh thức trên thiết bị**: Firmware WakeNet dùng ESP-SR. Bản microWakeWord v2 dành cho ESP32-S3 có PSRAM. Khi chọn nhận diện trên thiết bị, client ngừng gửi âm thanh chờ hotword đến máy chủ và vẫn cần kết nối WebSocket để mở phiên thu lệnh.
+- **Tab WebUI `Cấu Hình Hotword WakeUP`**: Chọn chế độ đánh thức và từ khóa của engine đang có trong firmware. Bản WakeNet có 4 từ khóa chuẩn (*Hi Lily, Alexa, Sophia, Jarvis*) và tối đa 5 slot tùy chỉnh (`.bin`). Bản microWakeWord v2 có 7 model nhúng sẵn.
 - **Kho 18 mẫu Hotword WakeNet9 có sẵn**: Tải về miễn phí tại thư mục [ESP_WakeNet_Hotword_Sample](ESP_WakeNet_Hotword_Sample).
 - **Cơ chế bảo vệ Hotword an toàn**: 4 Hotword mặc định được lưu trên phân vùng Flash và khóa cố định; người dùng chỉ có thể xóa các Hotword do chính mình tải lên.
 - **Tùy chọn bản chuẩn (`esp32s3-n16r8`)**: Dành cho người dùng không cần WakeNet On-Device, tối ưu dung lượng phân vùng LittleFS lên trọn vẹn 8MB cho WebUI và các file tài nguyên âm thanh.
@@ -108,6 +81,29 @@ Dành riêng cho việc nâng cấp loa VBot Client thành một chiếc loa Blu
 - 4 nút: Mic, Volume +, Volume -, WakeUP.
 - Hiệu ứng LED: `LED_SPEAK`, `LED_THINK`, `LED_LOADING`, `LED_MUTE`, `LED_ERROR`, `LED_STARTUP`, `LED_PAUSE`, `LED_VOLUME`, `LED_OFF`.
 - FreeRTOS task riêng cho mic, WebSocket, DAC/audio, LED, button và WiFi reconnect.
+
+## microWakeWord v2 trên ESP32-S3
+
+Chọn môi trường PlatformIO theo dung lượng flash và PSRAM của bo mạch.
+
+| Bo mạch | microWakeWord v2 | ESP-SR WakeNet |
+| --- | --- | --- |
+| ESP32-S3 N16R8 | `esp32s3-n16r8-microwakeword` | `esp32s3-n16r8-wakenet` |
+
+```powershell
+pio run -e esp32s3-n16r8-microwakeword
+pio run -e esp32s3-n16r8-microwakeword -t buildfs
+```
+
+Lần build đầu cần Git và kết nối mạng để tải TensorFlow Lite Micro, frontend âm thanh và ESP-NN vào `.pio/mww-deps`. Nạp firmware và LittleFS của cùng môi trường. Khi chuyển từ firmware WakeNet, nạp cả bảng phân vùng tương ứng vì bố cục và dung lượng phân vùng LittleFS có thể khác. Sau khi kết nối tới máy chủ VBot, chọn **microWakeWord v2 (trên thiết bị ESP32-S3)** trong mục **Cấu Hình Chế Độ Hotword / Đánh Thức**, lưu và khởi động lại.
+
+Firmware nhúng bảy từ khóa từ thư mục `models/microwakeword`. Model mặc định là **Ê cu**. Bạn có thể chọn **Chào bạn**, **Em ơi**, **Hey VBot**, **OK VBot**, **Vê Bót ơi** hoặc **Okay Nabu** trong mục **Từ khóa microWakeWord v2** trên WebUI. Lưu và khởi động lại để tải model mới. Thiết bị chỉ chạy model đang chọn.
+
+Trong **Quản lý hotword tùy chỉnh (microWakeWord v2)**, bạn có thể tải thêm tối đa 5 model vào LittleFS. Mỗi lần tải cần cặp `.tflite` (tối đa 256 KiB) và manifest `.json` microWakeWord v2 đi kèm. Chọn model vừa tải trong danh sách từ khóa, lưu và khởi động lại. Khi xóa model đang chọn, thiết bị khởi động lại với từ khóa mặc định.
+
+Mỗi dòng hotword cho phép lưu riêng **probability_cutoff** và **sliding_window_size**. Ngưỡng thấp hơn thường dễ nhận diện hơn và có thể tăng số lần kích hoạt nhầm. Cửa sổ là số kết quả suy luận được lấy trung bình. Thiết lập được áp dụng ngay cho hotword đang chạy và được giữ qua khởi động lại. Nút **Mặc định** khôi phục giá trị gốc của model.
+
+Firmware microWakeWord nhận diện khi loa rảnh và phiên WebSocket với VBot đã sẵn sàng. Máy chủ VBot vẫn xử lý lệnh sau khi đánh thức. Bản build này dùng microWakeWord cùng frontend riêng, nên các chức năng AEC, NS, AGC và ngắt lời dựa trên ESP-SR chỉ có ở bản WakeNet.
 
 ## Cơ chế `audio_proxy`
 
@@ -234,7 +230,7 @@ http://<IP_ESP32>/update
 ## Lưu ý phần cứng
 
 - Firmware này yêu cầu chip ESP có ít nhất 2 CPU core. Code dùng nhiều FreeRTOS task và có task pin trực tiếp vào core 1, vì vậy không hỗ trợ chip 1 core.
-- Thiết bị phù hợp: ESP32 thường dual-core, ESP32-WROOM dual-core, ESP32-WROVER/ESP32 dual-core có PSRAM, ESP32-S3 N8, ESP32-S3 N8R2, ESP32-S3 N8R8, ESP32-S3 N16R8.
+- Thiết bị dùng firmware này là ESP32-S3 N16R8.
 - Không dùng cho các dòng 1 core như ESP32-S2, ESP32-C2, ESP32-C3, ESP32-C6, ESP32-H2 hoặc các board Arduino-ESP32 đang build ở chế độ unicore.
 - Nếu build nhầm target unicore, firmware sẽ báo lỗi lúc compile. Nếu chạy trên phần cứng chỉ có 1 core, chương trình sẽ dừng ngay đầu `setup()` và in lỗi ra Serial.
 - INMP441 dùng I2S RX riêng.

@@ -16,19 +16,40 @@
 #define VBOT_WAKENET_SUPPORTED 0
 #endif
 
+#if VBOT_WAKENET_SUPPORTED && VBOT_ENABLE_MICROWAKEWORD
+#error "Select either ESP-SR WakeNet or microWakeWord"
+#endif
+
+#if VBOT_ENABLE_MICROWAKEWORD
+#define WAKENET_DEFAULT_MODEL_COUNT 7
+#else
+#define WAKENET_DEFAULT_MODEL_COUNT 4
+#endif
+
 enum WakeNetModelId : uint8_t {
-  WAKENET_MODEL_HILILI_TTS = 0, // wn9_hilili_tts ("Hi Lily") - Mặc định
-  WAKENET_MODEL_ALEXA      = 1, // wn9_alexa ("Alexa")
-  WAKENET_MODEL_SOPHIA_TTS = 2, // wn9_sophia_tts ("Sophia")
-  WAKENET_MODEL_JARVIS_TTS = 3, // wn9_jarvis_tts ("Jarvis")
-  WAKENET_MODEL_CUSTOM_0   = 4, // Tùy chỉnh slot 0
-  WAKENET_MODEL_CUSTOM_1   = 5, // Tùy chỉnh slot 1
-  WAKENET_MODEL_CUSTOM_2   = 6, // Tùy chỉnh slot 2
-  WAKENET_MODEL_CUSTOM_3   = 7, // Tùy chỉnh slot 3
-  WAKENET_MODEL_CUSTOM_4   = 8  // Tùy chỉnh slot 4
+  WAKENET_MODEL_HILILI_TTS = 0, // Mặc định (wn9_hilili_tts / e_cu)
+  WAKENET_MODEL_ALEXA      = 1,
+  WAKENET_MODEL_SOPHIA_TTS = 2,
+  WAKENET_MODEL_JARVIS_TTS = 3,
+  WAKENET_MODEL_CUSTOM_0   = WAKENET_DEFAULT_MODEL_COUNT + 0, // Tùy chỉnh slot 0
+  WAKENET_MODEL_CUSTOM_1   = WAKENET_DEFAULT_MODEL_COUNT + 1, // Tùy chỉnh slot 1
+  WAKENET_MODEL_CUSTOM_2   = WAKENET_DEFAULT_MODEL_COUNT + 2, // Tùy chỉnh slot 2
+  WAKENET_MODEL_CUSTOM_3   = WAKENET_DEFAULT_MODEL_COUNT + 3, // Tùy chỉnh slot 3
+  WAKENET_MODEL_CUSTOM_4   = WAKENET_DEFAULT_MODEL_COUNT + 4  // Tùy chỉnh slot 4
 };
 
-#define WAKENET_DEFAULT_MODEL_COUNT 4
+#if VBOT_ENABLE_MICROWAKEWORD
+void vbot_microwakeword_reset();
+const char *vbot_microwakeword_builtin_filename(WakeNetModelId id);
+struct MicroWakeWordSensitivity {
+  float cutoff;
+  uint8_t window;
+};
+bool vbot_microwakeword_get_sensitivity(uint8_t id, MicroWakeWordSensitivity &effective,
+                                      MicroWakeWordSensitivity &defaults);
+bool vbot_microwakeword_set_sensitivity(uint8_t id, const MicroWakeWordSensitivity *settings);
+void vbot_microwakeword_set_nvs_locker(void (*lockFn)(), void (*unlockFn)());
+#endif
 #define WAKENET_MAX_CUSTOM_MODELS 5
 #define WAKENET_MAX_TOTAL_MODELS (WAKENET_DEFAULT_MODEL_COUNT + WAKENET_MAX_CUSTOM_MODELS)
 #define WAKENET_MODEL_COUNT WAKENET_MAX_TOTAL_MODELS
@@ -39,6 +60,9 @@ struct WakeNetCustomSlot {
   char key[32] = "";      // Mã nhận diện model bên trong file .bin
   char name[64] = "";     // Tên hiển thị người dùng đặt trên WebUI
   char filename[32] = ""; // Đường dẫn file lưu trữ trên LittleFS
+#if VBOT_ENABLE_MICROWAKEWORD
+  char modelFilename[128] = "";
+#endif
   uint32_t size = 0;      // Dung lượng file (bytes)
 };
 

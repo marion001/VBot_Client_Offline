@@ -1,107 +1,35 @@
-# Hướng dẫn build và flash firmware
+# Build và nạp ESP32-S3 N16R8
 
-## Chọn và nhập liệu đúng theo bảng sau khi nạp bằng Espressif Flash Download Tool
+| Môi trường PlatformIO | Nhận diện từ khóa tại thiết bị | LittleFS |
+| --- | --- | --- |
+| **esp32s3-n16r8-microwakeword** (mặc định) | microWakeWord v2, 7 model tích hợp | 0x810000, 0x7E0000 byte |
+| esp32s3-n16r8-wakenet | ESP-SR WakeNet9, model tại 0xC00000 | 0x810000, 0x3F0000 byte |
+| esp32s3-n16r8 | Chế độ nhận diện qua máy chủ | 0x810000, 0x7E0000 byte |
 
-| Environment | Chip | Flash | PSRAM | bootloader.bin | partitions.bin | firmware.bin | littlefs.bin |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `esp32` | ESP32 | 4 MB | Không | `0x1000` | `0x8000` | `0x10000` | `0x350000` |
-| `esp32-psram` | ESP32 | 4 MB | Có | `0x1000` | `0x8000` | `0x10000` | `0x350000` |
-| `esp32-wrover` | ESP32-WROVER | 4 MB | Có | `0x1000` | `0x8000` | `0x10000` | `0x350000` |
-| `esp32-psram-8mb` | ESP32 | 8 MB | Có | `0x1000` | `0x8000` | `0x10000` | `0x610000` |
-| `esp32-psram-16mb` | ESP32 | 16 MB | Có | `0x1000` | `0x8000` | `0x10000` | `0x810000` |
-| `esp32-wakenet` | ESP32 | 16 MB | Có | `0x1000` | `0x8000` | `0x10000` | `0x810000` *(srmodels: `0xC00000`, boot_app0: `0xE000`)* |
-| `esp32s3` | ESP32-S3 | 8 MB | Không | `0x0000` | `0x8000` | `0x10000` | `0x610000` |
-| `esp32s3-n8r2` | ESP32-S3 | 8 MB | 2 MB QSPI | `0x0000` | `0x8000` | `0x10000` | `0x610000` |
-| `esp32s3-n8r2-wakenet` | ESP32-S3 | 8 MB | 2 MB QSPI | `0x0000` | `0x8000` | `0x10000` | `0x490000` *(srmodels: `0x670000`, boot_app0: `0xE000`)* |
-| `esp32s3-n8r8` | ESP32-S3 | 8 MB | 8 MB OPI | `0x0000` | `0x8000` | `0x10000` | `0x610000` |
-| `esp32s3-n8r8-wakenet` | ESP32-S3 | 8 MB | 8 MB OPI | `0x0000` | `0x8000` | `0x10000` | `0x490000` *(srmodels: `0x670000`, boot_app0: `0xE000`)* |
-| `esp32s3-n16r8` | ESP32-S3 | 16 MB | 8 MB OPI | `0x0000` | `0x8000` | `0x10000` | `0x810000` |
-| `esp32s3-n16r8-wakenet` | ESP32-S3 | 16 MB | 8 MB OPI | `0x0000` | `0x8000` | `0x10000` | `0x810000` *(srmodels: `0xC00000`, boot_app0: `0xE000`)* |
-| `Bluetooth_ESP32_RECEIVER` | ESP32 | 4 MB | Không | `0x1000` | `0x8000` | `0x10000` | Không dùng *(boot_app0: `0xE000`)* |
+## PlatformIO
 
-## GPIO mặc định theo dòng chip
-
-| Chức năng | ESP32 | ESP32-S3 | Ghi chú |
-|---|---:|---:|:---|
-| LED WS2812 | 23 | 48 | Hiệu ứng LED RGB |
-| Nút Mic | 32 | 41 | Bật/Tắt Mic |
-| Nút Volume+ | 33 | 40 | Tăng âm lượng |
-| Nút Volume- | 18 | 39 | Giảm âm lượng |
-| Nút WakeUp | 19 | 42 | Đánh thức thủ công |
-| Rotary CLK / DT / SW | 32 / 33 / 19 | 41 / 40 / 42 | Chiết áp xoay âm lượng |
-| Mic SCK/BCLK / WS / SD | 14 / 13 / 34 | 5 / 4 / 6 | INMP441 Microphone (Kênh L) |
-| MAX98357 BCLK / LRC / DIN | 27 / 26 / 25 | 15 / 16 / 7 | I2S DAC Loa |
-| Bluetooth I2S RX (BCLK / WS / DIN) | 26 / 25 / 22 | 14 / 21 / 47 | Nhận luồng nhạc A2DP từ ESP32 thường (Master TX -> S3 Slave RX) |
-| Bluetooth UART (TX / RX) | 17 / 16 (ESP32 Thường) | 1 (TX) / 2 (RX) (ESP32-S3) | UART metadata, trạng thái & điều khiển |
-
-Các nút được đấu giữa GPIO tương ứng và GND; firmware sử dụng `INPUT_PULLUP`. Không dùng GPIO22–37 cho ngoại vi trên ESP32-S3 N8R8/N16R8 vì các chân khả dụng trong vùng này có thể thuộc bus flash/OPI PSRAM.
-
-## Nạp bằng Espressif Flash Download Tool
-
-Xóa toàn bộ flash trước khi đổi loại firmware hoặc khi gặp `Invalid image block`.
-
-ESP32:
-
-```text
-0x1000   bootloader.bin
-0x8000   partitions.bin
-0x10000  firmware.bin
-<offset LittleFS trong bảng>  littlefs.bin
+```powershell
+pio run
+pio run -t buildfs
+pio run -t upload --upload-port COM20
+pio run -t uploadfs --upload-port COM20
 ```
 
-ESP32-S3 (Thông thường):
+`uploadfs` ghi lại toàn bộ phân vùng LittleFS. Sao lưu model tải lên và âm báo tùy chỉnh trước khi dùng lệnh này trên bo đang sử dụng. Với bản WakeNet, thêm `-e esp32s3-n16r8-wakenet` vào các lệnh và nạp `models/srmodels.bin` tại `0xC00000`.
 
-```text
-0x0000   bootloader.bin
-0x8000   partitions.bin
-0x10000  firmware.bin
-<offset LittleFS trong bảng>  littlefs.bin
-```
+Khi đổi giữa WakeNet và hai bản dùng LittleFS 0x7E0000 byte, sao lưu dữ liệu rồi nạp lại bảng phân vùng và LittleFS tương ứng. Dùng các địa chỉ trong [flash_download_tool_entries.txt](flash_download_tool_entries.txt) để nạp thủ công. Lấy `boot_app0.bin` từ `tools/partitions/` của gói Arduino-ESP32. Nạp tệp này khi cài mới hoặc cần đặt lại trạng thái OTA.
 
-ESP32-S3 N16R8 WakeNet (16MB Flash, On-Device Hotword):
+## GPIO mặc định
 
-```text
-0x0000    bootloader.bin
-0x8000    partitions.bin
-0xe000    boot_app0.bin
-0x10000   firmware.bin
-0x810000  littlefs.bin
-0xc00000  srmodels.bin
-```
+| Ngoại vi | GPIO |
+| --- | --- |
+| Mic I2S | BCLK 5, WS 4, SD 6 |
+| DAC I2S | BCLK 15, LRC 16, DIN 7 |
+| LED WS2812 | 48 |
+| Nút | Mic 41, Vol+ 40, Vol− 39, Wake 42 |
+| Encoder thay cho nút | CLK 41, DT 40, SW 42 |
+| Bộ thu Bluetooth ngoài | BCLK 14, WS 21, DIN 47, TX 1, RX 2 |
 
-ESP32 WakeNet (16MB Flash + PSRAM, On-Device Hotword):
+GPIO22–25 không có trên chip. Firmware dành GPIO26–37 cho flash/PSRAM và loại GPIO0, 3, 45, 46 khỏi cấu hình ngoại vi vì đây là chân strapping. Nếu dùng USB tích hợp, dành GPIO19/20 cho cổng đó. GPIO39–42 trùng với chức năng JTAG ngoài khi dùng chế độ đó. Kiểm tra sơ đồ của bo trước khi dùng chân kiêm chức năng.
 
-```text
-0x1000    bootloader.bin
-0x8000    partitions.bin
-0xe000    boot_app0.bin
-0x10000   firmware.bin
-0x810000  littlefs.bin
-0xc00000  srmodels.bin
-```
-
-Bluetooth ESP32 RECEIVER (ESP32 Thường thu âm thanh Bluetooth):
-
-```text
-0x1000    bootloader.bin
-0x8000    partitions.bin
-0xe000    boot_app0.bin
-0x10000   firmware.bin
-```
-*(Chi tiết xem tại thư mục Bluetooth_ESP32_RECEIVER/README.md)*
-
-Bộ firmware của dự án gồm đúng bốn file ở trên. Vùng `otadata` tại `0xE000` được để trống khi nạp lần đầu; bootloader sẽ khởi động ứng dụng tại phân vùng `ota_0`. Không trộn file giữa các environment hoặc giữa ESP32 và ESP32-S3.
-
-Trong Flash Download Tool, chọn đúng chip, flash size và flash mode. Các cấu hình S3 có PSRAM trong dự án dùng `QIO` cho flash; N8R8/N16R8 dùng OPI PSRAM.
-
-## Khắc phục lỗi boot
-
-Nếu log có `Invalid image block, can't boot`:
-
-1. Xác nhận đúng chip và environment.
-2. Xóa toàn bộ flash.
-3. Kiểm tra offset bootloader: ESP32 là `0x1000`, ESP32-S3 là `0x0000`.
-4. Build lại toàn bộ file từ cùng một environment.
-5. Giảm tốc độ upload nếu kết nối không ổn định.
-
-`FramingError` xuất hiện trong lúc bo reset thường chỉ là hệ quả của vòng lặp khởi động.
+Nếu LittleFS báo lỗi khi boot, kiểm tra bảng phân vùng và sao lưu trước khi nạp lại ảnh filesystem. Firmware giữ nguyên dữ liệu flash khi mount thất bại.

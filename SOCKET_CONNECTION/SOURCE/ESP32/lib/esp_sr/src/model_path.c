@@ -19,13 +19,13 @@
 #endif
 #endif
 
-static char *TAG = "MODEL_LOADER";
-static char *SRMODE_BASE_PATH = "/srmodel";
+static const char *TAG = "MODEL_LOADER";
+static const char *SRMODE_BASE_PATH = "/srmodel";
 static srmodel_list_t *static_srmodels = NULL;
 
 void set_model_base_path(const char *base_path)
 {
-    SRMODE_BASE_PATH = (char *)base_path;
+    SRMODE_BASE_PATH = base_path;
 }
 
 char *get_model_info(char *data, int size)
@@ -319,18 +319,23 @@ model_coeff_getter_t *srmodel_get_model_coeff(char *model_name)
 static uint32_t read_int32(char *data)
 {
     uint32_t value = 0;
-    value |= data[0] <<  0;
-    value |= data[1] <<  8;
-    value |= data[2] << 16;
-    value |= data[3] << 24;
+    value |= ((uint32_t)(uint8_t)data[0]) <<  0;
+    value |= ((uint32_t)(uint8_t)data[1]) <<  8;
+    value |= ((uint32_t)(uint8_t)data[2]) << 16;
+    value |= ((uint32_t)(uint8_t)data[3]) << 24;
     return value;
 }
 
 srmodel_list_t *srmodel_load(const void *root)
 {
+    if (root == NULL) {
+        return NULL;
+    }
     if (static_srmodels == NULL) {
         static_srmodels = srmodel_list_alloc();
-        printf("create static models");
+        if (static_srmodels == NULL) {
+            return NULL;
+        }
     }
 
     srmodel_list_t *models = static_srmodels;
@@ -338,43 +343,82 @@ srmodel_list_t *srmodel_load(const void *root)
     char *data = (char *)root;
     int str_len = SRMODEL_STRING_LENGTH;
     int int_len = 4;
-    //read model number
-    models->num = read_int32(data);
+    //read model number (guard against erased flash 0xFFFFFFFF or corrupt header)
+    uint32_t raw_num = read_int32(data);
+    if (raw_num == 0 || raw_num > 64) {
+        ESP_LOGE(TAG, "Invalid srmodels header count: 0x%08x (partition may be empty/unflashed)", (unsigned int)raw_num);
+        models->num = 0;
+        return NULL;
+    }
+    models->num = (int)raw_num;
     data += int_len;
-    models->model_data = (srmodel_data_t **)malloc(sizeof(srmodel_data_t *) * models->num);
-    models->model_name = (char **)malloc(sizeof(char *) * models->num);
-    models->model_info = (char **)malloc(sizeof(char *) * models->num);
+    models->model_data = (srmodel_data_t **)calloc((size_t)models->num, sizeof(srmodel_data_t *));
+    models->model_name = (char **)calloc((size_t)models->num, sizeof(char *));
+    models->model_info = (char **)calloc((size_t)models->num, sizeof(char *));
+    if (!models->model_data || !models->model_name || !models->model_info) {
+        models->num = 0;
+        return NULL;
+    }
 
     for (int i = 0; i < models->num; i++) {
-        srmodel_data_t *model_data = (srmodel_data_t *) malloc(sizeof(srmodel_data_t));
+        srmodel_data_t *model_data = (srmodel_data_t *)calloc(1, sizeof(srmodel_data_t));
+        if (!model_data) {
+            models->num = i;
+            return NULL;
+        }
         models->model_info[i] = NULL;
-        // read model name
-        models->model_name[i] = (char *)malloc((strlen(data) + 1) * sizeof(char));
-        strcpy(models->model_name[i], data);
+        // read model name bounded by SRMODEL_STRING_LENGTH
+        size_t name_len = strnlen(data, (size_t)str_len);
+        models->model_name[i] = (char *)malloc(name_len + 1);
+        if (!models->model_name[i]) {
+            free(model_data);
+            models->num = i;
+            return NULL;
+        }
+        memcpy(models->model_name[i], data, name_len);
+        models->model_name[i][name_len] = '\0';
         data += str_len;
-        //read model number
-        int file_num = read_int32(data);
-        model_data->num = file_num;
+        //read file number
+        uint32_t file_num = read_int32(data);
+        if (file_num == 0 || file_num > 64) {
+            ESP_LOGE(TAG, "Invalid file_num %u for model %d", (unsigned int)file_num, i);
+            free(models->model_name[i]);
+            models->model_name[i] = NULL;
+            free(model_data);
+            models->num = i;
+            return NULL;
+        }
+        model_data->num = (int)file_num;
         data += int_len;
-        model_data->files = (char **) malloc(sizeof(char *)*file_num);
-        model_data->data = (char **) malloc(sizeof(void *)*file_num);
-        model_data->sizes = (int *) malloc(sizeof(int) * file_num);
+        model_data->files = (char **)calloc(file_num, sizeof(char *));
+        model_data->data = (char **)calloc(file_num, sizeof(void *));
+        model_data->sizes = (int *)calloc(file_num, sizeof(int));
+        if (!model_data->files || !model_data->data || !model_data->sizes) {
+            free(model_data->files);
+            free(model_data->data);
+            free(model_data->sizes);
+            free(model_data);
+            free(models->model_name[i]);
+            models->model_name[i] = NULL;
+            models->num = i;
+            return NULL;
+        }
 
-        for (int j = 0; j < file_num; j++) {
+        for (uint32_t j = 0; j < file_num; j++) {
             //read file name
             model_data->files[j] = data;
             data += str_len;
             //read file start index
-            int index = read_int32(data);
+            uint32_t index = read_int32(data);
             data += int_len;
             model_data->data[j] = start + index;
             //read file size
-            int size = read_int32(data);
+            uint32_t size = read_int32(data);
             data += int_len;
-            model_data->sizes[j] = size;
+            model_data->sizes[j] = (int)size;
 
             // read model info
-            if (strcmp(model_data->files[j], "_MODEL_INFO_") == 0) {
+            if (strncmp(model_data->files[j], "_MODEL_INFO_", (size_t)str_len) == 0 && size > 0 && size < 4096) {
                 models->model_info[i] = get_model_info(model_data->data[j], model_data->sizes[j]);
             }
         }
@@ -387,40 +431,70 @@ srmodel_list_t *srmodel_load(const void *root)
 
 srmodel_list_t *srmodel_mmap_init(const esp_partition_t *partition)
 {
+    if (partition == NULL) {
+        return NULL;
+    }
     if (static_srmodels == NULL) {
         static_srmodels = srmodel_list_alloc();
+        if (static_srmodels == NULL) {
+            return NULL;
+        }
     } else {
         return static_srmodels;
     }
 
     srmodel_list_t *models = static_srmodels;
-    const void *root;
+    const void *root = NULL;
 
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
     int free_pages = spi_flash_mmap_get_free_pages(ESP_PARTITION_MMAP_DATA);
-    uint32_t storage_size = free_pages * 64 * 1024; // Byte
+    uint32_t storage_size = (uint32_t)free_pages * 64 * 1024; // Byte
     ESP_LOGI(TAG, "The storage free size is %ld KB", storage_size / 1024);
     ESP_LOGI(TAG, "The partition size is %ld KB", partition->size / 1024);
     if (storage_size < partition->size) {
         ESP_LOGE(TAG, "The storage free size of this board is less than %s partition required size", partition->label);
+        srmodel_mmap_deinit(models);
+        return NULL;
     }
     models->mmap_handle = (esp_partition_mmap_handle_t*)malloc(sizeof(esp_partition_mmap_handle_t));
-    ESP_ERROR_CHECK(esp_partition_mmap(partition, 0, partition->size, ESP_PARTITION_MMAP_DATA, &root, models->mmap_handle));
+    if (!models->mmap_handle) {
+        srmodel_mmap_deinit(models);
+        return NULL;
+    }
+    if (esp_partition_mmap(partition, 0, partition->size, ESP_PARTITION_MMAP_DATA, &root, models->mmap_handle) != ESP_OK) {
+        free(models->mmap_handle);
+        models->mmap_handle = NULL;
+        srmodel_mmap_deinit(models);
+        return NULL;
+    }
 #else
     int free_pages = spi_flash_mmap_get_free_pages(SPI_FLASH_MMAP_DATA);
-    uint32_t storage_size = free_pages * 64 * 1024; // Byte
+    uint32_t storage_size = (uint32_t)free_pages * 64 * 1024; // Byte
     ESP_LOGI(TAG, "The storage free size is %d KB", storage_size / 1024);
     ESP_LOGI(TAG, "The partition size is %d KB", partition->size / 1024);
     if (storage_size < partition->size) {
         ESP_LOGE(TAG, "The storage free size of board is less than %s partition size", partition->label);
+        srmodel_mmap_deinit(models);
+        return NULL;
     }
     models->mmap_handle = (spi_flash_mmap_handle_t*)malloc(sizeof(spi_flash_mmap_handle_t));
-    ESP_ERROR_CHECK(esp_partition_mmap(partition, 0, partition->size, SPI_FLASH_MMAP_DATA, &root, models->mmap_handle));
+    if (!models->mmap_handle) {
+        srmodel_mmap_deinit(models);
+        return NULL;
+    }
+    if (esp_partition_mmap(partition, 0, partition->size, SPI_FLASH_MMAP_DATA, &root, models->mmap_handle) != ESP_OK) {
+        free(models->mmap_handle);
+        models->mmap_handle = NULL;
+        srmodel_mmap_deinit(models);
+        return NULL;
+    }
 #endif
-    
 
     models->partition = (esp_partition_t *)partition;
-    srmodel_load(root);
+    if (srmodel_load(root) == NULL) {
+        srmodel_mmap_deinit(models);
+        return NULL;
+    }
     return models;
 }
 
@@ -432,19 +506,23 @@ void srmodel_mmap_deinit(srmodel_list_t *models)
             esp_partition_munmap(*(esp_partition_mmap_handle_t *)models->mmap_handle); // support esp-idf v5
 #else
             spi_flash_munmap(*(spi_flash_mmap_handle_t *)models->mmap_handle);  // support esp-idf v4
-#endif 
+#endif
         }
-
 
         if (models->num > 0) {
             for (int i = 0; i < models->num; i++) {
-                free(models->model_data[i]->files);
-                free(models->model_data[i]->data);
-                free(models->model_data[i]->sizes);
-                free(models->model_data[i]);
-                free(models->model_name[i]);
-                if (models->model_info[i] != NULL)
+                if (models->model_data && models->model_data[i]) {
+                    free(models->model_data[i]->files);
+                    free(models->model_data[i]->data);
+                    free(models->model_data[i]->sizes);
+                    free(models->model_data[i]);
+                }
+                if (models->model_name && models->model_name[i]) {
+                    free(models->model_name[i]);
+                }
+                if (models->model_info && models->model_info[i] != NULL) {
                     free(models->model_info[i]);
+                }
             }
         }
         free(models->model_data);
@@ -459,9 +537,9 @@ void srmodel_mmap_deinit(srmodel_list_t *models)
 
 #endif
 
-char *get_model_base_path(void)
+const char *get_model_base_path(void)
 {
-    return SRMODE_BASE_PATH;
+    return (const char *)SRMODE_BASE_PATH;
 }
 
 srmodel_list_t *get_static_srmodels(void)

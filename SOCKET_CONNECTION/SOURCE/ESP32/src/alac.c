@@ -35,11 +35,8 @@ static const int host_bigendian = 0;
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef _WIN32
-    #include "stdint_win.h"
-#else
-    #include <stdint.h>
-#endif
+#include <stdint.h>
+#include <esp_heap_caps.h>
 
 #include "alac.h"
 
@@ -53,8 +50,9 @@ static const int host_bigendian = 0;
                    v = (((v) & 0x00FF) << 0x08) | \
                        (((v) & 0xFF00) >> 0x08); } while (0)
 
-struct {signed int x:24;} se_struct_24;
-#define SignExtend24(val) (se_struct_24.x = val)
+static inline int32_t SignExtend24(int32_t val) {
+    return (int32_t)((uint32_t)val << 8) >> 8;
+}
 
 void alac_free(alac_file *alac) {
     if (!alac) return;
@@ -76,6 +74,15 @@ void alac_free(alac_file *alac) {
     free(alac);
 }
 
+static void *alac_alloc_buf(size_t bytes)
+{
+    void *ptr = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!ptr) {
+        ptr = malloc(bytes);
+    }
+    return ptr;
+}
+
 void alac_allocate_buffers(alac_file *alac)
 {
     if (!alac) {
@@ -88,7 +95,13 @@ void alac_allocate_buffers(alac_file *alac)
         return;
     }
 
-    alac->allocated_samples = 4096;
+    uint32_t samples = alac->setinfo_max_samples_per_frame;
+    if (samples == 0 || samples > 4096) {
+        samples = 4096;
+    } else if (samples < 352) {
+        samples = 352;
+    }
+    alac->allocated_samples = samples;
 
     alac->predicterror_buffer_a = NULL;
     alac->predicterror_buffer_b = NULL;
@@ -97,14 +110,15 @@ void alac_allocate_buffers(alac_file *alac)
     alac->uncompressed_bytes_buffer_a = NULL;
     alac->uncompressed_bytes_buffer_b = NULL;
 
-    alac->predicterror_buffer_a = malloc(alac->allocated_samples * sizeof(int32_t));
-    alac->predicterror_buffer_b = malloc(alac->allocated_samples * sizeof(int32_t));
+    size_t bufBytes = alac->allocated_samples * sizeof(int32_t);
+    alac->predicterror_buffer_a = alac_alloc_buf(bufBytes);
+    alac->predicterror_buffer_b = alac_alloc_buf(bufBytes);
 
-    alac->outputsamples_buffer_a = malloc(alac->allocated_samples * sizeof(int32_t));
-    alac->outputsamples_buffer_b = malloc(alac->allocated_samples * sizeof(int32_t));
+    alac->outputsamples_buffer_a = alac_alloc_buf(bufBytes);
+    alac->outputsamples_buffer_b = alac_alloc_buf(bufBytes);
 
-    alac->uncompressed_bytes_buffer_a = malloc(alac->allocated_samples * sizeof(int32_t));
-    alac->uncompressed_bytes_buffer_b = malloc(alac->allocated_samples * sizeof(int32_t));
+    alac->uncompressed_bytes_buffer_a = alac_alloc_buf(bufBytes);
+    alac->uncompressed_bytes_buffer_b = alac_alloc_buf(bufBytes);
 
     if (!alac->predicterror_buffer_a || !alac->predicterror_buffer_b ||
         !alac->outputsamples_buffer_a || !alac->outputsamples_buffer_b ||
@@ -121,6 +135,7 @@ void alac_allocate_buffers(alac_file *alac)
         alac->outputsamples_buffer_b = NULL;
         alac->uncompressed_bytes_buffer_a = NULL;
         alac->uncompressed_bytes_buffer_b = NULL;
+        alac->allocated_samples = 0;
     }
 }
 
@@ -315,7 +330,8 @@ static int count_leading_zeros(int32_t input)
  */
 static int count_leading_zeros(int input)
 {
-    return __builtin_clz(input);
+    if (input == 0) return 32;
+    return __builtin_clz((unsigned int)input);
 }
 #elif defined(_MSC_VER) && defined(_M_IX86)
 static int count_leading_zeros(int input)
@@ -389,31 +405,37 @@ static int32_t entropy_decode_value(alac_file* alac,
     int32_t x = 0; // decoded value
 
     // read x, number of 1s before 0 represent the rice value.
-    while (x <= RICE_THRESHOLD && readbit(alac))
+    while (x <= RICE_THRESHOLD && !alac->input_overflow && readbit(alac))
     {
         x++;
     }
 
+    if (alac->input_overflow) return 0;
+
     if (x > RICE_THRESHOLD)
     {
+        if (readSampleSize <= 0 || readSampleSize > 32) {
+            alac->input_overflow = 1;
+            return 0;
+        }
         // read the number from the bit stream (raw value)
-        int32_t value;
-
-        value = readbits(alac, readSampleSize);
+        uint32_t value = readbits(alac, readSampleSize);
 
         // mask value
         value &= (((uint32_t)0xffffffff) >> (32 - readSampleSize));
 
-        x = value;
+        x = (int32_t)value;
     }
     else
     {
         if (k != 1)
         {
+            if (k < 1) k = 1;
+            if (k > 31) k = 31;
             int extraBits = readbits(alac, k);
 
             // x = x * (2^k - 1)
-            x *= (((1 << k) - 1) & rice_kmodifier_mask);
+            x *= (int32_t)((((uint32_t)1U << k) - 1U) & (uint32_t)rice_kmodifier_mask);
 
             if (extraBits > 1)
                 x += extraBits - 1;
@@ -438,16 +460,29 @@ static void entropy_rice_decode(alac_file* alac,
     int             history = rice_initialhistory;
     int             signModifier = 0;
 
+    if (outputSize <= 0 || readSampleSize <= 0 || readSampleSize > 32) {
+        alac->input_overflow = 1;
+        return;
+    }
+
     for (outputCount = 0; outputCount < outputSize; outputCount++)
     {
+        if (alac->input_overflow) {
+            memset(&outputBuffer[outputCount], 0, (size_t)(outputSize - outputCount) * sizeof(*outputBuffer));
+            return;
+        }
         int32_t     decodedValue;
         int32_t     finalValue;
         int32_t     k;
 
-        k = 31 - rice_kmodifier - count_leading_zeros((history >> 9) + 3);
+        int32_t histTerm = (history >> 9) + 3;
+        if (histTerm < 1) histTerm = 1;
+        k = 31 - rice_kmodifier - count_leading_zeros(histTerm);
 
         if (k < 0) k += rice_kmodifier;
         else k = rice_kmodifier;
+        if (k < 1) k = 1;
+        if (k > 31) k = 31;
 
         // note: don't use rice_kmodifier_mask here (set mask to 0xFFFFFFFF)
         decodedValue = entropy_decode_value(alac, readSampleSize, k, 0xFFFFFFFF);
@@ -465,8 +500,10 @@ static void entropy_rice_decode(alac_file* alac,
         history += (decodedValue * rice_historymult)
                 - ((history * rice_historymult) >> 9);
 
-        if (decodedValue > 0xFFFF)
+        if (decodedValue > 0xFFFF || history > 0xFFFF)
             history = 0xFFFF;
+        if (history < 0)
+            history = 0;
 
         // special case, for compressed blocks of 0
         if ((history < 128) && (outputCount + 1 < outputSize))
@@ -476,6 +513,8 @@ static void entropy_rice_decode(alac_file* alac,
             signModifier = 1;
 
             k = count_leading_zeros(history) + ((history + 16) / 64) - 24;
+            if (k < 1) k = 1;
+            if (k > 31) k = 31;
 
             // note: blockSize is always 16bit
             blockSize = entropy_decode_value(alac, 16, k, rice_kmodifier_mask);
@@ -483,8 +522,15 @@ static void entropy_rice_decode(alac_file* alac,
             // got blockSize 0s
             if (blockSize > 0)
             {
-                memset(&outputBuffer[outputCount + 1], 0, blockSize * sizeof(*outputBuffer));
-                outputCount += blockSize;
+                int32_t maxZeros = outputSize - 1 - outputCount;
+                if (blockSize > maxZeros) {
+                    blockSize = maxZeros;
+                    alac->input_overflow = 1;
+                }
+                if (blockSize > 0) {
+                    memset(&outputBuffer[outputCount + 1], 0, (size_t)blockSize * sizeof(*outputBuffer));
+                    outputCount += blockSize;
+                }
             }
 
             if (blockSize > 0xFFFF)
@@ -495,7 +541,12 @@ static void entropy_rice_decode(alac_file* alac,
     }
 }
 
-#define SIGN_EXTENDED32(val, bits) ((val << (32 - bits)) >> (32 - bits))
+static inline int32_t SIGN_EXTENDED32(int32_t val, int bits)
+{
+    if (bits <= 0 || bits >= 32) return val;
+    int shift = 32 - bits;
+    return (int32_t)((uint32_t)val << shift) >> shift;
+}
 
 #define SIGN_ONLY(v) \
                      ((v < 0) ? (-1) : \
@@ -512,13 +563,15 @@ static void predictor_decompress_fir_adapt(int32_t *error_buffer,
 {
     int i;
 
+    if (output_size <= 0 || readsamplesize <= 0 || readsamplesize > 32) return;
+
     /* first sample always copies */
     *buffer_out = *error_buffer;
 
     if (!predictor_coef_num)
     {
         if (output_size <= 1) return;
-        memcpy(buffer_out+1, error_buffer+1, (output_size-1) * 4);
+        memcpy(buffer_out+1, error_buffer+1, (size_t)(output_size-1) * 4);
         return;
     }
 
@@ -536,6 +589,12 @@ static void predictor_decompress_fir_adapt(int32_t *error_buffer,
             error_value = error_buffer[i+1];
             buffer_out[i+1] = SIGN_EXTENDED32((prev_value + error_value), readsamplesize);
         }
+        return;
+    }
+
+    if (predictor_coef_num >= output_size || predictor_quantitization <= 0 || predictor_quantitization > 31)
+    {
+        memset(buffer_out, 0, (size_t)output_size * sizeof(int32_t));
         return;
     }
 
@@ -847,6 +906,10 @@ void alac_decode_frame(alac_file *alac,
         }
 
         readsamplesize = alac->setinfo_sample_size - (uncompressed_bytes * 8);
+        if (readsamplesize <= 0 || readsamplesize > 32) {
+            *outputsize = 0;
+            return;
+        }
 
         if (!isnotcompressed)
         { /* so it is compressed */
@@ -903,13 +966,8 @@ void alac_decode_frame(alac_file *alac,
             }
             else
             {
-                fprintf(stderr, "FIXME: unhandled predicition type: %i\n", prediction_type);
-                /* i think the only other prediction type (or perhaps this is just a
-                 * boolean?) runs adaptive fir twice.. like:
-                 * predictor_decompress_fir_adapt(predictor_error, tempout, ...)
-                 * predictor_decompress_fir_adapt(predictor_error, outputsamples ...)
-                 * little strange..
-                 */
+                *outputsize = 0;
+                return;
             }
 
         }
@@ -958,6 +1016,9 @@ void alac_decode_frame(alac_file *alac,
                 if (host_bigendian)
                     _Swap16(sample);
                 ((int16_t*)outbuffer)[i * alac->numchannels] = sample;
+                if (alac->numchannels == 2) {
+                    ((int16_t*)outbuffer)[i * 2 + 1] = sample;
+                }
             }
             break;
         }
@@ -984,7 +1045,7 @@ void alac_decode_frame(alac_file *alac,
         }
         case 20:
         case 32:
-            fprintf(stderr, "FIXME: unimplemented sample size %i\n", alac->setinfo_sample_size);
+            *outputsize = 0;
             break;
         default:
             break;
@@ -1028,6 +1089,10 @@ void alac_decode_frame(alac_file *alac,
         }
 
         readsamplesize = alac->setinfo_sample_size - (uncompressed_bytes * 8) + 1;
+        if (readsamplesize <= 0 || readsamplesize > 32) {
+            *outputsize = 0;
+            return;
+        }
 
         if (!isnotcompressed)
         { /* compressed */
@@ -1107,7 +1172,8 @@ void alac_decode_frame(alac_file *alac,
             }
             else
             { /* see mono case */
-                fprintf(stderr, "FIXME: unhandled predicition type: %i\n", prediction_type_a);
+                *outputsize = 0;
+                return;
             }
 
             /* channel 2 */
@@ -1132,7 +1198,8 @@ void alac_decode_frame(alac_file *alac,
             }
             else
             {
-                fprintf(stderr, "FIXME: unhandled predicition type: %i\n", prediction_type_b);
+                *outputsize = 0;
+                return;
             }
         }
         else
@@ -1209,7 +1276,7 @@ void alac_decode_frame(alac_file *alac,
         }
         case 20:
         case 32:
-            fprintf(stderr, "FIXME: unimplemented sample size %i\n", alac->setinfo_sample_size);
+            *outputsize = 0;
             break;
         default:
             break;

@@ -1,0 +1,18 @@
+{
+  "name": "VBot Client — ESP32-S3 N16R8 WakeNet9 (Đầy đủ)",
+  "version": "13/12/2026",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        { "path": "../SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/bootloader.bin", "offset": 0 },
+        { "path": "../SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/partitions.bin", "offset": 32768 },
+        { "path": "../SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/boot_app0.bin", "offset": 57344 },
+        { "path": "../SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/firmware.bin", "offset": 65536 },
+        { "path": "../SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/littlefs.bin", "offset": 8454144 },
+        { "path": "../SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/srmodels.bin", "offset": 12582912 }
+      ]
+    }
+  ]
+}

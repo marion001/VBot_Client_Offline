@@ -1,0 +1,13 @@
+{
+  "name": "VBot Client — ESP32-S3 N16R8 WakeNet9 (Chỉ Firmware)",
+  "version": "13/12/2026",
+  "new_install_prompt_erase": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        { "path": "../SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/bin/firmware.bin", "offset": 65536 }
+      ]
+    }
+  ]
+}

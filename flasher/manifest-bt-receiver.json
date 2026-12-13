@@ -1,0 +1,16 @@
+{
+  "name": "VBot Bluetooth A2DP Receiver (ESP32 Thường)",
+  "version": "13/12/2026",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        { "path": "../SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/bin/bootloader.bin", "offset": 4096 },
+        { "path": "../SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/bin/partitions.bin", "offset": 32768 },
+        { "path": "../SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/bin/boot_app0.bin", "offset": 57344 },
+        { "path": "../SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/bin/firmware.bin", "offset": 65536 }
+      ]
+    }
+  ]
+}

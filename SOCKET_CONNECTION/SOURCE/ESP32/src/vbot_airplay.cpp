@@ -28,9 +28,17 @@ extern "C" {
 // Bật (1) nếu cần debug chi tiết từng gói tin và thống kê chu kỳ; Tắt (0) ở bản release để giải phóng CPU/RAM/UART
 #define AIRPLAY_DEBUG_VERBOSE 0
 
-static bool airplayRunning = false;
+static volatile bool airplayRunning = false;
 static volatile bool airplayStreaming = false;
 static volatile bool s_airplaySuspended = false;
+static volatile uint32_t s_airplaySuspendHoldUntilMs = 0;
+static volatile bool s_rtspTaskAlive = false;
+static volatile bool s_udpTaskAlive = false;
+static volatile bool s_decodeTaskAlive = false;
+static volatile bool s_playTaskAlive = false;
+static volatile bool s_controlTaskAlive = false;
+static SemaphoreHandle_t s_i2sMutex = nullptr;
+static SemaphoreHandle_t s_codecMutex = nullptr;
 static AirPlayCallbacks airplayCallbacks;
 static String airplayFriendlyName = "VBot Speaker";
 static volatile int airplayCurrentVolume = 60;
@@ -159,6 +167,9 @@ struct AudioRingBuffer {
 
   size_t write(const uint8_t *data, size_t len) {
     if (!mutex || len == 0) return 0;
+    // Giữ căn chỉnh 4 byte cho PCM 16-bit Stereo (2 kênh x 2 byte) để không bao giờ lệch mẫu gây rè
+    len &= ~((size_t)3);
+    if (len == 0) return 0;
     xSemaphoreTake(mutex, portMAX_DELAY);
     if (!buffer || capacity == 0) {
       xSemaphoreGive(mutex);
@@ -167,7 +178,7 @@ struct AudioRingBuffer {
     size_t h = head;
     size_t t = tail;
     size_t used = h >= t ? h - t : capacity - (t - h);
-    size_t space = capacity - 1 - used;
+    size_t space = (capacity - 1 - used) & ~((size_t)3);
     if (len > space) len = space;
     if (len == 0) {
       xSemaphoreGive(mutex);
@@ -225,7 +236,7 @@ struct RawPacketRing {
   size_t activePackets = 0;
   volatile size_t head = 0;
   volatile size_t tail = 0;
-  portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+  SemaphoreHandle_t mutex = nullptr;
   bool sequenceStarted = false;
   bool highestSequenceStarted = false;
   uint16_t expectedSeq = 0;
@@ -249,6 +260,9 @@ struct RawPacketRing {
   static constexpr uint8_t MAX_RESEND_ATTEMPTS = 3;
 
   bool init(size_t cap = 256) {
+    if (!mutex) mutex = xSemaphoreCreateMutex();
+    if (!mutex) return false;
+    xSemaphoreTake(mutex, portMAX_DELAY);
     capacity = cap;
     head = tail = 0;
     activePackets = 0;
@@ -259,7 +273,10 @@ struct RawPacketRing {
     if (!packets) {
       packets = (RawAudioPacket*)malloc(capacity * sizeof(RawAudioPacket));
     }
-    if (!packets) return false;
+    if (!packets) {
+      xSemaphoreGive(mutex);
+      return false;
+    }
     memset(packets, 0, capacity * sizeof(RawAudioPacket));
     sequenceStarted = false;
     highestSequenceStarted = false;
@@ -271,10 +288,12 @@ struct RawPacketRing {
     resendAttempts = 0;
     lastResendRequestMs = 0;
     skippedPackets = reorderedPackets = resendRequests = retransmittedPackets = sequenceResyncs = 0;
+    xSemaphoreGive(mutex);
     return true;
   }
 
   void freeBuffer() {
+    if (mutex) xSemaphoreTake(mutex, portMAX_DELAY);
     if (packets) {
       free(packets);
       packets = nullptr;
@@ -290,10 +309,12 @@ struct RawPacketRing {
     pendingConcealmentFrames = 0;
     resendAttempts = 0;
     lastResendRequestMs = 0;
+    if (mutex) xSemaphoreGive(mutex);
   }
 
   void reset() {
-    portENTER_CRITICAL(&mux);
+    if (!mutex) return;
+    xSemaphoreTake(mutex, portMAX_DELAY);
     head = tail = 0;
     activePackets = 0;
     sequenceStarted = false;
@@ -314,24 +335,29 @@ struct RawPacketRing {
     if (packets) {
       for (size_t i = 0; i < capacity; ++i) packets[i].ready = false;
     }
-    portEXIT_CRITICAL(&mux);
+    xSemaphoreGive(mutex);
   }
 
   size_t count() {
-    portENTER_CRITICAL(&mux);
+    if (!mutex) return 0;
+    xSemaphoreTake(mutex, portMAX_DELAY);
     size_t readyCount = activePackets;
-    portEXIT_CRITICAL(&mux);
+    xSemaphoreGive(mutex);
     return readyCount;
   }
 
   bool push(const uint8_t *data, size_t len, bool retransmitted = false) {
-    if (!packets || len < 12 || len > 1500) return false;
+    if (!mutex || len < 12 || len > 1500) return false;
     // Audio RTP payload type 0x60. Sync packets are handled by the control path.
     if ((data[1] & 0x7f) != 0x60) return false;
     uint16_t seq = ((uint16_t)data[2] << 8) | data[3];
     uint32_t timestamp = ((uint32_t)data[4] << 24) | ((uint32_t)data[5] << 16) |
                          ((uint32_t)data[6] << 8) | data[7];
-    portENTER_CRITICAL(&mux);
+    xSemaphoreTake(mutex, portMAX_DELAY);
+    if (!packets) {
+      xSemaphoreGive(mutex);
+      return false;
+    }
     if (!sequenceStarted) {
       expectedSeq = seq;
       sequenceStarted = true;
@@ -353,7 +379,7 @@ struct RawPacketRing {
       distance = 0;
     }
     if (distance < 0) {
-      portEXIT_CRITICAL(&mux);
+      xSemaphoreGive(mutex);
       return false; // Duplicate or packet arrived after its playback deadline.
     }
     if (!highestSequenceStarted) {
@@ -370,7 +396,7 @@ struct RawPacketRing {
     size_t slot = seq % capacity;
     if (packets[slot].ready) {
       if (packets[slot].seq == seq) {
-        portEXIT_CRITICAL(&mux);
+        xSemaphoreGive(mutex);
         return false;
       }
       if (activePackets > 0) activePackets--;
@@ -382,15 +408,15 @@ struct RawPacketRing {
     packets[slot].ready = true;
     activePackets++;
     if (retransmitted) retransmittedPackets++;
-    portEXIT_CRITICAL(&mux);
+    xSemaphoreGive(mutex);
     return true;
   }
 
   bool pop(RawAudioPacket *out, size_t audioBufAvail = 0) {
-    if (!packets || !out) return false;
-    portENTER_CRITICAL(&mux);
-    if (!sequenceStarted) {
-      portEXIT_CRITICAL(&mux);
+    if (!mutex || !out) return false;
+    xSemaphoreTake(mutex, portMAX_DELAY);
+    if (!packets || !sequenceStarted) {
+      xSemaphoreGive(mutex);
       return false;
     }
     size_t slot = expectedSeq % capacity;
@@ -400,22 +426,18 @@ struct RawPacketRing {
       if (activePackets > 0) activePackets--;
       expectedSeq++;
 
-      // Kiểm tra nếu gói kế tiếp đã có sẵn thì gap đã được giải quyết xong hoàn toàn
       size_t nextSlot = expectedSeq % capacity;
       if (packets[nextSlot].ready && packets[nextSlot].seq == expectedSeq) {
         gapStartedMs = 0;
         resendAttempts = 0;
       }
-      // Nếu gói kế tiếp vẫn chưa có sẵn, ta giữ nguyên gapStartedMs và resendAttempts
-      // để tiếp tục theo dõi tiến độ retransmit mà không bị lặp gửi trùng lặp dồn dập
-      portEXIT_CRITICAL(&mux);
+      xSemaphoreGive(mutex);
       return true;
     }
 
     int16_t nearestDistance = INT16_MAX;
     size_t readyCount = activePackets;
 
-    // Quét nhanh các slot ngay phía trước (tối đa 64 slot) để không lặp vô ích qua PSRAM
     for (uint16_t d = 1; d <= 64; ++d) {
       size_t s = (expectedSeq + d) % capacity;
       if (packets[s].ready) {
@@ -441,7 +463,7 @@ struct RawPacketRing {
       lastSentReqFirst = 0;
       lastSentReqCount = 0;
       lastSentReqMs = 0;
-      portEXIT_CRITICAL(&mux);
+      xSemaphoreGive(mutex);
       return false;
     }
 
@@ -453,9 +475,6 @@ struct RawPacketRing {
     }
     uint32_t gapAge = (uint32_t)(now - gapStartedMs);
 
-    // Timeout thông minh tương thích với cơ chế DTIM / Power-Save của iPhone khi khóa màn hình:
-    // Khi khóa màn hình, chip Wi-Fi iOS sleep theo chu kỳ beacon DTIM (khoảng 100-200ms) rồi mới phát burst.
-    // Khi đệm PCM dồi dào, ta kiên nhẫn cho iPhone 250-280ms để nhận gói retransmit mà không làm rớt gói.
     uint32_t initialDelayMs = 12;
     uint32_t retryIntervalMs = 50;
     uint32_t maxWaitMs = 220;
@@ -478,16 +497,12 @@ struct RawPacketRing {
       maxWaitMs = 25;
     }
 
-    // Chỉ hạ maxWaitMs nếu hàng đợi RawPacketRing thực sự sắp đầy (gần chạm 512 slot capacity)
-    // để tránh tràn buffer UDP:
     if (readyCount >= 420 && maxWaitMs > 50) {
       maxWaitMs = 50;
     } else if (readyCount >= 340 && maxWaitMs > 100) {
       maxWaitMs = 100;
     }
 
-    // Kiểm tra xem khoảng gói bị thiếu [expectedSeq .. expectedSeq + nearestDistance)
-    // đã được gửi yêu cầu retransmit gần đây hay chưa (tránh spam bão request làm nghẽn Wi-Fi)
     int16_t coveredDist = (int16_t)(expectedSeq - lastSentReqFirst);
     bool alreadyCovered = (lastSentReqMs > 0) &&
                           (coveredDist >= 0) &&
@@ -502,7 +517,7 @@ struct RawPacketRing {
         pendingResend = true;
         lastSentReqFirst = expectedSeq;
         lastSentReqCount = (uint16_t)nearestDistance;
-        lastSentReqMs = now;
+        lastSentReqMs = now ? now : 1;
         resendAttempts++;
         resendRequests++;
         lastResendRequestMs = now;
@@ -513,7 +528,7 @@ struct RawPacketRing {
         pendingResend = true;
         lastSentReqFirst = expectedSeq;
         lastSentReqCount = (uint16_t)nearestDistance;
-        lastSentReqMs = now;
+        lastSentReqMs = now ? now : 1;
         resendAttempts++;
         resendRequests++;
         lastResendRequestMs = now;
@@ -521,14 +536,13 @@ struct RawPacketRing {
       }
     }
     if (gapAge < maxWaitMs) {
-      portEXIT_CRITICAL(&mux);
+      xSemaphoreGive(mutex);
       if (notifyControl && audioControlTaskHandle) {
         xTaskNotifyGive(audioControlTaskHandle);
       }
       return false;
     }
 
-    // Quá thời gian chờ: Bỏ qua gói bị mất, chèn frame fade/silence để giữ nhạc trôi chảy
     uint16_t missingCount = (uint16_t)nearestDistance;
     expectedSeq = (uint16_t)(expectedSeq + missingCount);
     skippedPackets += missingCount;
@@ -541,7 +555,7 @@ struct RawPacketRing {
     lastSentReqFirst = 0;
     lastSentReqCount = 0;
     lastSentReqMs = 0;
-    portEXIT_CRITICAL(&mux);
+    xSemaphoreGive(mutex);
     if (notifyControl && audioControlTaskHandle) {
       xTaskNotifyGive(audioControlTaskHandle);
     }
@@ -549,47 +563,52 @@ struct RawPacketRing {
   }
 
   bool takeConcealmentFrame() {
-    portENTER_CRITICAL(&mux);
+    if (!mutex) return false;
+    xSemaphoreTake(mutex, portMAX_DELAY);
     if (pendingConcealmentFrames == 0) {
-      portEXIT_CRITICAL(&mux);
+      xSemaphoreGive(mutex);
       return false;
     }
     pendingConcealmentFrames--;
-    portEXIT_CRITICAL(&mux);
+    xSemaphoreGive(mutex);
     return true;
   }
 
   bool takeResendRequest(uint16_t *first, uint16_t *count) {
-    portENTER_CRITICAL(&mux);
+    if (!mutex) return false;
+    xSemaphoreTake(mutex, portMAX_DELAY);
     if (!pendingResend) {
-      portEXIT_CRITICAL(&mux);
+      xSemaphoreGive(mutex);
       return false;
     }
     *first = pendingResendFirst;
     *count = pendingResendCount;
     pendingResend = false;
-    portEXIT_CRITICAL(&mux);
+    xSemaphoreGive(mutex);
     return true;
   }
 
   void getSequenceStats(uint32_t *skipped, uint32_t *reordered) {
-    portENTER_CRITICAL(&mux);
+    if (!mutex) return;
+    xSemaphoreTake(mutex, portMAX_DELAY);
     if (skipped) *skipped = skippedPackets;
     if (reordered) *reordered = reorderedPackets;
-    portEXIT_CRITICAL(&mux);
+    xSemaphoreGive(mutex);
   }
 
   void getRetransmitStats(uint32_t *requested, uint32_t *received) {
-    portENTER_CRITICAL(&mux);
+    if (!mutex) return;
+    xSemaphoreTake(mutex, portMAX_DELAY);
     if (requested) *requested = resendRequests;
     if (received) *received = retransmittedPackets;
-    portEXIT_CRITICAL(&mux);
+    xSemaphoreGive(mutex);
   }
 
   uint32_t getSequenceResyncs() {
-    portENTER_CRITICAL(&mux);
+    if (!mutex) return 0;
+    xSemaphoreTake(mutex, portMAX_DELAY);
     uint32_t result = sequenceResyncs;
-    portEXIT_CRITICAL(&mux);
+    xSemaphoreGive(mutex);
     return result;
   }
 };
@@ -619,10 +638,15 @@ void vbot_airplay_set_dac_pins(int8_t bclk, int8_t lrc, int8_t dout) {
   airplayDacDout = dout;
 }
 
-// Cài đặt driver I2S Stereo 44.1kHz 16-bit
+// Cài đặt driver I2S Stereo 44.1kHz 16-bit (bảo vệ bằng s_i2sMutex)
 bool vbot_airplay_install_i2s() {
-  if (airplayI2sInstalled) return true;
+  if (s_i2sMutex) xSemaphoreTake(s_i2sMutex, portMAX_DELAY);
+  if (airplayI2sInstalled) {
+    if (s_i2sMutex) xSemaphoreGive(s_i2sMutex);
+    return true;
+  }
   if (airplayDacBclk < 0 || airplayDacLrc < 0 || airplayDacDout < 0) {
+    if (s_i2sMutex) xSemaphoreGive(s_i2sMutex);
     Serial.println("[AirPlay] Chưa cấu hình chân I2S DAC!");
     return false;
   }
@@ -642,6 +666,7 @@ bool vbot_airplay_install_i2s() {
   i2sConfig.tx_desc_auto_clear = true;
 
   i2s_pin_config_t pinConfig = {};
+  pinConfig.mck_io_num = I2S_PIN_NO_CHANGE;
   pinConfig.bck_io_num = airplayDacBclk;
   pinConfig.ws_io_num = airplayDacLrc;
   pinConfig.data_out_num = airplayDacDout;
@@ -649,32 +674,48 @@ bool vbot_airplay_install_i2s() {
 
   esp_err_t err = i2s_driver_install(I2S_NUM_0, &i2sConfig, 0, NULL);
   if (err != ESP_OK) {
+    if (s_i2sMutex) xSemaphoreGive(s_i2sMutex);
     Serial.printf("[AirPlay] Lỗi cài đặt I2S DAC: %d\n", err);
     return false;
   }
-  i2s_set_pin(I2S_NUM_0, &pinConfig);
+  err = i2s_set_pin(I2S_NUM_0, &pinConfig);
+  if (err != ESP_OK) {
+    i2s_driver_uninstall(I2S_NUM_0);
+    if (s_i2sMutex) xSemaphoreGive(s_i2sMutex);
+    Serial.printf("[AirPlay] i2s_set_pin: %s\n", esp_err_to_name(err));
+    return false;
+  }
   i2s_zero_dma_buffer(I2S_NUM_0);
   airplayI2sInstalled = true;
+  if (s_i2sMutex) xSemaphoreGive(s_i2sMutex);
   Serial.println("[AirPlay] Đã cài đặt I2S DAC Stereo 44.1kHz thành công.");
   return true;
 }
 
-// Gỡ bỏ driver I2S
+// Gỡ bỏ driver I2S (an toàn, đợi i2s_write hoàn tất nhờ s_i2sMutex)
 void vbot_airplay_uninstall_i2s() {
-  if (!airplayI2sInstalled) return;
+  if (s_i2sMutex) xSemaphoreTake(s_i2sMutex, portMAX_DELAY);
+  if (!airplayI2sInstalled) {
+    if (s_i2sMutex) xSemaphoreGive(s_i2sMutex);
+    return;
+  }
   airplayI2sInstalled = false;
-  vTaskDelay(pdMS_TO_TICKS(10));
   i2s_zero_dma_buffer(I2S_NUM_0);
   i2s_driver_uninstall(I2S_NUM_0);
+  if (s_i2sMutex) xSemaphoreGive(s_i2sMutex);
   Serial.println("[AirPlay] Đã giải phóng driver I2S DAC.");
 }
 
 // Giải mã RSA OAEP cho AES Key
 static bool decryptAesKey(const uint8_t *encKey, size_t encLen, uint8_t *outKey) {
-  if (!init_airplay_rsa()) return false;
+  if (!encKey || !outKey || !init_airplay_rsa()) return false;
 
   mbedtls_rsa_context *trsa = mbedtls_pk_rsa(s_airplay_pk);
-  if (!trsa) return false;
+  if (!trsa || encLen != trsa->len) {
+    Serial.printf("[AirPlay] Độ dài RSA AES key không hợp lệ: %u (cần %u)\n",
+                  (unsigned)encLen, trsa ? (unsigned)trsa->len : 0U);
+    return false;
+  }
 
   mbedtls_rsa_set_padding(trsa, MBEDTLS_RSA_PKCS_V21, MBEDTLS_MD_SHA1);
 
@@ -683,7 +724,14 @@ static bool decryptAesKey(const uint8_t *encKey, size_t encLen, uint8_t *outKey)
   mbedtls_entropy_init(&entropy);
   mbedtls_ctr_drbg_init(&ctr_drbg);
   const char *pers = "vbot_airplay_aes_key";
-  mbedtls_ctr_drbg_seed(&ctr_drbg, mbedtls_entropy_func, &entropy, (const unsigned char*)pers, strlen(pers));
+  int seedRet = mbedtls_ctr_drbg_seed(&ctr_drbg, mbedtls_entropy_func, &entropy,
+                                      (const unsigned char*)pers, strlen(pers));
+  if (seedRet != 0) {
+    mbedtls_ctr_drbg_free(&ctr_drbg);
+    mbedtls_entropy_free(&entropy);
+    Serial.printf("[AirPlay] Lỗi seed CTR_DRBG: -0x%04X\n", -seedRet);
+    return false;
+  }
 
   size_t olen = 0;
   uint8_t decBuf[256];
@@ -824,31 +872,61 @@ static void handleRtspClient(int clientSock) {
     return;
   }
 
-  // Bật TCP Keep-Alive để giữ kết nối RTSP khi iPhone khóa màn hình
+  // Bật TCP Keep-Alive chuẩn (phát hiện mất kết nối sau ~35 giây thay vì mặc định 2 giờ)
   int keepAlive = 1;
+  int keepIdle = 20;
+  int keepIntvl = 5;
+  int keepCnt = 3;
   setsockopt(clientSock, SOL_SOCKET, SO_KEEPALIVE, &keepAlive, sizeof(keepAlive));
+  setsockopt(clientSock, IPPROTO_TCP, TCP_KEEPIDLE, &keepIdle, sizeof(keepIdle));
+  setsockopt(clientSock, IPPROTO_TCP, TCP_KEEPINTVL, &keepIntvl, sizeof(keepIntvl));
+  setsockopt(clientSock, IPPROTO_TCP, TCP_KEEPCNT, &keepCnt, sizeof(keepCnt));
 
   struct timeval tv;
   tv.tv_sec = 2; // Kiểm tra timeout mỗi 2 giây
   tv.tv_usec = 0;
   setsockopt(clientSock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  struct timeval sndTv = { .tv_sec = 3, .tv_usec = 0 };
+  setsockopt(clientSock, SOL_SOCKET, SO_SNDTIMEO, &sndTv, sizeof(sndTv));
 
   while (airplayRunning && !s_forceDisconnect) {
     int rxLen = recv(clientSock, rxBuf, 4095, 0);
     if (s_forceDisconnect) break;
     if (rxLen < 0) {
       if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) {
-        // Socket timeout định kỳ, iPhone vẫn đang giữ kết nối (ví dụ khi khóa màn hình)
         continue;
       }
-      // Lỗi mạng hoặc client ngắt kết nối thực sự
       break;
     }
     if (rxLen == 0) {
-      // Client chủ động đóng socket TCP
       break;
     }
     rxBuf[rxLen] = '\0';
+
+    // Nếu header và SDP body (ANNOUNCE/SET_PARAMETER) bị tách thành 2 gói TCP, đọc nốt phần còn lại
+    char *hdrEnd = strstr(rxBuf, "\r\n\r\n");
+    if (hdrEnd) {
+      int contentLen = 0;
+      const char *cl = strstr(rxBuf, "Content-Length:");
+      if (!cl) cl = strstr(rxBuf, "content-length:");
+      if (cl && cl < hdrEnd) {
+        contentLen = atoi(cl + 15);
+      }
+      if (contentLen > 0) {
+        int needed = (int)((hdrEnd + 4) - rxBuf) + contentLen;
+        if (needed > 4095) needed = 4095;
+        uint32_t bodyWaitStart = millis();
+        while (rxLen < needed && airplayRunning && !s_forceDisconnect && (millis() - bodyWaitStart < 1000)) {
+          int more = recv(clientSock, rxBuf + rxLen, (size_t)(needed - rxLen), 0);
+          if (more > 0) {
+            rxLen += more;
+            rxBuf[rxLen] = '\0';
+          } else if (more == 0 || (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)) {
+            break;
+          }
+        }
+      }
+    }
     if (strncmp(rxBuf, "OPTIONS", 7) == 0 || strncmp(rxBuf, "ANNOUNCE", 8) == 0 ||
         strncmp(rxBuf, "SETUP", 5) == 0 || strncmp(rxBuf, "RECORD", 6) == 0 ||
         strncmp(rxBuf, "PAUSE", 5) == 0 || strncmp(rxBuf, "TEARDOWN", 8) == 0 ||
@@ -905,10 +983,17 @@ static void handleRtspClient(int clientSock) {
       send(clientSock, resp.c_str(), resp.length(), 0);
     }
     else if (req.startsWith("ANNOUNCE")) {
+      auto findLineEnd = [&req](int start) {
+        int crlf = req.indexOf("\r\n", start);
+        int lf = req.indexOf('\n', start);
+        if (crlf >= 0 && (lf < 0 || crlf < lf)) return crlf;
+        if (lf >= 0) return lf;
+        return (int)req.length();
+      };
       // 1. Phân tích thông số fmtp
       int fmtpIdx = req.indexOf("a=fmtp:");
       if (fmtpIdx >= 0) {
-        int endLine = req.indexOf("\r\n", fmtpIdx);
+        int endLine = findLineEnd(fmtpIdx);
         if (endLine > fmtpIdx) {
           String fmtpLine = req.substring(fmtpIdx + 7, endLine);
           fmtpLine.trim();
@@ -925,37 +1010,40 @@ static void handleRtspClient(int clientSock) {
             free(dup);
           }
           if (count >= 12) {
-            if (alacDecoder) {
-              alac_free(alacDecoder);
-              alacDecoder = nullptr;
-            }
+            alac_file *nextDecoder = nullptr;
             if (fmtp[1] <= 0 || fmtp[1] > 4096 || fmtp[3] != 16 || fmtp[11] != 44100) {
               Serial.printf("[AirPlay] Tham số ALAC không hỗ trợ/an toàn: frame=%d, bits=%d, rate=%d.\n",
                             fmtp[1], fmtp[3], fmtp[11]);
             } else {
-              alacDecoder = alac_create(fmtp[3], 2);
-            }
-            if (alacDecoder) {
-              alacDecoder->setinfo_max_samples_per_frame = fmtp[1];
-              alacDecoder->setinfo_7a = fmtp[2];
-              alacDecoder->setinfo_sample_size = fmtp[3];
-              alacDecoder->setinfo_rice_historymult = fmtp[4];
-              alacDecoder->setinfo_rice_initialhistory = fmtp[5];
-              alacDecoder->setinfo_rice_kmodifier = fmtp[6];
-              alacDecoder->setinfo_7f = fmtp[7];
-              alacDecoder->setinfo_80 = fmtp[8];
-              alacDecoder->setinfo_82 = fmtp[9];
-              alacDecoder->setinfo_86 = fmtp[10];
-              alacDecoder->setinfo_8a_rate = fmtp[11];
-              alac_allocate_buffers(alacDecoder);
-              if (alacDecoder->allocated_samples == 0) {
-                alac_free(alacDecoder);
-                alacDecoder = nullptr;
-                Serial.println("[AirPlay] Không đủ bộ nhớ tạo decoder ALAC.");
-              } else {
-                Serial.printf("[AirPlay] Đã khởi tạo ALAC Decoder: frame=%d, rate=%d\n", fmtp[1], fmtp[11]);
+              nextDecoder = alac_create(fmtp[3], 2);
+              if (nextDecoder) {
+                nextDecoder->setinfo_max_samples_per_frame = fmtp[1];
+                nextDecoder->setinfo_7a = fmtp[2];
+                nextDecoder->setinfo_sample_size = fmtp[3];
+                nextDecoder->setinfo_rice_historymult = fmtp[4];
+                nextDecoder->setinfo_rice_initialhistory = fmtp[5];
+                nextDecoder->setinfo_rice_kmodifier = fmtp[6];
+                nextDecoder->setinfo_7f = fmtp[7];
+                nextDecoder->setinfo_80 = fmtp[8];
+                nextDecoder->setinfo_82 = fmtp[9];
+                nextDecoder->setinfo_86 = fmtp[10];
+                nextDecoder->setinfo_8a_rate = fmtp[11];
+                alac_allocate_buffers(nextDecoder);
+                if (nextDecoder->allocated_samples == 0) {
+                  alac_free(nextDecoder);
+                  nextDecoder = nullptr;
+                  Serial.println("[AirPlay] Không đủ bộ nhớ tạo decoder ALAC.");
+                } else {
+                  Serial.printf("[AirPlay] Đã khởi tạo ALAC Decoder: frame=%d, rate=%d\n", fmtp[1], fmtp[11]);
+                }
               }
             }
+            alac_file *oldDecoder = nullptr;
+            if (s_codecMutex) xSemaphoreTake(s_codecMutex, portMAX_DELAY);
+            oldDecoder = alacDecoder;
+            alacDecoder = nextDecoder;
+            if (s_codecMutex) xSemaphoreGive(s_codecMutex);
+            if (oldDecoder) alac_free(oldDecoder);
           }
         }
       }
@@ -963,14 +1051,18 @@ static void handleRtspClient(int clientSock) {
       // 2. Phân tích aesiv
       int ivIdx = req.indexOf("a=aesiv:");
       if (ivIdx >= 0) {
-        int endLine = req.indexOf("\r\n", ivIdx);
+        int endLine = findLineEnd(ivIdx);
         if (endLine > ivIdx) {
           String ivStr = req.substring(ivIdx + 8, endLine);
           ivStr.trim();
+          uint8_t ivTmp[16];
           size_t outLen = 0;
-          mbedtls_base64_decode(airplayAesIv, sizeof(airplayAesIv), &outLen,
+          mbedtls_base64_decode(ivTmp, sizeof(ivTmp), &outLen,
                                 (const unsigned char*)ivStr.c_str(), ivStr.length());
           if (outLen == 16) {
+            if (s_codecMutex) xSemaphoreTake(s_codecMutex, portMAX_DELAY);
+            memcpy(airplayAesIv, ivTmp, 16);
+            if (s_codecMutex) xSemaphoreGive(s_codecMutex);
             Serial.println("[AirPlay] Đã trích xuất AES IV thành công.");
           }
         }
@@ -979,24 +1071,31 @@ static void handleRtspClient(int clientSock) {
       // 3. Phân tích rsaaeskey
       int keyIdx = req.indexOf("a=rsaaeskey:");
       if (keyIdx >= 0) {
-        int endLine = req.indexOf("\r\n", keyIdx);
+        int endLine = findLineEnd(keyIdx);
         if (endLine > keyIdx) {
           String keyStr = req.substring(keyIdx + 12, endLine);
           keyStr.trim();
-          uint8_t encKey[512];
+          uint8_t *encKey = (uint8_t *)malloc(512);
           size_t encLen = 0;
-          int b64Ret = mbedtls_base64_decode(encKey, sizeof(encKey), &encLen,
-                                            (const unsigned char*)keyStr.c_str(), keyStr.length());
-          if (b64Ret == 0 && encLen > 0) {
-            if (decryptAesKey(encKey, encLen, airplayAesKey)) {
-              hasAesKey = true;
-              if (!aesCtxInited) {
-                mbedtls_aes_init(&aesDecCtx);
-                aesCtxInited = true;
+          if (encKey) {
+            int b64Ret = mbedtls_base64_decode(encKey, 512, &encLen,
+                                              (const unsigned char*)keyStr.c_str(), keyStr.length());
+            if (b64Ret == 0 && encLen > 0) {
+              uint8_t decKey[16];
+              if (decryptAesKey(encKey, encLen, decKey)) {
+                if (s_codecMutex) xSemaphoreTake(s_codecMutex, portMAX_DELAY);
+                memcpy(airplayAesKey, decKey, 16);
+                if (!aesCtxInited) {
+                  mbedtls_aes_init(&aesDecCtx);
+                  aesCtxInited = true;
+                }
+                mbedtls_aes_setkey_dec(&aesDecCtx, airplayAesKey, 128);
+                hasAesKey = true;
+                if (s_codecMutex) xSemaphoreGive(s_codecMutex);
+                Serial.println("[AirPlay] Đã giải mã thành công AES-128 Key bằng Airport RSA.");
               }
-              mbedtls_aes_setkey_dec(&aesDecCtx, airplayAesKey, 128);
-              Serial.println("[AirPlay] Đã giải mã thành công AES-128 Key bằng Airport RSA.");
             }
+            free(encKey);
           }
         }
       }
@@ -1084,7 +1183,9 @@ static void handleRtspClient(int clientSock) {
       int volIdx = req.indexOf("volume:");
       if (volIdx >= 0) {
         int endLine = req.indexOf("\r\n", volIdx);
-        if (endLine > 0) {
+        if (endLine < 0) endLine = req.indexOf('\n', volIdx);
+        if (endLine < 0) endLine = req.length();
+        if (endLine > volIdx) {
           String volStr = req.substring(volIdx + 7, endLine);
           volStr.trim();
           float volDb = volStr.toFloat();
@@ -1214,9 +1315,12 @@ static void handleRtspClient(int clientSock) {
 
 // Task lắng nghe RTSP Server trên cổng 7000
 static void vbot_rtsp_task(void *param) {
+  s_rtspTaskAlive = true;
   int serverSock = socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
   if (serverSock < 0) {
     Serial.println("[AirPlay] Lỗi tạo RTSP server socket.");
+    s_rtspTaskAlive = false;
+    rtspTaskHandle = nullptr;
     vTaskDelete(NULL);
     return;
   }
@@ -1224,7 +1328,7 @@ static void vbot_rtsp_task(void *param) {
   int enable = 1;
   setsockopt(serverSock, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(enable));
 
-  struct sockaddr_in serverAddr;
+  struct sockaddr_in serverAddr = {};
   serverAddr.sin_family = AF_INET;
   serverAddr.sin_addr.s_addr = htonl(INADDR_ANY);
   serverAddr.sin_port = htons(AIRPLAY_PORT);
@@ -1232,6 +1336,8 @@ static void vbot_rtsp_task(void *param) {
   if (bind(serverSock, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0) {
     Serial.printf("[AirPlay] Lỗi bind RTSP port %d.\n", AIRPLAY_PORT);
     close(serverSock);
+    s_rtspTaskAlive = false;
+    rtspTaskHandle = nullptr;
     vTaskDelete(NULL);
     return;
   }
@@ -1239,6 +1345,8 @@ static void vbot_rtsp_task(void *param) {
   if (listen(serverSock, 4) < 0) {
     Serial.println("[AirPlay] Lỗi listen RTSP server.");
     close(serverSock);
+    s_rtspTaskAlive = false;
+    rtspTaskHandle = nullptr;
     vTaskDelete(NULL);
     return;
   }
@@ -1246,26 +1354,37 @@ static void vbot_rtsp_task(void *param) {
   Serial.printf("[AirPlay] Máy chủ RTSP Server đã sẵn sàng trên cổng %d.\n", AIRPLAY_PORT);
 
   while (airplayRunning) {
-    struct sockaddr_in clientAddr;
-    socklen_t clientLen = sizeof(clientAddr);
-    int clientSock = accept(serverSock, (struct sockaddr*)&clientAddr, &clientLen);
-    if (clientSock >= 0) {
-      char clientIp[INET_ADDRSTRLEN];
-      inet_ntop(AF_INET, &clientAddr.sin_addr, clientIp, sizeof(clientIp));
-      Serial.printf("[AirPlay] Thiết bị đã kết nối từ IP: %s\n", clientIp);
-      handleRtspClient(clientSock);
+    fd_set readfds;
+    FD_ZERO(&readfds);
+    FD_SET(serverSock, &readfds);
+    struct timeval tv = { .tv_sec = 0, .tv_usec = 200000 };
+    int sel = select(serverSock + 1, &readfds, NULL, NULL, &tv);
+    if (sel > 0 && FD_ISSET(serverSock, &readfds)) {
+      struct sockaddr_in clientAddr;
+      socklen_t clientLen = sizeof(clientAddr);
+      int clientSock = accept(serverSock, (struct sockaddr*)&clientAddr, &clientLen);
+      if (clientSock >= 0) {
+        char clientIp[INET_ADDRSTRLEN];
+        inet_ntop(AF_INET, &clientAddr.sin_addr, clientIp, sizeof(clientIp));
+        Serial.printf("[AirPlay] Thiết bị đã kết nối từ IP: %s\n", clientIp);
+        handleRtspClient(clientSock);
+      }
     }
-    vTaskDelay(pdMS_TO_TICKS(50));
   }
 
   close(serverSock);
+  s_rtspTaskAlive = false;
+  rtspTaskHandle = nullptr;
   vTaskDelete(NULL);
 }
 
 // Task 1: Hấp thụ gói UDP RTP cực nhanh vào RawPacketRing (Wire-speed Ingest)
 static void vbot_audio_udp_task(void *param) {
+  s_udpTaskAlive = true;
   int udpSock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   if (udpSock < 0) {
+    s_udpTaskAlive = false;
+    audioUdpTaskHandle = nullptr;
     vTaskDelete(NULL);
     return;
   }
@@ -1273,7 +1392,7 @@ static void vbot_audio_udp_task(void *param) {
   int enable = 1;
   setsockopt(udpSock, SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(enable));
 
-  int rcvBuf = 131072;
+  int rcvBuf = 65536;
   setsockopt(udpSock, SOL_SOCKET, SO_RCVBUF, &rcvBuf, sizeof(rcvBuf));
 
   struct timeval tv;
@@ -1281,27 +1400,36 @@ static void vbot_audio_udp_task(void *param) {
   tv.tv_usec = 100000;
   setsockopt(udpSock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 
-  struct sockaddr_in serverAddr;
+  struct sockaddr_in serverAddr = {};
   serverAddr.sin_family = AF_INET;
   serverAddr.sin_addr.s_addr = htonl(INADDR_ANY);
   serverAddr.sin_port = htons(RTP_AUDIO_PORT);
 
   if (bind(udpSock, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0) {
     close(udpSock);
+    s_udpTaskAlive = false;
+    audioUdpTaskHandle = nullptr;
     vTaskDelete(NULL);
     return;
   }
 
   Serial.printf("[AirPlay] Cổng âm thanh RTP Audio UDP đã sẵn sàng trên cổng %d.\n", RTP_AUDIO_PORT);
 
-  uint8_t packetBuf[2048];
+  uint8_t *packetBuf = (uint8_t*)malloc(2048);
+  if (!packetBuf) {
+    close(udpSock);
+    s_udpTaskAlive = false;
+    audioUdpTaskHandle = nullptr;
+    vTaskDelete(NULL);
+    return;
+  }
 
+  uint32_t burstCount = 0;
   while (airplayRunning) {
     struct sockaddr_in fromAddr;
     socklen_t fromLen = sizeof(fromAddr);
-    int len = recvfrom(udpSock, packetBuf, sizeof(packetBuf), 0, (struct sockaddr*)&fromAddr, &fromLen);
+    int len = recvfrom(udpSock, packetBuf, 2048, 0, (struct sockaddr*)&fromAddr, &fromLen);
     if (len > 12 && (packetBuf[1] & 0x7f) == 0x60) {
-      // Đẩy ngay lập tức vào RawPacketRing (chỉ mất ~2 micro-giây) để không rớt gói
       if (s_rawPacketRing.push(packetBuf, len)) {
         s_rtpPacketsReceived++;
         if (audioDecodeTaskHandle) {
@@ -1310,20 +1438,31 @@ static void vbot_audio_udp_task(void *param) {
       } else {
         s_rtpPacketsDropped++;
       }
+      if ((++burstCount & 15U) == 0U) {
+        vTaskDelay(1); // Tránh UDP flood chiếm dụng tuyệt đối Core 0
+      }
+    } else {
+      burstCount = 0;
     }
   }
 
+  free(packetBuf);
   close(udpSock);
+  s_udpTaskAlive = false;
+  audioUdpTaskHandle = nullptr;
   vTaskDelete(NULL);
 }
 
 // Task xử lý Control (6001) và Timing (6002) đồng bộ thời gian & giữ kết nối với iPhone
 static void vbot_airplay_control_task(void *param) {
+  s_controlTaskAlive = true;
   int ctrlSock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   int timingSock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   if (ctrlSock < 0 || timingSock < 0) {
     if (ctrlSock >= 0) close(ctrlSock);
     if (timingSock >= 0) close(timingSock);
+    s_controlTaskAlive = false;
+    audioControlTaskHandle = nullptr;
     vTaskDelete(NULL);
     return;
   }
@@ -1336,31 +1475,42 @@ static void vbot_airplay_control_task(void *param) {
   ctrlAddr.sin_family = AF_INET;
   ctrlAddr.sin_addr.s_addr = htonl(INADDR_ANY);
   ctrlAddr.sin_port = htons(RTP_CONTROL_PORT);
-  bind(ctrlSock, (struct sockaddr*)&ctrlAddr, sizeof(ctrlAddr));
+  if (bind(ctrlSock, (struct sockaddr*)&ctrlAddr, sizeof(ctrlAddr)) < 0) {
+    Serial.printf("[AirPlay] Lỗi bind Control UDP port %d.\n", RTP_CONTROL_PORT);
+  }
 
   struct sockaddr_in timingAddr = {};
   timingAddr.sin_family = AF_INET;
   timingAddr.sin_addr.s_addr = htonl(INADDR_ANY);
   timingAddr.sin_port = htons(RTP_TIMING_PORT);
-  bind(timingSock, (struct sockaddr*)&timingAddr, sizeof(timingAddr));
+  if (bind(timingSock, (struct sockaddr*)&timingAddr, sizeof(timingAddr)) < 0) {
+    Serial.printf("[AirPlay] Lỗi bind Timing UDP port %d.\n", RTP_TIMING_PORT);
+  }
 
   struct timeval tv;
   tv.tv_sec = 0;
-  tv.tv_usec = 5000; // Poll retransmit requests at low latency (5ms).
+  tv.tv_usec = 5000;
   setsockopt(ctrlSock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
   setsockopt(timingSock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 
   Serial.printf("[AirPlay] Cổng Control UDP (%d) và Timing UDP (%d) đã sẵn sàng.\n",
                 RTP_CONTROL_PORT, RTP_TIMING_PORT);
 
-  uint8_t buf[2048];
+  uint8_t *buf = (uint8_t*)malloc(2048);
+  if (!buf) {
+    close(ctrlSock);
+    close(timingSock);
+    s_controlTaskAlive = false;
+    audioControlTaskHandle = nullptr;
+    vTaskDelete(NULL);
+    return;
+  }
   uint32_t lastTimingPingMs = 0;
   uint16_t resendRequestSeq = 1;
 
   while (airplayRunning) {
-    ulTaskNotifyTake(pdTRUE, 0); // Xóa notify dồn từ pop()
+    ulTaskNotifyTake(pdTRUE, 0);
 
-    // 0. Ưu tiên kiểm tra và gửi ngay retransmit request nếu có gói cần gửi lại
     uint16_t missingFirst = 0;
     uint16_t missingCount = 0;
     if (s_rawPacketRing.takeResendRequest(&missingFirst, &missingCount) &&
@@ -1380,7 +1530,6 @@ static void vbot_airplay_control_task(void *param) {
              (struct sockaddr*)&resendDest, sizeof(resendDest));
     }
 
-    // 1 & 2. Dùng select() giám sát đồng thời cả ctrlSock và timingSock
     fd_set readfds;
     FD_ZERO(&readfds);
     FD_SET(ctrlSock, &readfds);
@@ -1389,17 +1538,16 @@ static void vbot_airplay_control_task(void *param) {
 
     struct timeval selTv;
     selTv.tv_sec = 0;
-    selTv.tv_usec = 20000; // 20ms timeout để CPU Core 0 nghỉ ngơi nhường cho AsyncTCP và WebUI
+    selTv.tv_usec = 20000;
     int selRet = select(maxFd, &readfds, NULL, NULL, &selTv);
 
     if (selRet > 0) {
       if (FD_ISSET(ctrlSock, &readfds)) {
         struct sockaddr_in fromAddr;
         socklen_t fromLen = sizeof(fromAddr);
-        int len = recvfrom(ctrlSock, buf, sizeof(buf), 0, (struct sockaddr*)&fromAddr, &fromLen);
+        int len = recvfrom(ctrlSock, buf, 2048, 0, (struct sockaddr*)&fromAddr, &fromLen);
         if (len > 0) {
           if (buf[1] == 0xd6 && len > 16) {
-            // Gói audio gửi lại từ iPhone qua kênh control: bỏ 4 bytes header đầu
             if (s_rawPacketRing.push(buf + 4, len - 4, true)) {
               if (audioDecodeTaskHandle) xTaskNotifyGive(audioDecodeTaskHandle);
             }
@@ -1409,10 +1557,9 @@ static void vbot_airplay_control_task(void *param) {
       if (FD_ISSET(timingSock, &readfds)) {
         struct sockaddr_in fromAddr;
         socklen_t fromLen = sizeof(fromAddr);
-        int len = recvfrom(timingSock, buf, sizeof(buf), 0, (struct sockaddr*)&fromAddr, &fromLen);
+        int len = recvfrom(timingSock, buf, 2048, 0, (struct sockaddr*)&fromAddr, &fromLen);
         if (len >= (int)sizeof(AirPlayTimingPacket)) {
           if (buf[1] == 0xd2) {
-            // iPhone gửi timing request tới chúng ta -> trả lời timing reply 0xd3
             buf[1] = 0xd3;
             sendto(timingSock, buf, len, 0, (struct sockaddr*)&fromAddr, fromLen);
           }
@@ -1420,7 +1567,6 @@ static void vbot_airplay_control_task(void *param) {
       }
     }
 
-    // 3. Gửi Timing Ping keepalive định kỳ (mỗi 2.0 giây) đến iPhone khi đang stream
     uint32_t now = millis();
     if (airplayStreaming && s_clientTimingPort > 0 && s_clientIp.s_addr != 0) {
       if (now - lastTimingPingMs >= 2000) {
@@ -1439,26 +1585,33 @@ static void vbot_airplay_control_task(void *param) {
     }
   }
 
+  free(buf);
   close(ctrlSock);
   close(timingSock);
+  s_controlTaskAlive = false;
+  audioControlTaskHandle = nullptr;
   vTaskDelete(NULL);
 }
 
 // Task 2: Chuyên giải mã ALAC từ RawPacketRing sang AudioRingBuffer
 static void vbot_airplay_decode_task(void *param) {
-  RawAudioPacket rawPkt;
+  s_decodeTaskAlive = true;
+  RawAudioPacket *rawPkt = (RawAudioPacket*)ps_malloc(sizeof(RawAudioPacket));
+  if (!rawPkt) rawPkt = (RawAudioPacket*)malloc(sizeof(RawAudioPacket));
   int16_t previousLeft = 0;
   int16_t previousRight = 0;
   bool inConcealment = false;
   uint8_t *decryptedBuf = (uint8_t*)ps_malloc(4098);
   if (!decryptedBuf) decryptedBuf = (uint8_t*)malloc(4098);
-  int16_t *pcmOutBuf = (int16_t*)ps_malloc(16384); // ALAC maximum: 4096 samples x stereo x 16-bit
+  int16_t *pcmOutBuf = (int16_t*)ps_malloc(16384);
   if (!pcmOutBuf) pcmOutBuf = (int16_t*)malloc(16384);
 
-  if (!decryptedBuf || !pcmOutBuf) {
+  if (!rawPkt || !decryptedBuf || !pcmOutBuf) {
     Serial.println("[AirPlay] Không đủ bộ nhớ cho bộ đệm giải mã; dừng task giải mã.");
+    if (rawPkt) free(rawPkt);
     if (decryptedBuf) free(decryptedBuf);
     if (pcmOutBuf) free(pcmOutBuf);
+    s_decodeTaskAlive = false;
     audioDecodeTaskHandle = nullptr;
     vTaskDelete(NULL);
     return;
@@ -1471,14 +1624,26 @@ static void vbot_airplay_decode_task(void *param) {
     }
 
     bool processedAny = false;
-    while (true) {
+    uint32_t batchDecoded = 0;
+    while (airplayRunning && airplayStreaming) {
+      // Nếu PCM ring buffer sắp đầy, tạm dừng pop để tránh rớt frame đã giải mã
+      if (s_audioRingBuf.freeSpace() < 16384) {
+        vTaskDelay(pdMS_TO_TICKS(5));
+        break;
+      }
       if (s_rawPacketRing.takeConcealmentFrame()) {
-        size_t silenceBytes = (size_t)alacDecoder->setinfo_max_samples_per_frame *
-                              (size_t)alacDecoder->bytespersample;
+        size_t silenceBytes = 0;
+        bool isStereo16 = false;
+        if (s_codecMutex) xSemaphoreTake(s_codecMutex, portMAX_DELAY);
+        if (alacDecoder) {
+          silenceBytes = (size_t)alacDecoder->setinfo_max_samples_per_frame *
+                         (size_t)alacDecoder->bytespersample;
+          isStereo16 = (alacDecoder->numchannels == 2 && alacDecoder->setinfo_sample_size == 16);
+        }
+        if (s_codecMutex) xSemaphoreGive(s_codecMutex);
         if (silenceBytes > 0 && silenceBytes <= 16384) {
           memset(pcmOutBuf, 0, silenceBytes);
-          if (!inConcealment && alacDecoder->numchannels == 2 &&
-              alacDecoder->setinfo_sample_size == 16) {
+          if (!inConcealment && isStereo16) {
             int16_t *silence = (int16_t*)pcmOutBuf;
             size_t frames = silenceBytes / (2 * sizeof(int16_t));
             size_t fadeFrames = frames < 32 ? frames : 32;
@@ -1496,28 +1661,30 @@ static void vbot_airplay_decode_task(void *param) {
           }
         }
         processedAny = true;
+        if ((++batchDecoded & 7U) == 0U) vTaskDelay(1);
         continue;
       }
       size_t curAudioAvail = s_audioRingBuf.available();
-      if (!s_rawPacketRing.pop(&rawPkt, curAudioAvail)) break;
+      if (!s_rawPacketRing.pop(rawPkt, curAudioAvail)) break;
       processedAny = true;
-      if (rawPkt.len > 12) {
-        uint8_t type = rawPkt.data[1] & ~0x80;
+      if (rawPkt->len > 12) {
+        uint8_t type = rawPkt->data[1] & ~0x80;
         if (type == 0x54) {
           continue; // Sync packet
         }
         if (type == 0x60 || type == 0x56) {
           int offset = (type == 0x56) ? 16 : 12;
-          int payloadLen = rawPkt.len - offset;
+          int payloadLen = rawPkt->len - offset;
 
           if (payloadLen > 0) {
             if (payloadLen > 4096) continue;
-            uint8_t *payloadPtr = rawPkt.data + offset;
-            // The bit reader loads three bytes at a time; keep two zero guard bytes.
+            uint8_t *payloadPtr = rawPkt->data + offset;
             memset(decryptedBuf, 0, 4098);
 
-            // 1. Giải mã AES
-            if (hasAesKey) {
+            int outsize = 0;
+            bool isStereo16 = false;
+            if (s_codecMutex) xSemaphoreTake(s_codecMutex, portMAX_DELAY);
+            if (hasAesKey && aesCtxInited) {
               int aeslen = payloadLen & ~0x0F;
               uint8_t iv[16];
               memcpy(iv, airplayAesIv, 16);
@@ -1529,18 +1696,16 @@ static void vbot_airplay_decode_task(void *param) {
               memcpy(decryptedBuf, payloadPtr, payloadLen);
             }
 
-            // 2. Giải mã ALAC frame
             s_isDecoding = true;
-            int outsize = 0;
             if (alacDecoder && alacDecoder->allocated_samples > 0 && pcmOutBuf) {
               alac_decode_frame(alacDecoder, decryptedBuf, (size_t)payloadLen, pcmOutBuf, &outsize);
+              isStereo16 = (alacDecoder->numchannels == 2 && alacDecoder->setinfo_sample_size == 16);
             }
             s_isDecoding = false;
+            if (s_codecMutex) xSemaphoreGive(s_codecMutex);
 
-            // 3. Nạp PCM vào ring buffer; xử lý volume ở giai đoạn phát.
             if (outsize > 0 && outsize <= 16384) {
-              if (inConcealment && alacDecoder->numchannels == 2 &&
-                  alacDecoder->setinfo_sample_size == 16) {
+              if (inConcealment && isStereo16) {
                 int16_t *samples = (int16_t*)pcmOutBuf;
                 size_t frames = (size_t)outsize / (2 * sizeof(int16_t));
                 size_t fadeFrames = frames < 32 ? frames : 32;
@@ -1554,7 +1719,7 @@ static void vbot_airplay_decode_task(void *param) {
               if (queued == (size_t)outsize) {
                 s_alacFramesDecoded++;
                 s_pcmBytesDecoded += (uint32_t)outsize;
-                if (alacDecoder->numchannels == 2 && alacDecoder->setinfo_sample_size == 16) {
+                if (isStereo16) {
                   int16_t *samples = (int16_t*)pcmOutBuf;
                   size_t frames = (size_t)outsize / (2 * sizeof(int16_t));
                   if (frames > 0) {
@@ -1568,6 +1733,7 @@ static void vbot_airplay_decode_task(void *param) {
           }
         }
       }
+      if ((++batchDecoded & 7U) == 0U) vTaskDelay(1);
     }
 
     if (!processedAny) {
@@ -1575,12 +1741,25 @@ static void vbot_airplay_decode_task(void *param) {
     }
   }
 
+  free(rawPkt);
+  free(decryptedBuf);
+  free(pcmOutBuf);
+  s_decodeTaskAlive = false;
+  audioDecodeTaskHandle = nullptr;
   vTaskDelete(NULL);
 }
 
 // Task 3: Đọc từ Jitter RingBuffer và phát ra I2S DAC với nhịp clock chuẩn 44.1kHz
 static void vbot_airplay_play_task(void *param) {
-  uint8_t pcmChunk[1408];
+  s_playTaskAlive = true;
+  uint8_t *pcmChunk = (uint8_t*)malloc(1408);
+  if (!pcmChunk) {
+    Serial.println("[AirPlay] Không đủ RAM cho pcmChunk; dừng task play.");
+    s_playTaskAlive = false;
+    audioPlayTaskHandle = nullptr;
+    vTaskDelete(NULL);
+    return;
+  }
   bool isBuffering = true;
   uint32_t underrunTotal = 0;
   uint32_t lastStatMs = 0;
@@ -1590,7 +1769,6 @@ static void vbot_airplay_play_task(void *param) {
   uint32_t lastDecodedBytes = 0;
 
   while (airplayRunning) {
-    // 1. Kiểm tra xem VBot Assistant có đang bận (thu âm, xử lý, phát ding/TTS) hoặc bị suspend không
     bool assistantBusy = (airplayCallbacks.isVBotBusy && airplayCallbacks.isVBotBusy());
     if (assistantBusy) {
       s_airplaySuspended = true;
@@ -1603,24 +1781,27 @@ static void vbot_airplay_play_task(void *param) {
         if (airplayCallbacks.onStop) airplayCallbacks.onStop();
         if (airplayCallbacks.onResumeMic) airplayCallbacks.onResumeMic();
       }
-      // Dọn sạch đệm PCM để khi resume không bị phát dồn nhạc cũ bị trễ
       s_audioRingBuf.reset();
       s_rawPacketRing.reset();
       s_needRebuffer = true;
       isBuffering = true;
 
-      // Chỉ hủy cờ suspend khi VBot Assistant đã xong hoàn toàn
-      if (!assistantBusy) {
+      bool holdActive = s_airplaySuspendHoldUntilMs && (int32_t)(millis() - s_airplaySuspendHoldUntilMs) < 0;
+      if (!assistantBusy && !holdActive) {
         vTaskDelay(pdMS_TO_TICKS(250));
-        // Kiểm tra lại lần nữa sau delay để đảm bảo không bị race condition
         if (airplayCallbacks.isVBotBusy && airplayCallbacks.isVBotBusy()) {
           continue;
         }
+        s_airplaySuspendHoldUntilMs = 0;
         if (airplayStreaming && !airplayI2sInstalled) {
           Serial.println("\n[AirPlay] >>> VBot Assistant đã xong. Khôi phục phát nhạc AirPlay!");
-          vbot_airplay_install_i2s();
+          // Xóa tạm cờ suspend trước khi gọi onPlay(); nếu dacTask chưa nhả I2S kịp,
+          // onPlay() sẽ đặt lại s_airplaySuspended = true để ngăn cài đè I2S_NUM_0.
           s_airplaySuspended = false;
           if (airplayCallbacks.onPlay) airplayCallbacks.onPlay();
+          if (!s_airplaySuspended && airplayStreaming) {
+            vbot_airplay_install_i2s();
+          }
         } else {
           s_airplaySuspended = false;
         }
@@ -1645,7 +1826,6 @@ static void vbot_airplay_play_task(void *param) {
     }
 
 #if AIRPLAY_DEBUG_VERBOSE
-    // Thống kê mỗi 2 giây
     uint32_t now = millis();
     if (now - lastStatMs >= 2000) {
       lastStatMs = now;
@@ -1680,13 +1860,11 @@ static void vbot_airplay_play_task(void *param) {
     }
 #endif
 
-    // Start rebuffering before I2S starves; wait for a meaningful recovery window.
     if (!isBuffering && avail < AIRPLAY_LOW_WATERMARK) {
       isBuffering = true;
       underrunTotal++;
     }
 
-    // Rebuffer to a separate high watermark so playback does not flap around the low watermark.
     if (s_needRebuffer) {
       if (avail >= AIRPLAY_INITIAL_BUFFER) {
         s_needRebuffer = false;
@@ -1704,14 +1882,8 @@ static void vbot_airplay_play_task(void *param) {
       }
     }
 
-    // 3. Adaptive Drift Control: Điều tiết nhịp đọc khi đệm an toàn
-    // Không delay khi đệm đang thấp để tránh làm trễ xả buffer ra DAC
-    if (avail < 16 * 1024 && !isBuffering) {
-      // Cho phép phát tiếp tục mà không chèn delay nhân tạo
-    }
-
     if (avail > 0) {
-      size_t toRead = (avail >= sizeof(pcmChunk)) ? sizeof(pcmChunk) : avail;
+      size_t toRead = (avail >= 1408) ? 1408 : avail;
       toRead &= ~3;
       if (toRead == 0) {
         vTaskDelay(pdMS_TO_TICKS(2));
@@ -1737,9 +1909,9 @@ static void vbot_airplay_play_task(void *param) {
             int32_t val = abs(samples[i]);
             if (val > maxPeak) maxPeak = (uint16_t)val;
           }
-          // Chuẩn hóa theo âm lượng hiện tại: nếu volume < 100%, bù lại để visualizer LED phản hồi chính xác tiết tấu bài hát
-          if (airplayCurrentVolume > 0 && airplayCurrentVolume < 100) {
-            uint32_t boosted = ((uint32_t)maxPeak * 100) / airplayCurrentVolume;
+          // Dùng biến local `volume` tránh race chia cho 0 khi volume đổi đồng thời
+          if (volume > 0 && volume < 100) {
+            uint32_t boosted = ((uint32_t)maxPeak * 100U) / (uint32_t)volume;
             if (boosted > 32767) boosted = 32767;
             maxPeak = (uint16_t)boosted;
           }
@@ -1747,21 +1919,34 @@ static void vbot_airplay_play_task(void *param) {
         }
 
         size_t written = 0;
+        if (s_i2sMutex) xSemaphoreTake(s_i2sMutex, portMAX_DELAY);
         if (airplayI2sInstalled && !s_airplaySuspended) {
           i2s_write(I2S_NUM_0, pcmChunk, readBytes, &written, pdMS_TO_TICKS(100));
         }
+        if (s_i2sMutex) xSemaphoreGive(s_i2sMutex);
       }
     } else {
-      // Tránh busy-loop khi buffer tạm rỗng nhưng chưa đạt mức underrun
       vTaskDelay(pdMS_TO_TICKS(1));
     }
   }
 
+  free(pcmChunk);
+  s_playTaskAlive = false;
+  audioPlayTaskHandle = nullptr;
   vTaskDelete(NULL);
 }
 
 bool vbot_airplay_init(const char *friendlyName, const AirPlayCallbacks &callbacks) {
-  if (airplayRunning) return true;
+  if (airplayRunning || s_rtspTaskAlive || s_udpTaskAlive || s_decodeTaskAlive || s_playTaskAlive || s_controlTaskAlive) {
+    return true;
+  }
+
+  if (!s_i2sMutex) s_i2sMutex = xSemaphoreCreateMutex();
+  if (!s_codecMutex) s_codecMutex = xSemaphoreCreateMutex();
+  if (!s_i2sMutex || !s_codecMutex) {
+    Serial.println("[AirPlay] Không tạo được mutex; AirPlay chưa khởi chạy.");
+    return false;
+  }
 
   airplayCallbacks = callbacks;
   if (friendlyName && strlen(friendlyName) > 0) {
@@ -1775,80 +1960,56 @@ bool vbot_airplay_init(const char *friendlyName, const AirPlayCallbacks &callbac
     Serial.println("[AirPlay] Không cấp phát được audio ring buffer; AirPlay chưa khởi chạy.");
     return false;
   }
-  if (!s_rawPacketRing.init(512)) { // 512 gói UDP raw (~4 giây)
+  if (!s_rawPacketRing.init(512)) {
     Serial.println("[AirPlay] Không cấp phát được RTP packet queue; AirPlay chưa khởi chạy.");
     s_audioRingBuf.freeBuffer();
     return false;
   }
 
   airplayRunning = true;
+  s_forceDisconnect = false;
 
   // 2. Đăng ký mDNS Bonjour
   vbot_airplay_register_mdns();
 
-  // 3. Chạy RTSP Server Task
-  xTaskCreatePinnedToCore(
-    vbot_rtsp_task,
-    "vbot_rtsp",
-    8192,
-    NULL,
-    1,
-    &rtspTaskHandle,
-    0
-  );
-
-  // 4. Chạy UDP Ingest Task trên Core 0 (ưu tiên 5 cao, hấp thụ gói tức thì không rớt)
-  xTaskCreatePinnedToCore(
-    vbot_audio_udp_task,
-    "vbot_airplay_udp",
-    8192,
-    NULL,
-    5,
-    &audioUdpTaskHandle,
-    0 // Chạy trên Core 0 chung với WiFi Stack để không có độ trễ cross-core
-  );
-
-  // 5. Chạy ALAC Decode Task trên Core 1 (ưu tiên 5, giải mã ALAC ưu tiên cao hơn play để không bị thiếu dữ liệu)
-  xTaskCreatePinnedToCore(
-    vbot_airplay_decode_task,
-    "vbot_airplay_dec",
-    8192,
-    NULL,
-    5,
-    &audioDecodeTaskHandle,
-    1 // Chạy trên Core 1
-  );
-
-  // 6. Chạy Audio I2S Playout Task trên Core 1 (ưu tiên 4, nạp DMA I2S - thấp hơn decode)
-  xTaskCreatePinnedToCore(
-    vbot_airplay_play_task,
-    "vbot_airplay_play",
-    4096,
-    NULL,
-    4,
-    &audioPlayTaskHandle,
-    1 // Chạy trên Core 1
-  );
-
-  // 7. Chạy UDP Control & Timing Task trên Core 0 (đáp ứng Sync và gửi Timing Ping keepalive)
-  xTaskCreatePinnedToCore(
-    vbot_airplay_control_task,
-    "vbot_airplay_ctl",
-    4096,
-    NULL,
-    3,
-    &audioControlTaskHandle,
-    0
-  );
+  // 3. Tạo 5 task với kiểm tra pdPASS (RTSP dùng 10KB cho RSA-2048; UDP/Control/Play giảm áp lực stack vì buffer ở heap)
+  bool ok = true;
+  ok &= (xTaskCreatePinnedToCore(vbot_rtsp_task, "vbot_rtsp", 10240, NULL, 1, &rtspTaskHandle, 0) == pdPASS);
+  ok &= (xTaskCreatePinnedToCore(vbot_audio_udp_task, "vbot_airplay_udp", 4096, NULL, 4, &audioUdpTaskHandle, 0) == pdPASS);
+  ok &= (xTaskCreatePinnedToCore(vbot_airplay_decode_task, "vbot_airplay_dec", 6144, NULL, 4, &audioDecodeTaskHandle, 1) == pdPASS);
+  ok &= (xTaskCreatePinnedToCore(vbot_airplay_play_task, "vbot_airplay_play", 4096, NULL, 4, &audioPlayTaskHandle, 1) == pdPASS);
+  ok &= (xTaskCreatePinnedToCore(vbot_airplay_control_task, "vbot_airplay_ctl", 4096, NULL, 3, &audioControlTaskHandle, 0) == pdPASS);
+  if (!ok) {
+    Serial.println("[AirPlay] Không tạo đủ task FreeRTOS; thu hồi tài nguyên.");
+    vbot_airplay_stop();
+    return false;
+  }
 
   Serial.printf("[AirPlay] Đã khởi tạo kiến trúc 4-Stage Pipeline (RawQueue=512, AudioBuf=512KB, Control+Timing): %s\n", airplayFriendlyName.c_str());
   return true;
 }
 
 void vbot_airplay_stop() {
-  if (!airplayRunning) return;
+  if (!airplayRunning && !s_rtspTaskAlive && !s_udpTaskAlive && !s_decodeTaskAlive && !s_playTaskAlive && !s_controlTaskAlive) {
+    return;
+  }
+  s_forceDisconnect = true;
   airplayRunning = false;
   airplayStreaming = false;
+
+  int sock = s_activeClientSock;
+  if (sock >= 0) {
+    shutdown(sock, SHUT_RDWR);
+  }
+  if (audioDecodeTaskHandle) xTaskNotifyGive(audioDecodeTaskHandle);
+  if (audioControlTaskHandle) xTaskNotifyGive(audioControlTaskHandle);
+
+  // Chờ 5 task tự thoát sạch (đóng toàn bộ 5 socket và giải phóng buffer) trước khi free ring buffer
+  uint32_t t0 = millis();
+  while ((s_rtspTaskAlive || s_udpTaskAlive || s_decodeTaskAlive || s_playTaskAlive || s_controlTaskAlive) &&
+         (millis() - t0 < 2500)) {
+    vTaskDelay(pdMS_TO_TICKS(15));
+  }
 
   vbot_airplay_uninstall_i2s();
   s_rawPacketRing.reset();
@@ -1859,32 +2020,17 @@ void vbot_airplay_stop() {
   mdns_service_remove("_raop", "_tcp");
   mdns_service_remove("_airplay", "_tcp");
 
-  if (audioPlayTaskHandle) {
-    vTaskDelete(audioPlayTaskHandle);
-    audioPlayTaskHandle = nullptr;
-  }
-  if (audioDecodeTaskHandle) {
-    vTaskDelete(audioDecodeTaskHandle);
-    audioDecodeTaskHandle = nullptr;
-  }
-  if (audioControlTaskHandle) {
-    vTaskDelete(audioControlTaskHandle);
-    audioControlTaskHandle = nullptr;
-  }
-  if (audioUdpTaskHandle) {
-    vTaskDelete(audioUdpTaskHandle);
-    audioUdpTaskHandle = nullptr;
-  }
-  if (rtspTaskHandle) {
-    vTaskDelete(rtspTaskHandle);
-    rtspTaskHandle = nullptr;
-  }
-
+  if (s_codecMutex) xSemaphoreTake(s_codecMutex, portMAX_DELAY);
   if (alacDecoder) {
     alac_free(alacDecoder);
     alacDecoder = nullptr;
   }
+  if (aesCtxInited) {
+    mbedtls_aes_free(&aesDecCtx);
+    aesCtxInited = false;
+  }
   hasAesKey = false;
+  if (s_codecMutex) xSemaphoreGive(s_codecMutex);
 
   Serial.println("[AirPlay] Đã dừng Apple AirPlay Receiver.");
 }
@@ -1894,10 +2040,16 @@ bool vbot_airplay_is_running() {
 }
 
 void vbot_airplay_suspend() {
+  s_airplaySuspendHoldUntilMs = millis() + 600;
   s_airplaySuspended = true;
+  uint32_t t0 = millis();
+  while (airplayI2sInstalled && (millis() - t0 < 500)) {
+    vTaskDelay(pdMS_TO_TICKS(5));
+  }
 }
 
 void vbot_airplay_resume() {
+  s_airplaySuspendHoldUntilMs = 0;
   s_airplaySuspended = false;
 }
 
@@ -1924,10 +2076,9 @@ void vbot_airplay_set_volume(int vol) {
 void vbot_airplay_disconnect() {
   s_forceDisconnect = true;
   int sock = s_activeClientSock;
-  s_activeClientSock = -1;
   if (sock >= 0) {
+    // Chỉ shutdown để đánh thức recv() trong handleRtspClient; để handleRtspClient tự close() tránh double-close FD!
     shutdown(sock, SHUT_RDWR);
-    close(sock);
   }
   airplayStreaming = false;
   s_clientTimingPort = 0;
@@ -1937,7 +2088,9 @@ void vbot_airplay_disconnect() {
   s_audioRingBuf.reset();
   vbot_airplay_uninstall_i2s();
   if (airplayCallbacks.onStop) airplayCallbacks.onStop();
+  if (s_codecMutex) xSemaphoreTake(s_codecMutex, portMAX_DELAY);
   hasAesKey = false;
+  if (s_codecMutex) xSemaphoreGive(s_codecMutex);
   Serial.println("[AirPlay] Đã ngắt kết nối phiên AirPlay theo yêu cầu (DISCONNECT).");
 }
 

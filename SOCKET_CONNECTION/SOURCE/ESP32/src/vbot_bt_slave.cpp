@@ -22,20 +22,34 @@ static TaskHandle_t s_btUartTaskHandle  = nullptr;
 static volatile bool s_btRunning = false;
 static volatile bool s_btStreaming = false;
 static volatile bool s_btSuspended = false;
+static volatile uint32_t s_btSuspendHoldUntilMs = 0;
 static volatile bool s_slaveInstalled = false;
 static volatile bool s_dacInstalled = false;
+static volatile bool s_uartInitialized = false;
+static volatile bool s_uartTaskAlive = false;
+static volatile bool s_slaveTaskAlive = false;
 static volatile uint8_t s_btVolume = 100;
 static volatile bool s_waitingBclkStop = false;
 static volatile uint32_t s_waitingBclkStopStartMs = 0;
+static bool s_bclkPinConfigured = false;
 static BtSlavePins s_btSlavePins;
 
 // UART Serial kết nối với ESP32 thường
 static HardwareSerial SerialBt(1);
+static SemaphoreHandle_t s_btUartMutex = nullptr;
 static BtSlaveInfo s_btInfo;
 static portMUX_TYPE s_btInfoMux = portMUX_INITIALIZER_UNLOCKED;
 
 static char s_btConfigName[48] = "VBot Client Socket";
 static bool s_btConfigEnabled = true;
+
+static void lockBtUart() {
+  if (s_btUartMutex) xSemaphoreTake(s_btUartMutex, pdMS_TO_TICKS(200));
+}
+
+static void unlockBtUart() {
+  if (s_btUartMutex) xSemaphoreGive(s_btUartMutex);
+}
 
 void vbot_bt_slave_set_pins(int8_t bclk, int8_t ws, int8_t din) {
   s_slaveBclk = bclk;
@@ -66,7 +80,10 @@ uint8_t vbot_bt_slave_get_volume() {
 // Kiểm tra xem chân BCLK từ ESP32 thường có đang phát xung dao động I2S (tần số ~1.4MHz) hay không
 static bool isBclkActive() {
   if (s_slaveBclk < 0) return false;
-  pinMode(s_slaveBclk, INPUT_PULLDOWN);
+  if (!s_bclkPinConfigured) {
+    pinMode(s_slaveBclk, INPUT_PULLDOWN);
+    s_bclkPinConfigured = true;
+  }
   int last = digitalRead(s_slaveBclk);
   int transitions = 0;
   uint32_t tStart = micros();
@@ -119,6 +136,7 @@ static bool installSlaveI2s() {
   }
 
   s_slaveInstalled = true;
+  s_bclkPinConfigured = false;
   Serial.printf("[BT-Slave] >> Đã cài đặt I2S Slave RX: BCLK=GPIO%d, WS=GPIO%d, DIN=GPIO%d\n",
                 s_slaveBclk, s_slaveWs, s_slaveDin);
   return true;
@@ -132,43 +150,45 @@ static void uninstallSlaveI2s() {
   Serial.println("[BT-Slave] Đã gỡ bỏ I2S Slave RX.");
 }
 
-// Chuyển cấu hình xung clock của DAC Loa sang 44.1kHz Stereo
+// Cài đặt DAC Loa ở chế độ 44.1kHz Stereo (luôn cài sạch để tránh xung đột với cấu hình Mono của VBot)
 static bool prepareDacForBluetooth() {
   if (s_dacBclk < 0 || s_dacLrc < 0 || s_dacDout < 0) {
     Serial.println("[BT-Slave] Chưa cấu hình chân I2S DAC!");
     return false;
   }
+  if (s_dacInstalled) return true;
 
-  // Thử set clock nếu driver đã được cài đặt
-  esp_err_t err = i2s_set_clk(BT_DAC_I2S_PORT, 44100, I2S_BITS_PER_SAMPLE_16BIT, I2S_CHANNEL_STEREO);
+  // Đảm bảo không còn driver I2S cũ trước khi cài Stereo 44.1kHz
+  i2s_driver_uninstall(BT_DAC_I2S_PORT);
+  i2s_config_t dacConfig = {};
+  dacConfig.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX);
+  dacConfig.sample_rate = 44100;
+  dacConfig.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
+  dacConfig.channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT;
+  dacConfig.communication_format = I2S_COMM_FORMAT_STAND_I2S;
+  dacConfig.intr_alloc_flags = ESP_INTR_FLAG_LEVEL1;
+  dacConfig.dma_buf_count = 8;
+  dacConfig.dma_buf_len = 512;
+  dacConfig.use_apll = false;
+  dacConfig.tx_desc_auto_clear = true;
+
+  i2s_pin_config_t pinConfig = {};
+  pinConfig.mck_io_num = I2S_PIN_NO_CHANGE;
+  pinConfig.bck_io_num = s_dacBclk;
+  pinConfig.ws_io_num = s_dacLrc;
+  pinConfig.data_out_num = s_dacDout;
+  pinConfig.data_in_num = I2S_PIN_NO_CHANGE;
+
+  esp_err_t err = i2s_driver_install(BT_DAC_I2S_PORT, &dacConfig, 0, NULL);
   if (err != ESP_OK) {
-    // Nếu driver chưa cài hoặc lỗi, gỡ và cài đặt mới hoàn chỉnh
+    Serial.printf("[BT-Slave] Lỗi cài đặt I2S DAC: %d\n", err);
+    return false;
+  }
+  err = i2s_set_pin(BT_DAC_I2S_PORT, &pinConfig);
+  if (err != ESP_OK) {
     i2s_driver_uninstall(BT_DAC_I2S_PORT);
-    i2s_config_t dacConfig = {};
-    dacConfig.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX);
-    dacConfig.sample_rate = 44100;
-    dacConfig.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
-    dacConfig.channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT;
-    dacConfig.communication_format = I2S_COMM_FORMAT_STAND_I2S;
-    dacConfig.intr_alloc_flags = ESP_INTR_FLAG_LEVEL1;
-    dacConfig.dma_buf_count = 8;
-    dacConfig.dma_buf_len = 512;
-    dacConfig.use_apll = false;
-    dacConfig.tx_desc_auto_clear = true;
-
-    i2s_pin_config_t pinConfig = {};
-    pinConfig.mck_io_num = I2S_PIN_NO_CHANGE;
-    pinConfig.bck_io_num = s_dacBclk;
-    pinConfig.ws_io_num = s_dacLrc;
-    pinConfig.data_out_num = s_dacDout;
-    pinConfig.data_in_num = I2S_PIN_NO_CHANGE;
-
-    err = i2s_driver_install(BT_DAC_I2S_PORT, &dacConfig, 0, NULL);
-    if (err != ESP_OK) {
-      Serial.printf("[BT-Slave] Lỗi cài đặt I2S DAC: %d\n", err);
-      return false;
-    }
-    i2s_set_pin(BT_DAC_I2S_PORT, &pinConfig);
+    Serial.printf("[BT-Slave] i2s_set_pin: %s\n", esp_err_to_name(err));
+    return false;
   }
   i2s_zero_dma_buffer(BT_DAC_I2S_PORT);
   s_dacInstalled = true;
@@ -176,20 +196,17 @@ static bool prepareDacForBluetooth() {
   return true;
 }
 
-// Trả lại cấu hình xung clock của DAC Loa về 16kHz Mono cho VBot
+// Gỡ bỏ hoàn toàn driver I2S_NUM_0 để main.cpp cài lại sạch sẽ mà không gặp ESP_ERR_INVALID_STATE
 static void restoreDacForVBot() {
   if (!s_dacInstalled) return;
   i2s_zero_dma_buffer(BT_DAC_I2S_PORT);
-  esp_err_t err = i2s_set_clk(BT_DAC_I2S_PORT, 16000, I2S_BITS_PER_SAMPLE_16BIT, I2S_CHANNEL_MONO);
-  if (err != ESP_OK) {
-    Serial.printf("[BT-Slave] Không thể set clock DAC về 16kHz Mono: %d\n", err);
-  } else {
-    Serial.println("[BT-Slave] >> Đã trả lại DAC Loa về 16kHz Mono cho VBot.");
-  }
+  i2s_driver_uninstall(BT_DAC_I2S_PORT);
   s_dacInstalled = false;
+  Serial.println("[BT-Slave] >> Đã giải phóng DAC I2S_NUM_0 cho VBot.");
 }
 
 void vbot_bt_slave_suspend() {
+  s_btSuspendHoldUntilMs = millis() + 600;
   s_btSuspended = true;
   uint32_t t0 = millis();
   while ((s_btStreaming || s_slaveInstalled || s_dacInstalled) && (millis() - t0 < 500)) {
@@ -198,6 +215,7 @@ void vbot_bt_slave_suspend() {
 }
 
 void vbot_bt_slave_resume() {
+  s_btSuspendHoldUntilMs = 0;
   s_btSuspended = false;
 }
 
@@ -205,7 +223,13 @@ void vbot_bt_slave_resume() {
 static void handleUartLine(const String &line) {
   if (line == "REQ:CONFIG") {
     Serial.println("[BT-UART] ESP32 thường yêu cầu đồng bộ cấu hình (REQ:CONFIG)...");
-    vbot_bt_slave_sync_config(s_btConfigName, s_btConfigEnabled);
+    char cfgNameCopy[48];
+    bool cfgEnCopy;
+    portENTER_CRITICAL(&s_btInfoMux);
+    strlcpy(cfgNameCopy, s_btConfigName, sizeof(cfgNameCopy));
+    cfgEnCopy = s_btConfigEnabled;
+    portEXIT_CRITICAL(&s_btInfoMux);
+    vbot_bt_slave_sync_config(cfgNameCopy, cfgEnCopy);
   }
   else if (line.startsWith("META:TITLE:")) {
     String val = line.substring(11);
@@ -299,6 +323,10 @@ static void handleUartLine(const String &line) {
   }
   else if (line.startsWith("PINS:")) {
     String params = line.substring(5);
+    BtSlavePins parsed;
+    portENTER_CRITICAL(&s_btInfoMux);
+    parsed = s_btSlavePins;
+    portEXIT_CRITICAL(&s_btInfoMux);
     int start = 0;
     while (start < params.length()) {
       int comma = params.indexOf(',', start);
@@ -310,33 +338,47 @@ static void handleUartLine(const String &line) {
         String k = pair.substring(0, eq);
         int v = pair.substring(eq + 1).toInt();
         k.toUpperCase();
-        if (k == "BCLK") s_btSlavePins.bclk = v;
-        else if (k == "WS") s_btSlavePins.ws = v;
-        else if (k == "DOUT") s_btSlavePins.dout = v;
-        else if (k == "RX") s_btSlavePins.rx = v;
-        else if (k == "TX") s_btSlavePins.tx = v;
-        else if (k == "BTN1") s_btSlavePins.btn1 = v;
-        else if (k == "BTN2") s_btSlavePins.btn2 = v;
-        else if (k == "BTN3") s_btSlavePins.btn3 = v;
-        else if (k == "BTN4") s_btSlavePins.btn4 = v;
+        if (k == "BCLK") parsed.bclk = v;
+        else if (k == "WS") parsed.ws = v;
+        else if (k == "DOUT") parsed.dout = v;
+        else if (k == "RX") parsed.rx = v;
+        else if (k == "TX") parsed.tx = v;
+        else if (k == "BTN1") parsed.btn1 = v;
+        else if (k == "BTN2") parsed.btn2 = v;
+        else if (k == "BTN3") parsed.btn3 = v;
+        else if (k == "BTN4") parsed.btn4 = v;
       }
       start = comma + 1;
     }
-    s_btSlavePins.loaded = true;
+    parsed.loaded = true;
+    portENTER_CRITICAL(&s_btInfoMux);
+    s_btSlavePins = parsed;
+    portEXIT_CRITICAL(&s_btInfoMux);
     Serial.printf("[BT-UART] >> Đã nhận cấu hình GPIO từ ESP32 thường: BCLK=%d, WS=%d, DOUT=%d, RX=%d, TX=%d, BTN1=%d, BTN2=%d, BTN3=%d, BTN4=%d\n",
-                  s_btSlavePins.bclk, s_btSlavePins.ws, s_btSlavePins.dout, s_btSlavePins.rx, s_btSlavePins.tx,
-                  s_btSlavePins.btn1, s_btSlavePins.btn2, s_btSlavePins.btn3, s_btSlavePins.btn4);
+                  parsed.bclk, parsed.ws, parsed.dout, parsed.rx, parsed.tx,
+                  parsed.btn1, parsed.btn2, parsed.btn3, parsed.btn4);
   }
 }
 
 // Task nền đọc dữ liệu UART từ ESP32 thường
 static void vbot_bt_uart_task(void *param) {
+  s_uartTaskAlive = true;
   String rxBuffer = "";
   rxBuffer.reserve(256);
 
   Serial.println("[BT-UART] Task đọc UART bắt đầu (Core 1).");
-  vTaskDelay(pdMS_TO_TICKS(1500));
-  vbot_bt_slave_sync_config(s_btConfigName, s_btConfigEnabled);
+  for (int i = 0; i < 30 && s_btRunning; ++i) {
+    vTaskDelay(pdMS_TO_TICKS(50));
+  }
+  if (s_btRunning) {
+    char cfgNameCopy[48];
+    bool cfgEnCopy;
+    portENTER_CRITICAL(&s_btInfoMux);
+    strlcpy(cfgNameCopy, s_btConfigName, sizeof(cfgNameCopy));
+    cfgEnCopy = s_btConfigEnabled;
+    portEXIT_CRITICAL(&s_btInfoMux);
+    vbot_bt_slave_sync_config(cfgNameCopy, cfgEnCopy);
+  }
 
   while (s_btRunning) {
     while (SerialBt.available()) {
@@ -355,10 +397,13 @@ static void vbot_bt_uart_task(void *param) {
     }
     vTaskDelay(pdMS_TO_TICKS(20));
   }
+  s_uartTaskAlive = false;
+  s_btUartTaskHandle = nullptr;
   vTaskDelete(NULL);
 }
 
 static void vbot_bt_slave_task(void *param) {
+  s_slaveTaskAlive = true;
   constexpr size_t BUF_SAMPLES = 256;
   static int16_t pcmBuffer[BUF_SAMPLES * 2]; // Stereo 16-bit (static để không chiếm 1KB stack của task)
   size_t bytesRead = 0;
@@ -394,8 +439,10 @@ static void vbot_bt_slave_task(void *param) {
       }
       portEXIT_CRITICAL(&s_btInfoMux);
 
-      // Chỉ hủy cờ suspend khi VBot rảnh rỗi VÀ UART không bị tạm dừng
-      if (!assistantBusy && !uartSuspended) {
+      // Chỉ hủy cờ suspend khi VBot rảnh rỗi, hết grace-hold VÀ UART không bị tạm dừng
+      bool holdActive = s_btSuspendHoldUntilMs && (int32_t)(millis() - s_btSuspendHoldUntilMs) < 0;
+      if (!assistantBusy && !uartSuspended && !holdActive) {
+        s_btSuspendHoldUntilMs = 0;
         s_btSuspended = false;
       }
       vTaskDelay(pdMS_TO_TICKS(50));
@@ -451,6 +498,15 @@ static void vbot_bt_slave_task(void *param) {
 
         // Tạm dừng phát âm thanh nội bộ của VBot và chờ DAC giải phóng
         if (s_callbacks.onPlay) s_callbacks.onPlay();
+
+        // Nếu VBot chưa nhả được DAC I2S (onPlay() gọi suspend), bỏ qua cài I2S để không đè driver của dacTask
+        if (s_btSuspended) {
+          Serial.println("[BT-Slave] DAC của VBot vẫn đang bận -> tạm hoãn chiếm I2S và khôi phục Mic.");
+          s_btStreaming = false;
+          if (s_callbacks.onResumeMic) s_callbacks.onResumeMic();
+          vTaskDelay(pdMS_TO_TICKS(150));
+          continue;
+        }
 
         // Cài đặt I2S Slave RX trên I2S_NUM_1 & chuẩn bị DAC 44.1kHz Stereo
         if (!installSlaveI2s() || !prepareDacForBluetooth()) {
@@ -540,7 +596,7 @@ static void vbot_bt_slave_task(void *param) {
     }
   }
 
-  if (s_btStreaming) {
+  if (s_btStreaming || s_slaveInstalled || s_dacInstalled) {
     s_btStreaming = false;
     uninstallSlaveI2s();
     restoreDacForVBot();
@@ -550,24 +606,33 @@ static void vbot_bt_slave_task(void *param) {
 
   s_waitingBclkStop = false;
   s_btRunning = false;
+  s_slaveTaskAlive = false;
+  s_btSlaveTaskHandle = nullptr;
   vTaskDelete(NULL);
 }
 
 bool vbot_bt_slave_init(const BtSlaveCallbacks &callbacks) {
-  if (s_btRunning) return true;
+  if (s_btRunning || s_slaveTaskAlive || s_uartTaskAlive) return true;
+
+  if (!s_btUartMutex) {
+    s_btUartMutex = xSemaphoreCreateMutex();
+  }
 
   s_callbacks = callbacks;
   s_btRunning = true;
   s_btStreaming = false;
   s_btSuspended = false;
+  s_btSuspendHoldUntilMs = 0;
   s_waitingBclkStop = false;
+  s_bclkPinConfigured = false;
 
   // Khởi tạo UART kết nối ESP32 thường
   if (s_uartTxPin >= 0 && s_uartRxPin >= 0) {
     SerialBt.begin(115200, SERIAL_8N1, s_uartRxPin, s_uartTxPin);
+    s_uartInitialized = true;
     Serial.printf("[BT-UART] Khởi tạo cổng UART1: TX=GPIO%d, RX=GPIO%d (115200 baud)\n",
                   s_uartTxPin, s_uartRxPin);
-    xTaskCreatePinnedToCore(
+    if (xTaskCreatePinnedToCore(
       vbot_bt_uart_task,
       "bt_uart",
       4096,
@@ -575,11 +640,14 @@ bool vbot_bt_slave_init(const BtSlaveCallbacks &callbacks) {
       2,
       &s_btUartTaskHandle,
       1
-    );
+    ) != pdPASS) {
+      Serial.println("[BT-UART] Không tạo được task bt_uart!");
+      s_btUartTaskHandle = nullptr;
+    }
   }
 
   // Khởi tạo task giám sát I2S Slave (8192B stack để an toàn khi gọi callback I2S/Audio/Serial)
-  xTaskCreatePinnedToCore(
+  if (xTaskCreatePinnedToCore(
     vbot_bt_slave_task,
     "bt_slave",
     8192,
@@ -587,25 +655,35 @@ bool vbot_bt_slave_init(const BtSlaveCallbacks &callbacks) {
     2,
     &s_btSlaveTaskHandle,
     1
-  );
+  ) != pdPASS) {
+    Serial.println("[BT-Slave] Không tạo được task bt_slave!");
+    s_btRunning = false;
+    s_btSlaveTaskHandle = nullptr;
+    return false;
+  }
 
   Serial.println("[BT-Slave] Khởi tạo module nhận Bluetooth I2S Slave thành công!");
   return true;
 }
 
 void vbot_bt_slave_stop() {
-  if (!s_btRunning) return;
+  if (!s_btRunning && !s_slaveTaskAlive && !s_uartTaskAlive) return;
 
   s_btSuspended = true;
   s_btRunning = false;
   uint32_t t0 = millis();
-  while ((s_btStreaming || s_slaveInstalled || s_dacInstalled) && (millis() - t0 < 400)) {
+  while ((s_btStreaming || s_slaveInstalled || s_dacInstalled || s_slaveTaskAlive || s_uartTaskAlive) &&
+         (millis() - t0 < 1000)) {
     vTaskDelay(pdMS_TO_TICKS(10));
   }
-  s_btUartTaskHandle = nullptr;
-  s_btSlaveTaskHandle = nullptr;
   uninstallSlaveI2s();
   restoreDacForVBot();
+  if (s_uartInitialized && !s_uartTaskAlive) {
+    lockBtUart();
+    SerialBt.end();
+    s_uartInitialized = false;
+    unlockBtUart();
+  }
 }
 
 bool vbot_bt_slave_is_streaming() {
@@ -613,26 +691,29 @@ bool vbot_bt_slave_is_streaming() {
 }
 
 void vbot_bt_slave_sync_config(const char *name, bool enabled) {
+  char nameCopy[48];
+  portENTER_CRITICAL(&s_btInfoMux);
   if (name && name[0]) {
     strlcpy(s_btConfigName, name, sizeof(s_btConfigName));
   }
   s_btConfigEnabled = enabled;
-
-  portENTER_CRITICAL(&s_btInfoMux);
   s_btInfo.enabled = enabled;
   strlcpy(s_btInfo.btName, s_btConfigName, sizeof(s_btInfo.btName));
+  strlcpy(nameCopy, s_btConfigName, sizeof(nameCopy));
   portEXIT_CRITICAL(&s_btInfoMux);
 
-  if (s_uartTxPin >= 0) {
-    SerialBt.printf("CFG:NAME:%s\n", s_btConfigName);
+  if (s_uartInitialized && s_uartTxPin >= 0) {
+    lockBtUart();
+    SerialBt.printf("CFG:NAME:%s\n", nameCopy);
     SerialBt.printf("CFG:ENABLE:%d\n", enabled ? 1 : 0);
+    unlockBtUart();
     Serial.printf("[BT-UART] Đã gửi cấu hình sang ESP32 thường: NAME='%s', ENABLE=%d (TX=GPIO%d, RX=GPIO%d)\n",
-                  s_btConfigName, enabled ? 1 : 0, s_uartTxPin, s_uartRxPin);
+                  nameCopy, enabled ? 1 : 0, s_uartTxPin, s_uartRxPin);
   }
 }
 
 void vbot_bt_slave_send_cmd(const char *cmd) {
-  if (!cmd || !cmd[0] || s_uartTxPin < 0) return;
+  if (!cmd || !cmd[0] || !s_uartInitialized || s_uartTxPin < 0) return;
   String c = String(cmd);
   c.trim();
   if (c.equalsIgnoreCase("PLAY") || c.equalsIgnoreCase("CMD:PLAY")) {
@@ -641,7 +722,9 @@ void vbot_bt_slave_send_cmd(const char *cmd) {
   if (!c.startsWith("CMD:")) {
     c = "CMD:" + c;
   }
+  lockBtUart();
   SerialBt.println(c);
+  unlockBtUart();
   Serial.printf("[BT-UART] Đã gửi lệnh sang ESP32 thường: %s\n", c.c_str());
 }
 
@@ -654,7 +737,11 @@ BtSlaveInfo vbot_bt_slave_get_info() {
 }
 
 BtSlavePins vbot_bt_slave_get_pins() {
-  return s_btSlavePins;
+  BtSlavePins copy;
+  portENTER_CRITICAL(&s_btInfoMux);
+  copy = s_btSlavePins;
+  portEXIT_CRITICAL(&s_btInfoMux);
+  return copy;
 }
 
 void vbot_bt_slave_request_pins() {
@@ -662,8 +749,10 @@ void vbot_bt_slave_request_pins() {
 }
 
 void vbot_bt_slave_set_slave_pins(const BtSlavePins &pins) {
+  portENTER_CRITICAL(&s_btInfoMux);
   s_btSlavePins = pins;
   s_btSlavePins.loaded = true;
+  portEXIT_CRITICAL(&s_btInfoMux);
   char buf[128];
   snprintf(buf, sizeof(buf), "CMD:SET_PINS:BCLK=%d,WS=%d,DOUT=%d,RX=%d,TX=%d,BTN1=%d,BTN2=%d,BTN3=%d,BTN4=%d",
            pins.bclk, pins.ws, pins.dout, pins.rx, pins.tx,
@@ -672,7 +761,9 @@ void vbot_bt_slave_set_slave_pins(const BtSlavePins &pins) {
 }
 
 void vbot_bt_slave_reset_slave_pins() {
+  portENTER_CRITICAL(&s_btInfoMux);
   s_btSlavePins = BtSlavePins();
   s_btSlavePins.loaded = true;
+  portEXIT_CRITICAL(&s_btInfoMux);
   vbot_bt_slave_send_cmd("CMD:RESET_PINS");
 }
