@@ -233,21 +233,27 @@ static void handleUartLine(const String &line) {
   }
   else if (line.startsWith("META:TITLE:")) {
     String val = line.substring(11);
+    char titleCopy[64], artistCopy[64];
     portENTER_CRITICAL(&s_btInfoMux);
     strlcpy(s_btInfo.title, val.c_str(), sizeof(s_btInfo.title));
     s_btInfo.connected = true;
+    strlcpy(titleCopy, s_btInfo.title, sizeof(titleCopy));
+    strlcpy(artistCopy, s_btInfo.artist, sizeof(artistCopy));
     portEXIT_CRITICAL(&s_btInfoMux);
     Serial.printf("[BT-UART] >> Bài hát: %s\n", val.c_str());
-    if (s_callbacks.onMeta) s_callbacks.onMeta(s_btInfo.title, s_btInfo.artist);
+    if (s_callbacks.onMeta) s_callbacks.onMeta(titleCopy, artistCopy);
   }
   else if (line.startsWith("META:ARTIST:")) {
     String val = line.substring(12);
+    char titleCopy[64], artistCopy[64];
     portENTER_CRITICAL(&s_btInfoMux);
     strlcpy(s_btInfo.artist, val.c_str(), sizeof(s_btInfo.artist));
     s_btInfo.connected = true;
+    strlcpy(titleCopy, s_btInfo.title, sizeof(titleCopy));
+    strlcpy(artistCopy, s_btInfo.artist, sizeof(artistCopy));
     portEXIT_CRITICAL(&s_btInfoMux);
     Serial.printf("[BT-UART] >> Ca sỹ: %s\n", val.c_str());
-    if (s_callbacks.onMeta) s_callbacks.onMeta(s_btInfo.title, s_btInfo.artist);
+    if (s_callbacks.onMeta) s_callbacks.onMeta(titleCopy, artistCopy);
   }
   else if (line.startsWith("META:ALBUM:")) {
     String val = line.substring(11);

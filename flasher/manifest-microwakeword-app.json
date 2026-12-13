@@ -1,6 +1,6 @@
 {
   "name": "VBot Client — ESP32-S3 N16R8 microWakeWord v2 (Chỉ Firmware)",
-  "version": "13/12/2026",
+  "version": "13/12/2026-2",
   "new_install_prompt_erase": false,
   "builds": [
     {

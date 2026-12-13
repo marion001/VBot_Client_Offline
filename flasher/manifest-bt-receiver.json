@@ -1,6 +1,6 @@
 {
   "name": "VBot Bluetooth A2DP Receiver (ESP32 Thường)",
-  "version": "13/12/2026",
+  "version": "13/12/2026-2",
   "new_install_prompt_erase": true,
   "builds": [
     {

@@ -33,6 +33,8 @@
 #include <atomic>
 #include <utility>
 #include <esp_heap_caps.h>
+#include <esp_system.h>
+#include <esp_core_dump.h>
 #include <esp_wifi.h>
 #include "vbot_wakenet.h"
 #include "vbot_dlna.h"
@@ -49,7 +51,7 @@
 
 #define VBOT_I2S_COMM_FORMAT I2S_COMM_FORMAT_STAND_I2S
 
-static const char *VBOT_CLIENT_VERSION = "13/12/2026";
+static const char *VBOT_CLIENT_VERSION = "13/12/2026-2";
 static constexpr uint16_t DEFAULT_VBOT_API_PORT = 5002;
 #ifndef VBOT_BUILD_TARGET
 #define VBOT_BUILD_TARGET "ESP32S3_N16R8"
@@ -595,7 +597,12 @@ TaskHandle_t updateTaskHandle = nullptr;
 bool updateCheckRunning = false;
 bool updateCheckReady = false;
 String updateCheckResult;
-static int32_t micRawBuffer[FRAME_SAMPLES * 2];
+static constexpr size_t MIC_RAW_BUFFER_BYTES = FRAME_SAMPLES * 2 * sizeof(int32_t);
+static int32_t *micRawBuffer = nullptr;
+static StaticQueue_t micQueueStruct;
+static uint8_t *micQueueStorage = nullptr;
+static StaticQueue_t audioQueueStruct;
+static uint8_t *audioQueueStorage = nullptr;
 static MicFrame micWorkFrame;
 static MicFrame micDropFrame;
 static MicFrame wsSendFrame;
@@ -1293,7 +1300,15 @@ static void loadConfig() {
   cfg.dacDout = prefs.getInt("ddout", cfg.dacDout);
   cfg.micEnabled = prefs.getBool("micen", cfg.micEnabled);
   cfg.hotwordStreamEnabled = prefs.getBool("hword", cfg.hotwordStreamEnabled);
-  cfg.wakenetEnabled = prefs.getBool(LOCAL_HOTWORD_PREF, cfg.wakenetEnabled);
+  if (prefs.isKey(LOCAL_HOTWORD_PREF)) {
+    cfg.wakenetEnabled = prefs.getBool(LOCAL_HOTWORD_PREF, cfg.wakenetEnabled);
+  } else {
+#if VBOT_ENABLE_MICROWAKEWORD
+    cfg.wakenetEnabled = prefs.getBool("wn_en", false);
+#else
+    cfg.wakenetEnabled = prefs.getBool("mww_en", false);
+#endif
+  }
   cfg.wakenetModel = prefs.getUChar(LOCAL_HOTWORD_MODEL_PREF, cfg.wakenetModel);
   if (cfg.wakenetModel >= WAKENET_MODEL_COUNT) cfg.wakenetModel = WAKENET_MODEL_HILILI_TTS;
   cfg.micVadEnabled = prefs.getBool("mvad", cfg.micVadEnabled);
@@ -3000,15 +3015,15 @@ static void enqueueMicFrameDropOldest(const MicFrame &frame) {
 
 static bool readMicFrame(MicFrame &frame, int32_t *outAvg = nullptr, int32_t *outPeak = nullptr) {
   size_t bytesRead = 0;
-  if (audioOpening || micSuspendedForAudio || !micRxInstalled) return false;
+  if (!micRawBuffer || audioOpening || micSuspendedForAudio || !micRxInstalled) return false;
   lockMicI2s();
   if (audioOpening || micSuspendedForAudio || !micRxInstalled) {
     unlockMicI2s();
     return false;
   }
-  esp_err_t readResult = i2s_read(MIC_I2S_PORT, micRawBuffer, sizeof(micRawBuffer), &bytesRead, pdMS_TO_TICKS(40));
+  esp_err_t readResult = i2s_read(MIC_I2S_PORT, micRawBuffer, MIC_RAW_BUFFER_BYTES, &bytesRead, pdMS_TO_TICKS(40));
   unlockMicI2s();
-  if (readResult != ESP_OK || bytesRead < sizeof(micRawBuffer)) {
+  if (readResult != ESP_OK || bytesRead < MIC_RAW_BUFFER_BYTES) {
     return false;
   }
   int16_t *out = reinterpret_cast<int16_t *>(frame.data);
@@ -3951,6 +3966,9 @@ static void handleJsonMessage(uint8_t *payload, size_t length) {
 }
 
 static constexpr uint32_t WS_RECONNECT_INTERVAL_MS = 3000;
+static constexpr uint32_t WS_RECONNECT_MAX_MS = 30000;
+static uint32_t wsReconnectBackoffMs = WS_RECONNECT_INTERVAL_MS;
+static uint32_t wsConnectedAtMs = 0;
 static uint32_t hotwordBackpressureUntilMs = 0;
 
 static void wsEvent(WStype_t type, uint8_t *payload, size_t length) {
@@ -3959,6 +3977,7 @@ static void wsEvent(WStype_t type, uint8_t *payload, size_t length) {
       ws.resetPendingMicFrame();
       wsBackpressureSinceMs = 0;
       wsForceReconnectAtMs = 0;
+      wsConnectedAtMs = millis();
       pendingPcmBinary = false;
       pendingPcmMeta.clear();
       if (micQueue) xQueueReset(micQueue);
@@ -3967,7 +3986,7 @@ static void wsEvent(WStype_t type, uint8_t *payload, size_t length) {
       setLedEffect(idleLedEffect());
       sendClientConfig();
       break;
-    case WStype_DISCONNECTED:
+    case WStype_DISCONNECTED: {
       ws.resetPendingMicFrame();
       wsReady = false;
       wsBackpressureSinceMs = 0;
@@ -3982,10 +4001,14 @@ static void wsEvent(WStype_t type, uint8_t *payload, size_t length) {
       restoreTemporaryMic();
       vbot_airplay_resume();
       vbot_bt_slave_resume();
-      if (!wsForceReconnectAtMs) wsForceReconnectAtMs = millis() + WS_RECONNECT_INTERVAL_MS;
-      LOGF("WebSocket chưa kết nối; thử lại sau %u giây", (unsigned)(WS_RECONNECT_INTERVAL_MS / 1000));
+      uint32_t nextDelay = wsReconnectBackoffMs;
+      wsReconnectBackoffMs = min<uint32_t>(wsReconnectBackoffMs * 2U, WS_RECONNECT_MAX_MS);
+      ws.setReconnectInterval(nextDelay);
+      if (!wsForceReconnectAtMs) wsForceReconnectAtMs = millis() + nextDelay;
+      LOGF("WebSocket chưa kết nối; thử lại sau %u giây", (unsigned)(nextDelay / 1000U));
       setLedEffect(LED_SOCKET_ERROR);
       break;
+    }
     case WStype_TEXT:
       handleJsonMessage(payload, length);
       break;
@@ -4001,13 +4024,14 @@ static void wsEvent(WStype_t type, uint8_t *payload, size_t length) {
   }
 }
 
-static void connectSocket() {
+static void connectSocket(bool resetBackoff = true) {
   if (!vbotServerStartupEnabled()) return;
+  if (resetBackoff) wsReconnectBackoffMs = WS_RECONNECT_INTERVAL_MS;
   wsLastReconnectAttemptMs = millis();
   ws.disconnect();
   ws.begin(cfg.serverHost, cfg.serverPort, cfg.serverPath);
   ws.onEvent(wsEvent);
-  ws.setReconnectInterval(WS_RECONNECT_INTERVAL_MS);
+  ws.setReconnectInterval(wsReconnectBackoffMs);
   LOGF("Địa chỉ kết nối máy chủ WebSocket ws://%s:%u%s", cfg.serverHost, cfg.serverPort, cfg.serverPath);
 }
 
@@ -4023,16 +4047,22 @@ static void websocketTask(void *) {
     }
     ws.loop();
     uint32_t wsNow = millis();
+    if (wsReady && wsReconnectBackoffMs != WS_RECONNECT_INTERVAL_MS &&
+        wsConnectedAtMs && (wsNow - wsConnectedAtMs >= 5000U)) {
+      wsReconnectBackoffMs = WS_RECONNECT_INTERVAL_MS;
+      ws.setReconnectInterval(WS_RECONNECT_INTERVAL_MS);
+    }
     if (!wsReady && !otaUpdateActive && WiFi.isConnected() &&
         wsForceReconnectAtMs && deadlineReached(wsForceReconnectAtMs, wsNow) &&
-        wsNow - wsLastReconnectAttemptMs >= WS_RECONNECT_INTERVAL_MS) {
+        wsNow - wsLastReconnectAttemptMs >= wsReconnectBackoffMs) {
       // WebSocketsClient normally reconnects itself. Re-run begin() as a
       // watchdog because a socket closed during a partial non-blocking frame
       // can otherwise remain forever in the disconnected state.
-      wsForceReconnectAtMs = wsNow + 15000;
-      UART_LOGF("WebSocket watchdog: chủ động kết nối lại ws://%s:%u%s",
-                cfg.serverHost, cfg.serverPort, cfg.serverPath);
-      connectSocket();
+      wsForceReconnectAtMs = wsNow + max<uint32_t>(wsReconnectBackoffMs, 15000U);
+      UART_LOGF("WebSocket watchdog: chủ động kết nối lại ws://%s:%u%s (backoff=%us)",
+                cfg.serverHost, cfg.serverPort, cfg.serverPath,
+                (unsigned)(wsReconnectBackoffMs / 1000U));
+      connectSocket(false);
     }
     if (clientConfigSyncRequested && wsReady) {
       clientConfigSyncRequested = false;
@@ -4224,8 +4254,24 @@ static bool fsDeleteDirRecursive(const String &path) {
   return LittleFS.rmdir(path);
 }
 
+struct PsramJsonAllocator : ArduinoJson::Allocator {
+  void *allocate(size_t size) override {
+    void *p = psramFound() ? ps_malloc(size) : nullptr;
+    return p ? p : malloc(size);
+  }
+  void deallocate(void *pointer) override {
+    free(pointer);
+  }
+  void *reallocate(void *ptr, size_t newSize) override {
+    void *p = psramFound() ? ps_realloc(ptr, newSize) : nullptr;
+    return p ? p : realloc(ptr, newSize);
+  }
+};
+
+static PsramJsonAllocator psramJsonAllocator;
+
 static String buildLittleFsInfoJson() {
-  JsonDocument doc;
+  JsonDocument doc(&psramJsonAllocator);
   doc["success"] = true;
   doc["total_bytes"] = LittleFS.totalBytes();
   doc["used_bytes"] = LittleFS.usedBytes();
@@ -4435,27 +4481,145 @@ static String buildUpdateCheckJson() {
   return fetchedOut;
 }
 
-static void updateCheckTask(void *) {
-  for (;;) {
-    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-    String result = buildUpdateCheckJson();
-    xSemaphoreTake(updateMutex, portMAX_DELAY);
-    updateCheckResult = result;
-    updateCheckRunning = false;
-    updateCheckReady = true;
-    xSemaphoreGive(updateMutex);
+static const char *resetReasonLabel() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:   return "POWERON";
+    case ESP_RST_EXT:       return "EXT";
+    case ESP_RST_SW:        return "SW";
+    case ESP_RST_PANIC:     return "PANIC";
+    case ESP_RST_INT_WDT:   return "INT_WDT";
+    case ESP_RST_TASK_WDT:  return "TASK_WDT";
+    case ESP_RST_WDT:       return "WDT";
+    case ESP_RST_DEEPSLEEP: return "DEEPSLEEP";
+    case ESP_RST_BROWNOUT:  return "BROWNOUT";
+    case ESP_RST_SDIO:      return "SDIO";
+    default:                return "UNKNOWN";
   }
+}
+
+static bool isAbnormalResetReason(esp_reset_reason_t reason) {
+  return reason == ESP_RST_PANIC ||
+         reason == ESP_RST_INT_WDT ||
+         reason == ESP_RST_TASK_WDT ||
+         reason == ESP_RST_WDT ||
+         reason == ESP_RST_BROWNOUT;
+}
+
+static constexpr char CRASH_HISTORY_PATH[] = "/crash_history.json";
+static constexpr size_t CRASH_HISTORY_MAX_ENTRIES = 10;
+
+static void fillCoreDumpSummary(JsonObject dst) {
+#if CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH && CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF
+  esp_err_t checkErr = esp_core_dump_image_check();
+  dst["check_status"] = esp_err_to_name(checkErr);
+  if (checkErr == ESP_OK) {
+    esp_core_dump_summary_t *summary = reinterpret_cast<esp_core_dump_summary_t *>(malloc(sizeof(esp_core_dump_summary_t)));
+    if (summary && esp_core_dump_get_summary(summary) == ESP_OK) {
+      dst["present"] = true;
+      char taskName[17] = {};
+      memcpy(taskName, summary->exc_task, 16);
+      dst["task"] = taskName;
+      char hexBuf[20];
+      snprintf(hexBuf, sizeof(hexBuf), "0x%08lx", (unsigned long)summary->exc_pc);
+      dst["exc_pc"] = hexBuf;
+      dst["exc_cause"] = (unsigned long)summary->ex_info.exc_cause;
+      snprintf(hexBuf, sizeof(hexBuf), "0x%08lx", (unsigned long)summary->ex_info.exc_vaddr);
+      dst["exc_vaddr"] = hexBuf;
+      dst["corrupted"] = summary->exc_bt_info.corrupted;
+      char shaStr[APP_ELF_SHA256_SZ + 1] = {};
+      memcpy(shaStr, summary->app_elf_sha256, APP_ELF_SHA256_SZ);
+      dst["app_elf_sha256"] = shaStr;
+      JsonArray bt = dst["backtrace"].to<JsonArray>();
+      uint32_t depth = summary->exc_bt_info.depth > 16 ? 16 : summary->exc_bt_info.depth;
+      for (uint32_t i = 0; i < depth; ++i) {
+        snprintf(hexBuf, sizeof(hexBuf), "0x%08lx", (unsigned long)summary->exc_bt_info.bt[i]);
+        bt.add(hexBuf);
+      }
+    } else {
+      dst["present"] = false;
+      dst["error"] = "esp_core_dump_get_summary_failed";
+    }
+    free(summary);
+  } else {
+    dst["present"] = false;
+  }
+#else
+  dst["present"] = false;
+  dst["check_status"] = "COREDUMP_DISABLED";
+#endif
+}
+
+// Chỉ ghi lịch sử khi ESP32-S3 vừa khởi động lại do nguyên nhân bất thường
+// (PANIC/WDT/BROWNOUT); khởi động bình thường (POWERON/SW) = 0 lần ghi Flash.
+static void recordAbnormalBootHistory() {
+  esp_reset_reason_t reason = esp_reset_reason();
+  if (!isAbnormalResetReason(reason)) return;
+  if (LittleFS.totalBytes() == 0) return;
+
+  JsonDocument oldDoc(&psramJsonAllocator);
+  if (LittleFS.exists(CRASH_HISTORY_PATH)) {
+    File rf = LittleFS.open(CRASH_HISTORY_PATH, "r");
+    if (rf) {
+      deserializeJson(oldDoc, rf);
+      rf.close();
+    }
+  }
+
+  JsonDocument newDoc(&psramJsonAllocator);
+  JsonArray list = newDoc.to<JsonArray>();
+  JsonObject entry = list.add<JsonObject>();
+  entry["version"] = VBOT_CLIENT_VERSION;
+  entry["build_target"] = buildTarget();
+  entry["reset_reason"] = resetReasonLabel();
+  entry["free_heap"] = ESP.getFreeHeap();
+  if (reason != ESP_RST_BROWNOUT) {
+    fillCoreDumpSummary(entry);
+  } else {
+    entry["present"] = false;
+  }
+
+  if (oldDoc.is<JsonArray>()) {
+    for (JsonVariant v : oldDoc.as<JsonArray>()) {
+      if (list.size() >= CRASH_HISTORY_MAX_ENTRIES) break;
+      list.add(v);
+    }
+  }
+
+  File wf = LittleFS.open(CRASH_HISTORY_PATH, "w");
+  if (wf) {
+    serializeJson(newDoc, wf);
+    wf.close();
+    UART_LOGF("[CrashHistory] Đã ghi nhận sự cố khởi động bất thường: %s (tổng %u mục).",
+              resetReasonLabel(), (unsigned)list.size());
+  }
+}
+
+static void updateCheckTask(void *) {
+  String result = buildUpdateCheckJson();
+  xSemaphoreTake(updateMutex, portMAX_DELAY);
+  updateCheckResult = result;
+  updateCheckRunning = false;
+  updateCheckReady = true;
+  updateTaskHandle = nullptr;
+  xSemaphoreGive(updateMutex);
+  vTaskDelete(nullptr);
 }
 
 static String updatePendingJson() {
   return "{\"success\":true,\"pending\":true,\"message\":\"Đang kiểm tra cập nhật\"}";
 }
 
-static String buildWebUiStateJson(const char *&failureReason) {
+struct PsramResponseBuffer {
+  char *data = nullptr;
+  size_t length = 0;
+};
+
+static PsramResponseBuffer buildWebUiStateJson(const char *&failureReason) {
+  PsramResponseBuffer result{};
   failureReason = "config_locked";
-  JsonDocument doc;
+  JsonDocument doc(&psramJsonAllocator);
   // Never wait for a config save in the AsyncTCP callback.
-  if (cfgMutex && xSemaphoreTake(cfgMutex, 0) != pdTRUE) return String();
+  if (cfgMutex && xSemaphoreTake(cfgMutex, 0) != pdTRUE) return result;
   doc["success"] = true;
   fillConfigJson(doc["config"].to<JsonObject>());
   doc["status"]["client_name"] = cfg.clientName;
@@ -4478,9 +4642,11 @@ static String buildWebUiStateJson(const char *&failureReason) {
   doc["status"]["cpu_temp_c"] = round(temperatureRead() * 10.0f) / 10.0f;
   doc["status"]["chip_target"] = buildTarget();
   doc["status"]["update_family"] = updateFamily();
+  doc["status"]["reset_reason"] = resetReasonLabel();
   doc["status"]["uptime_ms"] = millis();
   doc["status"]["free_heap"] = ESP.getFreeHeap();
   doc["status"]["min_free_heap"] = ESP.getMinFreeHeap();
+  doc["status"]["largest_free_heap"] = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
   doc["status"]["flash_size"] = ESP.getFlashChipSize();
   doc["status"]["sketch_size"] = ESP.getSketchSize();
   doc["status"]["free_sketch_space"] = ESP.getFreeSketchSpace();
@@ -4488,13 +4654,17 @@ static String buildWebUiStateJson(const char *&failureReason) {
   doc["status"]["littlefs_used"] = LittleFS.usedBytes();
   doc["status"]["psram_active"] = psramFound();
   doc["status"]["psram_capacity_mb"] = psramFound() ? (float)ESP.getPsramSize() / (1024.0f * 1024.0f) : 0;
+  doc["status"]["psram_free"] = psramFound() ? ESP.getFreePsram() : 0;
   JsonObject tasks = doc["status"]["tasks"].to<JsonObject>();
   addTaskStatus(tasks, "mic", micTaskHandle, MIC_TASK_STACK);
   addTaskStatus(tasks, "websocket", websocketTaskHandle, WEBSOCKET_TASK_STACK);
   addTaskStatus(tasks, "dac", dacTaskHandle, DAC_TASK_STACK);
   addTaskStatus(tasks, "led", ledTaskHandle, LED_TASK_STACK);
   addTaskStatus(tasks, "button", buttonTaskHandle, BUTTON_TASK_STACK);
-  addTaskStatus(tasks, "update", updateTaskHandle, UPDATE_TASK_STACK);
+  if (updateMutex && xSemaphoreTake(updateMutex, 0) == pdTRUE) {
+    if (updateTaskHandle) addTaskStatus(tasks, "update", updateTaskHandle, UPDATE_TASK_STACK);
+    xSemaphoreGive(updateMutex);
+  }
   addTaskStatus(tasks, "wifi", wifiTaskHandle, WIFI_TASK_STACK);
   doc["update"]["version_url"] = updateVersionUrl();
   doc["update"]["version_fallback_url"] = updateVersionFallbackUrl();
@@ -4505,17 +4675,25 @@ static String buildWebUiStateJson(const char *&failureReason) {
     failureReason = "json_allocation_failed";
     UART_LOGF("WebUI JSON: thiếu heap khi tạo dữ liệu; free=%u max_block=%u",
               (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
-    return String();
+    return result;
   }
   const size_t expectedLength = measureJson(doc);
-  String out;
   failureReason = "json_serialization_failed";
-  if (!out.reserve(expectedLength) || serializeJson(doc, out) != expectedLength || out.length() != expectedLength) {
+  char *buf = reinterpret_cast<char *>(psramFound() ? ps_malloc(expectedLength + 1) : malloc(expectedLength + 1));
+  if (!buf) buf = reinterpret_cast<char *>(malloc(expectedLength + 1));
+  if (!buf) {
     UART_LOGF("WebUI JSON: không đủ bộ nhớ cho %u byte; free=%u max_block=%u",
               (unsigned)expectedLength, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
-    return String();
+    return result;
   }
-  return out;
+  const size_t written = serializeJson(doc, buf, expectedLength + 1);
+  if (written != expectedLength) {
+    free(buf);
+    return result;
+  }
+  result.data = buf;
+  result.length = written;
+  return result;
 }
 
 static String requestAudioUrl(AsyncWebServerRequest *request) {
@@ -4604,23 +4782,29 @@ static bool admitWebUiWork(AsyncWebServerRequest *request) {
   return false;
 }
 
-// Own the serialized String until the response is destroyed (including disconnect).
-// Moving it avoids the second full JSON copy made by AsyncBasicResponse.
+// Own the PSRAM-backed JSON buffer until the response is destroyed (including disconnect).
+// Avoids allocating a large contiguous String in Internal SRAM.
 class WebUiStateResponse final : public AsyncAbstractResponse {
-  String body;
+  char *body = nullptr;
+  size_t length = 0;
   size_t offset = 0;
 public:
-  explicit WebUiStateResponse(String &&value) : body(std::move(value)) {
+  WebUiStateResponse(char *data, size_t len) : body(data), length(len) {
     _code = 200;
     _contentType = CONTENT_JSON;
-    _contentLength = body.length();
+    _contentLength = length;
     addHeader("Cache-Control", "no-store");
   }
-  ~WebUiStateResponse() override { webUiStateInFlight.store(false); }
-  bool _sourceValid() const override { return true; }
+  ~WebUiStateResponse() override {
+    free(body);
+    body = nullptr;
+    webUiStateInFlight.store(false);
+  }
+  bool _sourceValid() const override { return body != nullptr; }
   size_t _fillBuffer(uint8_t *buffer, size_t maxLen) override {
-    const size_t count = min(maxLen, body.length() - offset);
-    memcpy(buffer, body.c_str() + offset, count);
+    if (!body || offset >= length) return 0;
+    const size_t count = min(maxLen, length - offset);
+    memcpy(buffer, body + offset, count);
     offset += count;
     return count;
   }
@@ -4643,14 +4827,16 @@ static void sendWebUiState(AsyncWebServerRequest *request) {
   builtOnce = true;
   lastBuildMs = now;
   const char *failureReason = nullptr;
-  String body = buildWebUiStateJson(failureReason);
-  if (body.isEmpty()) {
+  PsramResponseBuffer body = buildWebUiStateJson(failureReason);
+  if (!body.data || body.length == 0) {
+    free(body.data);
     webUiStateInFlight.store(false);
     sendWebUiUnavailable(request, failureReason);
     return;
   }
-  auto *response = new (std::nothrow) WebUiStateResponse(std::move(body));
+  auto *response = new (std::nothrow) WebUiStateResponse(body.data, body.length);
   if (!response) {
+    free(body.data);
     webUiStateInFlight.store(false);
     sendWebUiUnavailable(request, "response_allocation_failed");
     return;
@@ -4777,7 +4963,7 @@ static void initWeb() {
   });
   web.on("/download_config", HTTP_GET, [](AsyncWebServerRequest *request) {
     if (!admitWebUiWork(request)) return;
-    JsonDocument doc;
+    JsonDocument doc(&psramJsonAllocator);
     if (!tryLockCfg(50)) {
       sendWebUiUnavailable(request, "config_locked");
       return;
@@ -4807,7 +4993,7 @@ static void initWeb() {
         request->send(413, CONTENT_JSON, "{\"success\":false,\"message\":\"Tệp cấu hình vượt quá 8192 byte\"}");
         return;
       }
-      JsonDocument doc;
+      JsonDocument doc(&psramJsonAllocator);
       DeserializationError err = deserializeJson(doc, upload->data, upload->length);
       free(upload);
       if (err) {
@@ -5125,7 +5311,6 @@ static void initWeb() {
   web.on("/check_update", HTTP_POST, [](AsyncWebServerRequest *request) {
     String response;
     int status = 202;
-    bool startCheck = false;
     if (updateMutex && xSemaphoreTake(updateMutex, pdMS_TO_TICKS(50)) == pdTRUE) {
       if (updateCheckReady) {
         response = updateCheckResult;
@@ -5133,17 +5318,59 @@ static void initWeb() {
         status = 200;
       } else {
         response = updatePendingJson();
-        if (!updateCheckRunning) {
+        if (!updateCheckRunning && !updateTaskHandle) {
           updateCheckRunning = true;
-          startCheck = true;
+          if (xTaskCreatePinnedToCore(updateCheckTask, "update", UPDATE_TASK_STACK, nullptr, 1, &updateTaskHandle, 1) != pdPASS) {
+            updateCheckRunning = false;
+            updateTaskHandle = nullptr;
+            status = 503;
+            response = "{\"success\":false,\"message\":\"Không đủ RAM để khởi chạy tác vụ kiểm tra cập nhật\"}";
+          }
         }
       }
       xSemaphoreGive(updateMutex);
     } else {
       response = updatePendingJson();
     }
-    if (startCheck && updateTaskHandle) xTaskNotifyGive(updateTaskHandle);
     request->send(status, CONTENT_JSON, response);
+  });
+  web.on("/api/coredump", HTTP_GET, [](AsyncWebServerRequest *request) {
+    JsonDocument doc(&psramJsonAllocator);
+    doc["success"] = true;
+    doc["version"] = VBOT_CLIENT_VERSION;
+    doc["build_target"] = buildTarget();
+    doc["reset_reason"] = resetReasonLabel();
+    fillCoreDumpSummary(doc.as<JsonObject>());
+    JsonArray history = doc["history"].to<JsonArray>();
+    if (!fsMaintenanceActive && LittleFS.totalBytes() > 0 && LittleFS.exists(CRASH_HISTORY_PATH)) {
+      File rf = LittleFS.open(CRASH_HISTORY_PATH, "r");
+      if (rf) {
+        JsonDocument histDoc(&psramJsonAllocator);
+        if (!deserializeJson(histDoc, rf) && histDoc.is<JsonArray>()) {
+          for (JsonVariant v : histDoc.as<JsonArray>()) {
+            history.add(v);
+          }
+        }
+        rf.close();
+      }
+    }
+    doc["history_max"] = CRASH_HISTORY_MAX_ENTRIES;
+    String out;
+    serializeJson(doc, out);
+    AsyncWebServerResponse *response = request->beginResponse(200, CONTENT_JSON, out);
+    response->addHeader("Cache-Control", "no-store");
+    request->send(response);
+  });
+  web.on("/api/coredump/erase", HTTP_POST, [](AsyncWebServerRequest *request) {
+    esp_err_t err = esp_core_dump_image_erase();
+    if (!fsMaintenanceActive && LittleFS.totalBytes() > 0 && LittleFS.exists(CRASH_HISTORY_PATH)) {
+      LittleFS.remove(CRASH_HISTORY_PATH);
+    }
+    if (err == ESP_OK || err == ESP_ERR_NOT_FOUND) {
+      sendJsonResult(request, 200, true, "Đã xóa coredump trong Flash và lịch sử sự cố.");
+    } else {
+      sendJsonResult(request, 500, false, esp_err_to_name(err));
+    }
   });
   web.on("/api/littlefs", HTTP_GET, [](AsyncWebServerRequest *request) {
     if (!admitWebUiWork(request)) return;
@@ -5179,7 +5406,7 @@ static void initWeb() {
   });
   web.on("/scan_wifi", HTTP_GET, [](AsyncWebServerRequest *request) {
     if (!admitWebUiWork(request)) return;
-    JsonDocument doc;
+    JsonDocument doc(&psramJsonAllocator);
     int count = WiFi.scanComplete();
     if (count == WIFI_SCAN_FAILED) {
       WiFi.scanNetworks(true, true);
@@ -5329,7 +5556,7 @@ static void initWeb() {
       sendWebUiUnavailable(request, webUiBusyReason());
       return;
     }
-    JsonDocument doc;
+    JsonDocument doc(&psramJsonAllocator);
     if (!tryLockCfg(50)) {
       sendWebUiUnavailable(request, "config_locked");
       return;
@@ -5491,8 +5718,11 @@ static void initWeb() {
     doc["bluetooth_slave"]["name"] = btInfo.btName;
     doc["bluetooth_slave"]["peer_device"] = btInfo.peerDevice;
     doc["runtime"]["uptime_ms"] = millis();
+    doc["runtime"]["reset_reason"] = resetReasonLabel();
     doc["runtime"]["free_heap"] = ESP.getFreeHeap();
     doc["runtime"]["min_free_heap"] = ESP.getMinFreeHeap();
+    doc["runtime"]["largest_free_heap"] = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    doc["runtime"]["psram_free"] = psramFound() ? ESP.getFreePsram() : 0;
     unlockCfg();
     String out;
     serializeJson(doc, out);
@@ -5682,33 +5912,42 @@ static void initWeb() {
                    accepted ? "Đang khởi động lại..." : "Không thể restart trong khi OTA đang chạy.");
   });
   ElegantOTA.setAutoReboot(false);
+  static uint8_t otaLastPercent = 255;
   ElegantOTA.onStart([]() {
     otaUpdateActive = true;
     fsMaintenanceActive = true;
+    otaLastPercent = 255;
     restartAtMs = 0;
     restartBlockedLogged = false;
+    vbot_bt_slave_suspend();
+    vbot_airplay_suspend();
+    if (vbot_airplay_is_active() || vbot_airplay_is_streaming()) {
+      vbot_airplay_disconnect();
+    }
     stopAudioPlayback(true);
     recording = false;
     recordingDeadlineMs = 0;
     if (micQueue) xQueueReset(micQueue);
-    UART_LOG("OTA bắt đầu, đã hủy lịch restart cũ và tạm khóa reset/NVS/LittleFS.");
+    UART_LOG("OTA bắt đầu, đã tạm dừng AirPlay/Bluetooth/Audio và khóa reset/NVS/LittleFS.");
   });
   ElegantOTA.onProgress([](size_t current, size_t total) {
-    static uint8_t lastPercent = 255;
     uint8_t percent = total ? (uint8_t)((current * 100U) / total) : 0;
-    if (lastPercent == 255 || percent >= lastPercent + 10 || percent == 100) {
-      lastPercent = percent;
+    if (otaLastPercent == 255 || percent >= otaLastPercent + 10 || percent == 100) {
+      otaLastPercent = percent;
       UART_LOGF("OTA: %u%% (%u/%u byte)", percent, (unsigned)current, (unsigned)total);
     }
   });
   ElegantOTA.onEnd([](bool success) {
     otaUpdateActive = false;
     fsMaintenanceActive = false;
+    otaLastPercent = 255;
     if (!wsReady) wsForceReconnectAtMs = millis() + WS_RECONNECT_INTERVAL_MS;
     if (success) {
       UART_LOG("OTA hoàn tất thành công; chuẩn bị khởi động lại.");
       scheduleRestart(2000, "OTA hoàn tất thành công");
     } else {
+      vbot_airplay_resume();
+      vbot_bt_slave_resume();
       UART_LOG("OTA THẤT BẠI; thiết bị không restart và firmware hiện tại được giữ lại.");
     }
   });
@@ -7232,8 +7471,22 @@ void setup() {
   );
   if (!vadPreRoll) vadPreRoll = reinterpret_cast<MicFrame *>(malloc(vadPreRollBytes));
 
-  micQueue = xQueueCreate(WS_SEND_QUEUE_LEN, sizeof(MicFrame));
-  audioQueue = xQueueCreate(DAC_QUEUE_LEN, sizeof(AudioCommand));
+  micRawBuffer = reinterpret_cast<int32_t *>(
+    psramFound() ? ps_malloc(MIC_RAW_BUFFER_BYTES) : malloc(MIC_RAW_BUFFER_BYTES)
+  );
+  if (!micRawBuffer) micRawBuffer = reinterpret_cast<int32_t *>(malloc(MIC_RAW_BUFFER_BYTES));
+  if (!micRawBuffer) fatalHalt("Không cấp phát được bộ nhớ cho micRawBuffer.");
+
+  if (psramFound()) {
+    micQueueStorage = reinterpret_cast<uint8_t *>(ps_malloc(WS_SEND_QUEUE_LEN * sizeof(MicFrame)));
+    audioQueueStorage = reinterpret_cast<uint8_t *>(ps_malloc(DAC_QUEUE_LEN * sizeof(AudioCommand)));
+  }
+  micQueue = micQueueStorage
+    ? xQueueCreateStatic(WS_SEND_QUEUE_LEN, sizeof(MicFrame), micQueueStorage, &micQueueStruct)
+    : xQueueCreate(WS_SEND_QUEUE_LEN, sizeof(MicFrame));
+  audioQueue = audioQueueStorage
+    ? xQueueCreateStatic(DAC_QUEUE_LEN, sizeof(AudioCommand), audioQueueStorage, &audioQueueStruct)
+    : xQueueCreate(DAC_QUEUE_LEN, sizeof(AudioCommand));
   pcmFreeQueue = xQueueCreate(DAC_QUEUE_LEN, sizeof(uint8_t));
   if (!micQueue) fatalHalt("Không tạo được micQueue.");
   if (!audioQueue) fatalHalt("Không tạo được audioQueue.");
@@ -7244,7 +7497,10 @@ void setup() {
   if (!LittleFS.begin(false, "/littlefs", 10, "littlefs")) {
     LOG("LittleFS mount lỗi, WebUI sẽ không hoạt động cho tới khi upload file: littlefs.bin");
   }
-  if (LittleFS.totalBytes() > 0) refreshLocalSoundCache();
+  if (LittleFS.totalBytes() > 0) {
+    refreshLocalSoundCache();
+    recordAbnormalBootHistory();
+  }
 #if VBOT_ENABLE_MICROWAKEWORD
   vbot_microwakeword_set_nvs_locker(lockNvs, unlockNvs);
 #endif
@@ -7271,7 +7527,6 @@ void setup() {
     initAudioMp3();
     installSilentDac();
   }
-  updateTaskHandle = createPinnedTaskRequired(updateCheckTask, "update", UPDATE_TASK_STACK, 1, 1);
   initWeb();
   setupMdns();
   mqttClient.setServer(cfg.mqttHost, cfg.mqttPort);
@@ -7326,8 +7581,9 @@ static void maintainDfs() {
   if (now - lastDfsMs < 1000) return;
   lastDfsMs = now;
 
-  // Nếu đang phát âm thanh, đang ghi âm, đang nhận diện WakeNet, hoặc microphone hoạt động -> chạy 240MHz
-  bool isBusy = (!audioIdle() || recording || !waitingToWake || cfg.wakenetEnabled);
+  // Nếu đang phát âm thanh, ghi âm, hotword, OTA, bảo trì FS, WebUI hoặc AirPlay -> giữ 240MHz
+  bool isBusy = (!audioIdle() || recording || !waitingToWake || cfg.wakenetEnabled ||
+                 otaUpdateActive || fsMaintenanceActive || isWebUiActive() || vbot_airplay_is_active());
   if (isBusy) {
     lastBusyMs = now;
     if (getCpuFrequencyMhz() != 240) {

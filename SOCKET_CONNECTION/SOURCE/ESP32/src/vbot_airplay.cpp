@@ -29,6 +29,9 @@ extern "C" {
 #define AIRPLAY_DEBUG_VERBOSE 0
 
 static volatile bool airplayRunning = false;
+static volatile bool s_audioPipelineRunning = false;
+static volatile bool s_udpSocketBound = false;
+static volatile bool s_ctrlSocketsBound = false;
 static volatile bool airplayStreaming = false;
 static volatile bool s_airplaySuspended = false;
 static volatile uint32_t s_airplaySuspendHoldUntilMs = 0;
@@ -48,6 +51,8 @@ static TaskHandle_t rtspTaskHandle = nullptr;
 static TaskHandle_t audioUdpTaskHandle = nullptr;
 static TaskHandle_t audioDecodeTaskHandle = nullptr;
 static TaskHandle_t audioPlayTaskHandle = nullptr;
+static bool vbot_airplay_start_audio_pipeline();
+static void vbot_airplay_stop_audio_pipeline();
 
 static constexpr int AIRPLAY_PORT = 7000;
 static constexpr int RTP_AUDIO_PORT = 6000;
@@ -862,8 +867,10 @@ static void handleRtspClient(int clientSock) {
     s_clientIp = peerAddr.sin_addr;
   }
 
-  char *rxBuf = (char *)malloc(4096);
-  char *txBuf = (char *)malloc(2048);
+  char *rxBuf = (char *)ps_malloc(4096);
+  if (!rxBuf) rxBuf = (char *)malloc(4096);
+  char *txBuf = (char *)ps_malloc(2048);
+  if (!txBuf) txBuf = (char *)malloc(2048);
   if (!rxBuf || !txBuf) {
     if (rxBuf) free(rxBuf);
     if (txBuf) free(txBuf);
@@ -1119,6 +1126,19 @@ static void handleRtspClient(int clientSock) {
         s_clientTimingPort = req.substring(tportIdx + 12).toInt();
       }
 
+      if (!vbot_airplay_start_audio_pipeline()) {
+        snprintf(txBuf, 2048,
+          "RTSP/1.0 503 Service Unavailable\r\n"
+          "CSeq: %s\r\n"
+          "Server: AirTunes/366.0\r\n"
+          "Content-Length: 0\r\n\r\n",
+          cseq.c_str()
+        );
+        send(clientSock, txBuf, strlen(txBuf), 0);
+        Serial.println("[AirPlay] Không khởi tạo được pipeline audio khi SETUP.");
+        continue;
+      }
+
       char resphdr[256];
       snprintf(resphdr, sizeof(resphdr),
         "RTP/AVP/UDP;unicast;interleaved=0-1;mode=record;control_port=%d;timing_port=%d;server_port=%d",
@@ -1311,6 +1331,7 @@ static void handleRtspClient(int clientSock) {
     if (airplayCallbacks.onStop) airplayCallbacks.onStop();
     hasAesKey = false;
   }
+  vbot_airplay_stop_audio_pipeline();
 }
 
 // Task lắng nghe RTSP Server trên cổng 7000
@@ -1413,10 +1434,12 @@ static void vbot_audio_udp_task(void *param) {
     return;
   }
 
+  s_udpSocketBound = true;
   Serial.printf("[AirPlay] Cổng âm thanh RTP Audio UDP đã sẵn sàng trên cổng %d.\n", RTP_AUDIO_PORT);
 
   uint8_t *packetBuf = (uint8_t*)malloc(2048);
   if (!packetBuf) {
+    s_udpSocketBound = false;
     close(udpSock);
     s_udpTaskAlive = false;
     audioUdpTaskHandle = nullptr;
@@ -1425,15 +1448,16 @@ static void vbot_audio_udp_task(void *param) {
   }
 
   uint32_t burstCount = 0;
-  while (airplayRunning) {
+  while (airplayRunning && s_audioPipelineRunning) {
     struct sockaddr_in fromAddr;
     socklen_t fromLen = sizeof(fromAddr);
     int len = recvfrom(udpSock, packetBuf, 2048, 0, (struct sockaddr*)&fromAddr, &fromLen);
     if (len > 12 && (packetBuf[1] & 0x7f) == 0x60) {
       if (s_rawPacketRing.push(packetBuf, len)) {
         s_rtpPacketsReceived++;
-        if (audioDecodeTaskHandle) {
-          xTaskNotifyGive(audioDecodeTaskHandle);
+        TaskHandle_t decHandle = audioDecodeTaskHandle;
+        if (decHandle) {
+          xTaskNotifyGive(decHandle);
         }
       } else {
         s_rtpPacketsDropped++;
@@ -1448,6 +1472,7 @@ static void vbot_audio_udp_task(void *param) {
 
   free(packetBuf);
   close(udpSock);
+  s_udpSocketBound = false;
   s_udpTaskAlive = false;
   audioUdpTaskHandle = nullptr;
   vTaskDelete(NULL);
@@ -1493,11 +1518,13 @@ static void vbot_airplay_control_task(void *param) {
   setsockopt(ctrlSock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
   setsockopt(timingSock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 
+  s_ctrlSocketsBound = true;
   Serial.printf("[AirPlay] Cổng Control UDP (%d) và Timing UDP (%d) đã sẵn sàng.\n",
                 RTP_CONTROL_PORT, RTP_TIMING_PORT);
 
   uint8_t *buf = (uint8_t*)malloc(2048);
   if (!buf) {
+    s_ctrlSocketsBound = false;
     close(ctrlSock);
     close(timingSock);
     s_controlTaskAlive = false;
@@ -1508,7 +1535,7 @@ static void vbot_airplay_control_task(void *param) {
   uint32_t lastTimingPingMs = 0;
   uint16_t resendRequestSeq = 1;
 
-  while (airplayRunning) {
+  while (airplayRunning && s_audioPipelineRunning) {
     ulTaskNotifyTake(pdTRUE, 0);
 
     uint16_t missingFirst = 0;
@@ -1588,6 +1615,7 @@ static void vbot_airplay_control_task(void *param) {
   free(buf);
   close(ctrlSock);
   close(timingSock);
+  s_ctrlSocketsBound = false;
   s_controlTaskAlive = false;
   audioControlTaskHandle = nullptr;
   vTaskDelete(NULL);
@@ -1617,7 +1645,7 @@ static void vbot_airplay_decode_task(void *param) {
     return;
   }
 
-  while (airplayRunning) {
+  while (airplayRunning && s_audioPipelineRunning) {
     if (!airplayStreaming || !alacDecoder) {
       vTaskDelay(pdMS_TO_TICKS(15));
       continue;
@@ -1625,7 +1653,7 @@ static void vbot_airplay_decode_task(void *param) {
 
     bool processedAny = false;
     uint32_t batchDecoded = 0;
-    while (airplayRunning && airplayStreaming) {
+    while (airplayRunning && s_audioPipelineRunning && airplayStreaming) {
       // Nếu PCM ring buffer sắp đầy, tạm dừng pop để tránh rớt frame đã giải mã
       if (s_audioRingBuf.freeSpace() < 16384) {
         vTaskDelay(pdMS_TO_TICKS(5));
@@ -1768,7 +1796,7 @@ static void vbot_airplay_play_task(void *param) {
   uint32_t lastDecodedFrames = 0;
   uint32_t lastDecodedBytes = 0;
 
-  while (airplayRunning) {
+  while (airplayRunning && s_audioPipelineRunning) {
     bool assistantBusy = (airplayCallbacks.isVBotBusy && airplayCallbacks.isVBotBusy());
     if (assistantBusy) {
       s_airplaySuspended = true;
@@ -1936,6 +1964,50 @@ static void vbot_airplay_play_task(void *param) {
   vTaskDelete(NULL);
 }
 
+static bool vbot_airplay_start_audio_pipeline() {
+  if (s_audioPipelineRunning && s_udpTaskAlive && s_decodeTaskAlive && s_playTaskAlive && s_controlTaskAlive) {
+    return true;
+  }
+  vbot_airplay_stop_audio_pipeline();
+  s_udpSocketBound = false;
+  s_ctrlSocketsBound = false;
+  s_audioPipelineRunning = true;
+
+  bool ok = true;
+  ok &= (xTaskCreatePinnedToCore(vbot_audio_udp_task, "vbot_airplay_udp", 4096, NULL, 4, &audioUdpTaskHandle, 0) == pdPASS);
+  ok &= (xTaskCreatePinnedToCore(vbot_airplay_decode_task, "vbot_airplay_dec", 6144, NULL, 4, &audioDecodeTaskHandle, 1) == pdPASS);
+  ok &= (xTaskCreatePinnedToCore(vbot_airplay_play_task, "vbot_airplay_play", 4096, NULL, 4, &audioPlayTaskHandle, 1) == pdPASS);
+  ok &= (xTaskCreatePinnedToCore(vbot_airplay_control_task, "vbot_airplay_ctl", 4096, NULL, 3, &audioControlTaskHandle, 0) == pdPASS);
+  if (!ok) {
+    Serial.println("[AirPlay] Không tạo đủ 4 task pipeline audio; thu hồi.");
+    vbot_airplay_stop_audio_pipeline();
+    return false;
+  }
+
+  // Chờ các cổng UDP bind xong trước khi trả RTSP 200 OK cho SETUP
+  uint32_t t0 = millis();
+  while ((!s_udpSocketBound || !s_ctrlSocketsBound) && (millis() - t0 < 250)) {
+    vTaskDelay(pdMS_TO_TICKS(5));
+  }
+  return s_udpSocketBound && s_ctrlSocketsBound;
+}
+
+static void vbot_airplay_stop_audio_pipeline() {
+  s_audioPipelineRunning = false;
+  TaskHandle_t decHandle = audioDecodeTaskHandle;
+  TaskHandle_t ctlHandle = audioControlTaskHandle;
+  if (decHandle) xTaskNotifyGive(decHandle);
+  if (ctlHandle) xTaskNotifyGive(ctlHandle);
+
+  uint32_t t0 = millis();
+  while ((s_udpTaskAlive || s_decodeTaskAlive || s_playTaskAlive || s_controlTaskAlive) &&
+         (millis() - t0 < 1500)) {
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+  s_udpSocketBound = false;
+  s_ctrlSocketsBound = false;
+}
+
 bool vbot_airplay_init(const char *friendlyName, const AirPlayCallbacks &callbacks) {
   if (airplayRunning || s_rtspTaskAlive || s_udpTaskAlive || s_decodeTaskAlive || s_playTaskAlive || s_controlTaskAlive) {
     return true;
@@ -1967,25 +2039,20 @@ bool vbot_airplay_init(const char *friendlyName, const AirPlayCallbacks &callbac
   }
 
   airplayRunning = true;
+  s_audioPipelineRunning = false;
   s_forceDisconnect = false;
 
   // 2. Đăng ký mDNS Bonjour
   vbot_airplay_register_mdns();
 
-  // 3. Tạo 5 task với kiểm tra pdPASS (RTSP dùng 10KB cho RSA-2048; UDP/Control/Play giảm áp lực stack vì buffer ở heap)
-  bool ok = true;
-  ok &= (xTaskCreatePinnedToCore(vbot_rtsp_task, "vbot_rtsp", 10240, NULL, 1, &rtspTaskHandle, 0) == pdPASS);
-  ok &= (xTaskCreatePinnedToCore(vbot_audio_udp_task, "vbot_airplay_udp", 4096, NULL, 4, &audioUdpTaskHandle, 0) == pdPASS);
-  ok &= (xTaskCreatePinnedToCore(vbot_airplay_decode_task, "vbot_airplay_dec", 6144, NULL, 4, &audioDecodeTaskHandle, 1) == pdPASS);
-  ok &= (xTaskCreatePinnedToCore(vbot_airplay_play_task, "vbot_airplay_play", 4096, NULL, 4, &audioPlayTaskHandle, 1) == pdPASS);
-  ok &= (xTaskCreatePinnedToCore(vbot_airplay_control_task, "vbot_airplay_ctl", 4096, NULL, 3, &audioControlTaskHandle, 0) == pdPASS);
-  if (!ok) {
-    Serial.println("[AirPlay] Không tạo đủ task FreeRTOS; thu hồi tài nguyên.");
+  // 3. Chỉ tạo sẵn task RTSP (4 task audio & 3 socket UDP chỉ khởi tạo khi có phiên SETUP)
+  if (xTaskCreatePinnedToCore(vbot_rtsp_task, "vbot_rtsp", 10240, NULL, 1, &rtspTaskHandle, 0) != pdPASS) {
+    Serial.println("[AirPlay] Không tạo được task RTSP FreeRTOS; thu hồi tài nguyên.");
     vbot_airplay_stop();
     return false;
   }
 
-  Serial.printf("[AirPlay] Đã khởi tạo kiến trúc 4-Stage Pipeline (RawQueue=512, AudioBuf=512KB, Control+Timing): %s\n", airplayFriendlyName.c_str());
+  Serial.printf("[AirPlay] Đã sẵn sàng (On-Demand 4-Stage Pipeline, RawQueue=512, AudioBuf=512KB): %s\n", airplayFriendlyName.c_str());
   return true;
 }
 
@@ -1995,14 +2062,17 @@ void vbot_airplay_stop() {
   }
   s_forceDisconnect = true;
   airplayRunning = false;
+  s_audioPipelineRunning = false;
   airplayStreaming = false;
 
   int sock = s_activeClientSock;
   if (sock >= 0) {
     shutdown(sock, SHUT_RDWR);
   }
-  if (audioDecodeTaskHandle) xTaskNotifyGive(audioDecodeTaskHandle);
-  if (audioControlTaskHandle) xTaskNotifyGive(audioControlTaskHandle);
+  TaskHandle_t decHandle = audioDecodeTaskHandle;
+  TaskHandle_t ctlHandle = audioControlTaskHandle;
+  if (decHandle) xTaskNotifyGive(decHandle);
+  if (ctlHandle) xTaskNotifyGive(ctlHandle);
 
   // Chờ 5 task tự thoát sạch (đóng toàn bộ 5 socket và giải phóng buffer) trước khi free ring buffer
   uint32_t t0 = millis();

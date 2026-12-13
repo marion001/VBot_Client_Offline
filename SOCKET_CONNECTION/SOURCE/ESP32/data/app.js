@@ -99,8 +99,22 @@ function renderStatus(){
       <tr><td>Xung nhịp CPU & Nhiệt độ</td><td><span class="badge bg-primary">${s.cpu_freq_mhz || 240} MHz</span> · <span class="badge ${s.cpu_temp_c > 65 ? 'bg-danger' : (s.cpu_temp_c > 50 ? 'bg-warning text-dark' : 'bg-success')}"><i class="bi bi-thermometer-half"></i> ${s.cpu_temp_c ? s.cpu_temp_c + ' °C' : 'N/A'}</span></td></tr>
       <tr><td>Firmware</td><td>${esc(s.version)}</td></tr><tr><td>Địa chỉ IP</td><td>${esc(s.ip)}</td></tr>
       <tr><td>Chế độ khởi chạy</td><td>${esc(s.startup_mode==='standalone'?'Độc lập':'Kết nối máy chủ VBot')}</td></tr>
-      <tr><td>Uptime</td><td>${fmtUptime(s.uptime_ms)}</td></tr><tr><td>Min free heap</td><td>${fmtBytes(s.min_free_heap)}</td></tr>${taskRows}
-    </table></div></details>`;
+      <tr><td>Uptime</td><td>${fmtUptime(s.uptime_ms)}</td></tr>
+      <tr><td>Lý do khởi động</td><td><code>${esc(s.reset_reason || 'N/A')}</code></td></tr>
+      <tr><td>Min free heap / Khối lớn nhất</td><td>${fmtBytes(s.min_free_heap)} / ${s.largest_free_heap ? fmtBytes(s.largest_free_heap) : 'N/A'}</td></tr>
+      ${s.psram_active ? `<tr><td>PSRAM còn trống</td><td>${s.psram_free ? fmtBytes(s.psram_free) : 'N/A'} / ${Number(s.psram_capacity_mb || 0).toFixed(1)} MB</td></tr>` : ''}${taskRows}
+    </table>
+    <div class="mt-3 pt-2 border-top">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <strong>Chẩn đoán Crash / Coredump (tối đa 10 lần sự cố gần nhất)</strong>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-primary" onclick="window.loadCrashHistory()">Kiểm tra Crash / Coredump</button>
+          <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.eraseCrashHistory()">Xóa Coredump &amp; lịch sử</button>
+        </div>
+      </div>
+      <div id="crashDiagBox" class="small text-muted">Bấm "Kiểm tra Crash / Coredump" để đọc bản ghi Flash Coredump và lịch sử khởi động bất thường.</div>
+    </div>
+    </div></details>`;
 }
 
 function renderConfig(){
@@ -1208,5 +1222,49 @@ document.addEventListener('click', (e) => {
     window.loadBtSlavePins();
   }
 });
+
+window.loadCrashHistory = async function() {
+  const box = document.getElementById('crashDiagBox');
+  if (!box) return;
+  box.innerHTML = '<span class="text-muted">Đang đọc dữ liệu Coredump từ Flash...</span>';
+  try {
+    const res = await fetch('/api/coredump?_t=' + Date.now(), { cache: 'no-store' });
+    const d = await res.json();
+    let html = `<div class="mb-2"><strong>Lý do khởi động hiện tại:</strong> <code>${esc(d.reset_reason || 'N/A')}</code> · <strong>Flash Coredump:</strong> ${d.present ? '<span class="badge bg-danger">Có bản ghi crash</span>' : '<span class="badge bg-success">Sạch (không có crash)</span>'}</div>`;
+    if (d.present) {
+      const bt = Array.isArray(d.backtrace) ? d.backtrace.join(' → ') : '';
+      html += `<div class="alert alert-danger py-2 px-3 mb-2"><div><strong>Flash Coredump gần nhất:</strong> Task <code>${esc(d.task || '?')}</code> · Cause <code>${esc(d.exc_cause)}</code> · PC <code>${esc(d.exc_pc || '')}</code> · VAddr <code>${esc(d.exc_vaddr || '')}</code> · SHA <code>${esc(d.app_elf_sha256 || '')}</code></div>${bt ? `<div class="mt-1"><strong>Backtrace:</strong> <code>${esc(bt)}</code></div>` : ''}</div>`;
+    }
+    const list = Array.isArray(d.history) ? d.history : [];
+    if (list.length) {
+      const rows = list.map((item, idx) => {
+        const bt = Array.isArray(item.backtrace) ? item.backtrace.slice(0, 6).join(' ') : '';
+        const detail = item.present
+          ? `Task <code>${esc(item.task || '?')}</code> · Cause <code>${esc(item.exc_cause)}</code> · PC <code>${esc(item.exc_pc || '')}</code>${bt ? `<br><small>BT: <code>${esc(bt)}</code></small>` : ''}`
+          : (item.reset_reason === 'BROWNOUT' ? 'Sụt áp nguồn (Hardware Brownout)' : 'Không có coredump');
+        return `<tr><td>#${idx + 1}</td><td><code>${esc(item.reset_reason || '?')}</code></td><td>${esc(item.version || '')}</td><td>${detail}</td></tr>`;
+      }).join('');
+      html += `<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr><th>#</th><th>Lý do</th><th>Phiên bản</th><th>Chi tiết</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    } else {
+      html += '<div class="text-success">Chưa ghi nhận lần khởi động bất thường nào trong lịch sử.</div>';
+    }
+    box.innerHTML = html;
+  } catch (err) {
+    box.innerHTML = `<span class="text-danger">Lỗi đọc /api/coredump: ${esc(String(err))}</span>`;
+  }
+};
+
+window.eraseCrashHistory = async function() {
+  if (!confirm('Xóa bản ghi Coredump trong Flash và toàn bộ lịch sử sự cố?')) return;
+  const box = document.getElementById('crashDiagBox');
+  if (box) box.innerHTML = '<span class="text-muted">Đang xóa...</span>';
+  try {
+    const res = await fetch('/api/coredump/erase', { method: 'POST' });
+    const d = await res.json();
+    if (box) box.innerHTML = `<span class="${d.success ? 'text-success' : 'text-danger'}">${esc(d.message || 'Đã xử lý')}</span>`;
+  } catch (err) {
+    if (box) box.innerHTML = `<span class="text-danger">Lỗi xóa Coredump: ${esc(String(err))}</span>`;
+  }
+};
 
 boot();
