@@ -1230,7 +1230,7 @@ window.loadCrashHistory = async function() {
   try {
     const res = await fetch('/api/coredump?_t=' + Date.now(), { cache: 'no-store' });
     const d = await res.json();
-    let html = `<div class="mb-2"><strong>Lý do khởi động hiện tại:</strong> <code>${esc(d.reset_reason || 'N/A')}</code> · <strong>Flash Coredump:</strong> ${d.present ? '<span class="badge bg-danger">Có bản ghi crash</span>' : '<span class="badge bg-success">Sạch (không có crash)</span>'}</div>`;
+    let html = `<div class="mb-2"><strong>Lý do khởi động hiện tại:</strong> <code>${esc(d.reset_reason || 'N/A')}</code>${d.device_time ? ` · <strong>Giờ thiết bị:</strong> <code>${esc(d.device_time)}</code>` : ''} · <strong>Flash Coredump:</strong> ${d.present ? '<span class="badge bg-danger">Có bản ghi crash</span>' : '<span class="badge bg-success">Sạch (không có crash)</span>'}</div>`;
     if (d.present) {
       const bt = Array.isArray(d.backtrace) ? d.backtrace.join(' → ') : '';
       html += `<div class="alert alert-danger py-2 px-3 mb-2"><div><strong>Flash Coredump gần nhất:</strong> Task <code>${esc(d.task || '?')}</code> · Cause <code>${esc(d.exc_cause)}</code> · PC <code>${esc(d.exc_pc || '')}</code> · VAddr <code>${esc(d.exc_vaddr || '')}</code> · SHA <code>${esc(d.app_elf_sha256 || '')}</code></div>${bt ? `<div class="mt-1"><strong>Backtrace:</strong> <code>${esc(bt)}</code></div>` : ''}</div>`;
@@ -1242,9 +1242,10 @@ window.loadCrashHistory = async function() {
         const detail = item.present
           ? `Task <code>${esc(item.task || '?')}</code> · Cause <code>${esc(item.exc_cause)}</code> · PC <code>${esc(item.exc_pc || '')}</code>${bt ? `<br><small>BT: <code>${esc(bt)}</code></small>` : ''}`
           : (item.reset_reason === 'BROWNOUT' ? 'Sụt áp nguồn (Hardware Brownout)' : 'Không có coredump');
-        return `<tr><td>#${idx + 1}</td><td><code>${esc(item.reset_reason || '?')}</code></td><td>${esc(item.version || '')}</td><td>${detail}</td></tr>`;
+        const ts = item.time ? `<code>${esc(item.time)}</code>` : '<span class="text-muted">Chưa có NTP</span>';
+        return `<tr><td>#${idx + 1}</td><td>${ts}</td><td><code>${esc(item.reset_reason || '?')}</code></td><td>${esc(item.version || '')}</td><td>${detail}</td></tr>`;
       }).join('');
-      html += `<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr><th>#</th><th>Lý do</th><th>Phiên bản</th><th>Chi tiết</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      html += `<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr><th>#</th><th>Thời gian (UTC+7)</th><th>Lý do</th><th>Phiên bản</th><th>Chi tiết</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     } else {
       html += '<div class="text-success">Chưa ghi nhận lần khởi động bất thường nào trong lịch sử.</div>';
     }

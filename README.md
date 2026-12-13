@@ -20,7 +20,7 @@ Hệ thống Client thông minh dành riêng cho **VBot Assistant (Loa Chủ)**,
 
 ---
 
-## 2. Các Tính Năng Nổi Bật (Phiên bản 13/12/2026-2)
+## 2. Các Tính Năng Nổi Bật (Phiên bản 13/12/2026-3)
 
 1. **Module Thu Bluetooth A2DP & Điều Khiển Toàn Diện**:
    - Nhận nhạc chất lượng cao từ điện thoại/PC qua ESP32 thường, truyền tín hiệu số PCM sang ESP32-S3 qua **I2S Slave RX** (44.1kHz Stereo).

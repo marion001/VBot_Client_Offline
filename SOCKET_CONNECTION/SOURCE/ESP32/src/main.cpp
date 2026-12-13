@@ -32,6 +32,7 @@
 #include <new>
 #include <atomic>
 #include <utility>
+#include <time.h>
 #include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <esp_core_dump.h>
@@ -51,7 +52,7 @@
 
 #define VBOT_I2S_COMM_FORMAT I2S_COMM_FORMAT_STAND_I2S
 
-static const char *VBOT_CLIENT_VERSION = "13/12/2026-2";
+static const char *VBOT_CLIENT_VERSION = "13/12/2026-3";
 static constexpr uint16_t DEFAULT_VBOT_API_PORT = 5002;
 #ifndef VBOT_BUILD_TARGET
 #define VBOT_BUILD_TARGET "ESP32S3_N16R8"
@@ -2526,6 +2527,12 @@ static void ledTask(void *) {
       vTaskDelay(pdMS_TO_TICKS(100));
       continue;
     }
+    if (otaUpdateActive || fsMaintenanceActive) {
+      lastStaticEffect = (LedEffect)255;
+      manualSolidRendered = false;
+      vTaskDelay(pdMS_TO_TICKS(100));
+      continue;
+    }
     if (ledRefreshRequested) {
       ledRefreshRequested = false;
       lastStaticEffect = (LedEffect)255;
@@ -4507,6 +4514,29 @@ static bool isAbnormalResetReason(esp_reset_reason_t reason) {
 
 static constexpr char CRASH_HISTORY_PATH[] = "/crash_history.json";
 static constexpr size_t CRASH_HISTORY_MAX_ENTRIES = 10;
+static volatile bool pendingCrashHistoryTimestamp = false;
+static bool ntpTimeConfigured = false;
+
+static bool formatLocalTimestamp(char *buf, size_t len) {
+  if (!buf || len < 20) return false;
+  time_t now = time(nullptr);
+  if (now < 1700000000) {
+    buf[0] = '\0';
+    return false;
+  }
+  struct tm tmNow = {};
+  localtime_r(&now, &tmNow);
+  snprintf(buf, len, "%02d/%02d/%04d %02d:%02d:%02d",
+           tmNow.tm_mday, tmNow.tm_mon + 1, tmNow.tm_year + 1900,
+           tmNow.tm_hour, tmNow.tm_min, tmNow.tm_sec);
+  return true;
+}
+
+static void ensureNtpConfigured() {
+  if (ntpTimeConfigured || !WiFi.isConnected()) return;
+  configTzTime("ICT-7", "pool.ntp.org", "time.google.com", "vn.pool.ntp.org");
+  ntpTimeConfigured = true;
+}
 
 static void fillCoreDumpSummary(JsonObject dst) {
 #if CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH && CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF
@@ -4568,6 +4598,9 @@ static void recordAbnormalBootHistory() {
   JsonDocument newDoc(&psramJsonAllocator);
   JsonArray list = newDoc.to<JsonArray>();
   JsonObject entry = list.add<JsonObject>();
+  char tsBuf[24] = "";
+  bool hasTs = formatLocalTimestamp(tsBuf, sizeof(tsBuf));
+  entry["time"] = tsBuf;
   entry["version"] = VBOT_CLIENT_VERSION;
   entry["build_target"] = buildTarget();
   entry["reset_reason"] = resetReasonLabel();
@@ -4589,8 +4622,36 @@ static void recordAbnormalBootHistory() {
   if (wf) {
     serializeJson(newDoc, wf);
     wf.close();
+    if (!hasTs) pendingCrashHistoryTimestamp = true;
     UART_LOGF("[CrashHistory] Đã ghi nhận sự cố khởi động bất thường: %s (tổng %u mục).",
               resetReasonLabel(), (unsigned)list.size());
+  }
+}
+
+static void maintainCrashHistoryTimestamp() {
+  ensureNtpConfigured();
+  if (!pendingCrashHistoryTimestamp || otaUpdateActive || fsMaintenanceActive) return;
+  char tsBuf[24] = "";
+  if (!formatLocalTimestamp(tsBuf, sizeof(tsBuf))) return;
+  pendingCrashHistoryTimestamp = false;
+  if (LittleFS.totalBytes() == 0 || !LittleFS.exists(CRASH_HISTORY_PATH)) return;
+  JsonDocument doc(&psramJsonAllocator);
+  File rf = LittleFS.open(CRASH_HISTORY_PATH, "r");
+  if (!rf) return;
+  DeserializationError err = deserializeJson(doc, rf);
+  rf.close();
+  if (err || !doc.is<JsonArray>()) return;
+  JsonArray arr = doc.as<JsonArray>();
+  if (arr.size() == 0) return;
+  JsonObject newest = arr[0];
+  if (!(newest["time"] | "")[0]) {
+    newest["time"] = tsBuf;
+    File wf = LittleFS.open(CRASH_HISTORY_PATH, "w");
+    if (wf) {
+      serializeJson(doc, wf);
+      wf.close();
+      LOGF("[CrashHistory] Đã cập nhật mốc thời gian NTP: %s", tsBuf);
+    }
   }
 }
 
@@ -5340,6 +5401,8 @@ static void initWeb() {
     doc["version"] = VBOT_CLIENT_VERSION;
     doc["build_target"] = buildTarget();
     doc["reset_reason"] = resetReasonLabel();
+    char nowBuf[24] = "";
+    if (formatLocalTimestamp(nowBuf, sizeof(nowBuf))) doc["device_time"] = nowBuf;
     fillCoreDumpSummary(doc.as<JsonObject>());
     JsonArray history = doc["history"].to<JsonArray>();
     if (!fsMaintenanceActive && LittleFS.totalBytes() > 0 && LittleFS.exists(CRASH_HISTORY_PATH)) {
@@ -5362,6 +5425,7 @@ static void initWeb() {
     request->send(response);
   });
   web.on("/api/coredump/erase", HTTP_POST, [](AsyncWebServerRequest *request) {
+    pendingCrashHistoryTimestamp = false;
     esp_err_t err = esp_core_dump_image_erase();
     if (!fsMaintenanceActive && LittleFS.totalBytes() > 0 && LittleFS.exists(CRASH_HISTORY_PATH)) {
       LittleFS.remove(CRASH_HISTORY_PATH);
@@ -7499,6 +7563,7 @@ void setup() {
   }
   if (LittleFS.totalBytes() > 0) {
     refreshLocalSoundCache();
+    ensureNtpConfigured();
     recordAbnormalBootHistory();
   }
 #if VBOT_ENABLE_MICROWAKEWORD
@@ -7616,6 +7681,7 @@ void loop() {
     vbot_dlna_set_volume(cfg.volume);
   }
   runPendingResetSequences();
+  maintainCrashHistoryTimestamp();
   maintainDfs();
   if (restartAtMs && deadlineReached(restartAtMs)) {
     if (otaUpdateActive || fsMaintenanceActive) {

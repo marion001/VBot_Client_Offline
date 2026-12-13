@@ -414,7 +414,7 @@
         <div>
           <h2 id="selectedTitle">VBot Client — ESP32-S3 N16R8 microWakeWord v2</h2>
           <div class="version-line">
-            <span class="version-chip" id="selectedVersion">Phiên bản: 13/12/2026-2</span>
+            <span class="version-chip" id="selectedVersion">Phiên bản: 13/12/2026-3</span>
             <span id="selectedChip">Chip: ESP32-S3 (16MB QIO Flash, 8MB Octal PSRAM)</span>
           </div>
         </div>
@@ -677,11 +677,11 @@
       }
       if (versionCache.has(target.versionUrl)) {
         const info = versionCache.get(target.versionUrl);
-        versionEl.textContent = 'Phiên bản: ' + (info.build_date || '13/12/2026-2');
+        versionEl.textContent = 'Phiên bản: ' + (info.build_date || '13/12/2026-3');
         changelogEl.textContent = info.description || '';
         return;
       }
-      versionEl.textContent = 'Phiên bản: 13/12/2026-2';
+      versionEl.textContent = 'Phiên bản: 13/12/2026-3';
       changelogEl.textContent = 'Đang tải ghi chú phát hành...';
       try {
         const res = await fetch(target.versionUrl + '?t=' + Date.now(), { cache: 'no-store' });
@@ -689,12 +689,12 @@
         const info = await res.json();
         versionCache.set(target.versionUrl, info);
         if (currentTarget.id === target.id) {
-          versionEl.textContent = 'Phiên bản: ' + (info.build_date || '13/12/2026-2');
+          versionEl.textContent = 'Phiên bản: ' + (info.build_date || '13/12/2026-3');
           changelogEl.textContent = info.description || 'Phiên bản ổn định dành riêng cho ESP32-S3 N16R8.';
         }
       } catch (err) {
         if (currentTarget.id === target.id) {
-          changelogEl.textContent = 'Phiên bản 13/12/2026-2 dành riêng cho ESP32-S3 N16R8 (tối ưu đa tác vụ FreeRTOS, microWakeWord v2, AirPlay, DLNA, BT Slave).';
+          changelogEl.textContent = 'Phiên bản 13/12/2026-3 dành riêng cho ESP32-S3 N16R8 (tối ưu đa tác vụ FreeRTOS, microWakeWord v2, AirPlay, DLNA, BT Slave).';
         }
       }
     }
