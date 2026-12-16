@@ -1,6 +1,6 @@
 ﻿# VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `15/12/2026` (Tích hợp Xiaozhi `2.2.6`, microWakeWord v2, Remote Tunnel & Google Cloud TTS)
+- **Phiên bản phát hành hiện tại:** `16/12/2026` (Chế độ Nội bộ Phicomm R1: Google Cloud STT/TTS, Groq AI Multi-Key & Home Assistant WebSocket)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,10 +8,14 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `15/12/2026`)
+## 1. Các tính năng nổi bật (Phiên bản `16/12/2026`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
-  - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý.
+  - **Chế độ Nội Bộ Phicomm R1 (`local` — Loa Thông Minh AI Độc Lập, không cần Server ngoài)**: Mở khóa khi bật **Google Cloud STT** (`filesDir/google_cloud_stt_sa.json` quyền `0600` bảo mật, hỗ trợ dùng chung JSON Google Cloud TTS hoặc API Key, Adaptive Noise-Floor VAD tự kết thúc câu sau ~0.8s, **Chế độ Hội Thoại** liên tục mặc định bật có lưu ngữ cảnh trong phiên). Gồm 3 tầng xử lý tối ưu tốc độ & token:
+    - **Tầng 1 (0 token, tức thì)**: File JSON 20 nhóm lệnh nội bộ tiếng Việt có dấu chỉnh sửa trực tiếp trên WebUI (mở nhạc Offline/Zing/YouTube, âm lượng, giờ, lịch âm, thời tiết, radio, hẹn giờ, đèn chờ LED...) + **Điều khiển Home Assistant trực tiếp qua WebSocket (`/api/websocket`)** tốc độ ~20–50ms (URL nội bộ LAN -> tự dự phòng URL bên ngoài, `long_token` lưu riêng `0600` có icon con mắt, lắng nghe `state_changed` realtime tự báo *"đã bật/tắt sẵn rồi"* ở 0ms và hiểu ngữ cảnh *"tắt đi cho tôi"*).
+    - **Tầng 2 (Groq AI Multi-Key & Function Calling)**: Nhập nhiều API Key mỗi dòng (mặc định che 20 ký tự cuối + icon con mắt), tự xoay vòng sang key kế tiếp khi gặp `HTTP 429` và tự reset Blacklist qua ngày mới, mặc định **`openai/gpt-oss-20b`** kèm nút tải model trực tiếp từ Groq, 12 Function Calling Tools điều khiển loa & Home Assistant siêu tiết kiệm token và lưu ngữ cảnh 6 lượt trong phiên.
+    - **Tầng 3 (Tùy chọn)**: Dự phòng **Home Assistant Assist (`conversation/process`)** qua WebSocket.
+  - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý; hỗ trợ thêm tùy chọn **Nguồn STT Phicomm R1 (Google Cloud STT)** gửi văn bản trực tiếp sang HTTP API VBot Server (cổng `5002`).
   - **Xiaozhi AI Client (`v2.2.6`)**: Kết nối trực tiếp máy chủ Xiaozhi với mã hóa Opus (`JNI libopus`), giải mã OPUS native của hệ thống Android (**`MediaCodec` `OMX.google.opus.decoder`**), bộ đệm `AudioTrack` ~256ms và luồng ưu tiên `THREAD_PRIORITY_AUDIO` cho âm thanh phản hồi mượt mà.
 - **Phát & Nhận âm thanh đa phòng — Multiroom Audio (Coordinator, Receiver & Sync Calibration)**:
   - **Loa Nhận (Receiver)**: Nhận luồng âm thanh đồng bộ **PCM 48kHz** thời gian thực từ **Loa chủ VBot / R1 (Coordinator)** trong mạng LAN (TCP `9850`, UDP Audio/Sync `9851`–`9852`), tự quảng bá mDNS (`vbot-<device_id>.local`), tinh chỉnh bù độ trễ riêng (`-150 ms` đến `+150 ms`) bằng thanh trượt trực quan & nút chỉnh nhanh `-10 / -5 / 0 / +5 / +10 ms`.
@@ -212,11 +216,11 @@ adb -s <ip>:5555 shell rm -rf /sdcard/VBotMusic
 
 ## 6. Cấu trúc thư mục phát hành `Phicomm_R1`
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `15/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `16/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
 - `tunnels/`: Chứa 2 gói binary ARMv7 tĩnh chuyên biệt cho Android 5.1.1 (`cloudflared-android-arm.gz` 9.1 MB & `tailscale-android-arm.gz` 8.7 MB) để loa tự tải xuống khi người dùng bật Cloudflare Tunnel hoặc Tailscale Funnel.
 - `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `Uninstall _R1_VBot.bat`, `Uninstall _R1_AIBOX.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `15/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `16/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
 
