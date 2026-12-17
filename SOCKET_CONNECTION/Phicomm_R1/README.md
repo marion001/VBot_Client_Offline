@@ -1,6 +1,6 @@
 ﻿# VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `17/12/2026` (Sửa lỗi phát YouTube SABR với NewPipeExtractor v0.27.1 + Chế độ Nội bộ Phicomm R1: Google Cloud STT/TTS, Groq AI & Home Assistant WebSocket)
+- **Phiên bản phát hành hiện tại:** `17/12/2026-1` (Groq Whisper STT miễn phí, HA WebSocket toàn diện + Alias JSON, Báo thức/Nhắc việc giọng nói & Cache TTS 0ms)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,12 +8,12 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `17/12/2026`)
+## 1. Các tính năng nổi bật (Phiên bản `17/12/2026-1`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
-  - **Chế độ Nội Bộ Phicomm R1 (`local` — Loa Thông Minh AI Độc Lập, không cần Server ngoài)**: Mở khóa khi bật **Google Cloud STT** (`filesDir/google_cloud_stt_sa.json` quyền `0600` bảo mật, hỗ trợ dùng chung JSON Google Cloud TTS hoặc API Key, Adaptive Noise-Floor VAD tự kết thúc câu sau ~0.8s, **Chế độ Hội Thoại** liên tục mặc định bật có lưu ngữ cảnh trong phiên). Gồm 3 tầng xử lý tối ưu tốc độ & token:
-    - **Tầng 1 (0 token, tức thì)**: File JSON 20 nhóm lệnh nội bộ tiếng Việt có dấu chỉnh sửa trực tiếp trên WebUI (mở nhạc Offline/Zing/YouTube, âm lượng, giờ, lịch âm, thời tiết, radio, hẹn giờ, đèn chờ LED...) + **Điều khiển Home Assistant trực tiếp qua WebSocket (`/api/websocket`)** tốc độ ~20–50ms (URL nội bộ LAN -> tự dự phòng URL bên ngoài, `long_token` lưu riêng `0600` có icon con mắt, lắng nghe `state_changed` realtime tự báo *"đã bật/tắt sẵn rồi"* ở 0ms và hiểu ngữ cảnh *"tắt đi cho tôi"*).
-    - **Tầng 2 (Groq AI Multi-Key & Function Calling)**: Nhập nhiều API Key mỗi dòng (mặc định che 20 ký tự cuối + icon con mắt), tự xoay vòng sang key kế tiếp khi gặp `HTTP 429` và tự reset Blacklist qua ngày mới, mặc định **`openai/gpt-oss-20b`** kèm nút tải model trực tiếp từ Groq, 12 Function Calling Tools điều khiển loa & Home Assistant siêu tiết kiệm token và lưu ngữ cảnh 6 lượt trong phiên.
+  - **Chế độ Nội Bộ Phicomm R1 (`local` — Loa Thông Minh AI Độc Lập, không cần Server ngoài)**: Mở khóa khi bật **STT Phicomm R1**, cho phép chọn 1 trong 2 nguồn (tự ẩn/hiện cấu hình tương ứng): **Google Cloud STT** (`filesDir/google_cloud_stt_sa.json` quyền `0600`, dùng chung JSON TTS hoặc API Key) hoặc **Groq Whisper STT miễn phí** (`whisper-large-v3-turbo` / `whisper-large-v3`, dùng chung danh sách API Key ở mục Trợ Lý AI Groq, tích hợp chống ảo giác Whisper), kết hợp Adaptive Noise-Floor VAD tự kết thúc câu sau ~0.8s, **Chế độ Hội Thoại** liên tục có lưu ngữ cảnh phiên và **Cache TTS cục bộ 0ms** (LRU 60 file / 6 MB) giúp phản hồi quen thuộc phát tức thì và tiết kiệm quota TTS. Gồm 3 tầng xử lý tối ưu tốc độ & token:
+    - **Tầng 1 (0 token, tức thì)**: File JSON lệnh nội bộ tiếng Việt có dấu chỉnh sửa trực tiếp trên WebUI, **đặt Báo thức & Nhắc việc đếm ngược bằng giọng nói** (*"Đặt báo thức 6 giờ 30 sáng mai"*, *"Nhắc tôi tắt bếp sau 15 phút"*, *"Hủy nhắc việc"*) + **Điều khiển Home Assistant WebSocket (`/api/websocket`) toàn diện** tốc độ ~20–50ms (URL nội bộ LAN -> dự phòng External, `long_token` lưu riêng `0600`, **Biệt Danh Thiết Bị Alias JSON**, hỏi cảm biến 0ms tự dịch đơn vị °C/%/W/kWh, điều chỉnh điều hòa/độ sáng/rèm/kịch bản, gom nhóm theo phòng *"Tắt hết đèn phòng ngủ"*, lắng nghe `state_changed` realtime tự báo *"đã bật/tắt sẵn rồi"* ở 0ms và nhớ ngữ cảnh *"tắt đi cho tôi"*).
+    - **Tầng 2 (Groq AI Multi-Key & 14 Function Calling Tools)**: Nhập nhiều API Key mỗi dòng (mặc định che 20 ký tự cuối + icon con mắt), tự xoay vòng sang key kế tiếp khi gặp `HTTP 429` và tự reset Blacklist qua ngày mới, mặc định **`openai/gpt-oss-20b`** kèm nút tải model trực tiếp từ Groq, **14 Function Calling Tools** (loa, báo thức, nhắc việc & Home Assistant) siêu tiết kiệm token và lưu ngữ cảnh 6 lượt trong phiên.
     - **Tầng 3 (Tùy chọn)**: Dự phòng **Home Assistant Assist (`conversation/process`)** qua WebSocket.
   - **VBot Assistant Client**: Giao tiếp WebSocket thời gian thực với Loa chủ / VBot Server (`ws://<host>:<port><path>`), đồng bộ trạng thái, thu mic PCM 16kHz và phát phản hồi trợ lý; hỗ trợ thêm tùy chọn **Nguồn STT Phicomm R1 (Google Cloud STT)** gửi văn bản trực tiếp sang HTTP API VBot Server (cổng `5002`).
   - **Xiaozhi AI Client (`v2.2.6`)**: Kết nối trực tiếp máy chủ Xiaozhi với mã hóa Opus (`JNI libopus`), giải mã OPUS native của hệ thống Android (**`MediaCodec` `OMX.google.opus.decoder`**), bộ đệm `AudioTrack` ~256ms và luồng ưu tiên `THREAD_PRIORITY_AUDIO` cho âm thanh phản hồi mượt mà.
