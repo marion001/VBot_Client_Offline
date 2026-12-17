@@ -1,6 +1,6 @@
 ﻿# VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `16/12/2026` (Chế độ Nội bộ Phicomm R1: Google Cloud STT/TTS, Groq AI Multi-Key & Home Assistant WebSocket)
+- **Phiên bản phát hành hiện tại:** `17/12/2026` (Sửa lỗi phát YouTube SABR với NewPipeExtractor v0.27.1 + Chế độ Nội bộ Phicomm R1: Google Cloud STT/TTS, Groq AI & Home Assistant WebSocket)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `16/12/2026`)
+## 1. Các tính năng nổi bật (Phiên bản `17/12/2026`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **Chế độ Nội Bộ Phicomm R1 (`local` — Loa Thông Minh AI Độc Lập, không cần Server ngoài)**: Mở khóa khi bật **Google Cloud STT** (`filesDir/google_cloud_stt_sa.json` quyền `0600` bảo mật, hỗ trợ dùng chung JSON Google Cloud TTS hoặc API Key, Adaptive Noise-Floor VAD tự kết thúc câu sau ~0.8s, **Chế độ Hội Thoại** liên tục mặc định bật có lưu ngữ cảnh trong phiên). Gồm 3 tầng xử lý tối ưu tốc độ & token:
@@ -33,7 +33,7 @@
   - **AirPlay 1 (VBot AirPlay `12_11_2026-5.6.3`)**: Phát nhạc từ iPhone / iPad / Mac qua Wi-Fi (`shairport-sync` ARMv7 liên kết tĩnh chạy nội bộ trong APK: loa chưa root chạy AirPlay 1 cổng `5000`, loa đã root tự động chạy AirPlay 2). Tự kiểm tra & hỗ trợ tắt `EchoService` (`com.phicomm.speaker.player`) gây xung đột AirPlay 1 / DLNA và tốn ~155 MB RAM.
   - **Spotify Connect**: Phát nhạc trực tiếp từ ứng dụng Spotify trên điện thoại/máy tính qua Wi-Fi (`go-librespot v0.10.7` ARMv7 tĩnh, không cần root, hỗ trợ `96 / 160 / 320 kbps`, yêu cầu tài khoản Spotify Premium theo giao thức Spotify Connect). **Mặc định Tắt** để tiết kiệm 100% RAM nền; có công tắc **Bật / Tắt ngay trên WebUI (`:8081`)** và qua **Home Assistant (`spotify_active`)**, tự tạm dừng/giảm âm khi gọi Wakeup hoặc đọc TTS.
   - **Kho Nhạc Offline (`/sdcard/VBotMusic`) & Cảnh báo dung lượng**: Lưu trữ nhạc `.mp3` trực tiếp trên phân vùng `/mnt/internal_sd` (kiểm tra tự động phân vùng và luôn bảo vệ chừa trống tối thiểu `700 MB`), hiển thị thanh dung lượng `/sdcard` kèm **cảnh báo sắp đầy** ở cả Thông tin hệ thống và Kho nhạc, hỗ trợ **tìm lọc nhanh không dấu đệ quy cả các thư mục con theo đúng thư mục hiện hành trên thanh đường dẫn**, tạo/đổi tên/xóa thư mục, tải lên nhiều file `.mp3` kèm thanh tiến trình `%`, **tải xuống trực tiếp file âm thanh** (streaming 8KB không tốn RAM), **chọn nhiều bài nhạc (kể cả từ kết quả tìm kiếm xuyên thư mục) đưa thẳng vào Playlist bất kỳ hoặc phát các bài đã chọn**, phát từng bài hoặc phát đệ quy toàn bộ thư mục con. Các công cụ MCP tìm kiếm nhạc trên Xiaozhi tự động **ưu tiên phát nhạc Offline tại Local trước** khi tìm Zing MP3 / YouTube.
-  - Phát nhạc trực tiếp từ **URL âm thanh, YouTube (tìm kiếm & quản lý Playlist kèm ô lọc nhanh không dấu và nút đẩy bài Lên đầu / Lên / Xuống), Zing MP3**.
+  - Phát nhạc trực tiếp từ **URL âm thanh, YouTube (`NewPipeExtractor v0.27.1` vá SABR + OkHttp TLS + ưu tiên M4A/AAC cho Android 5.1.1, tìm kiếm & quản lý Playlist kèm ô lọc nhanh không dấu và nút đẩy bài Lên đầu / Lên / Xuống), Zing MP3**.
   - **Đài Radio Online (VOV1, VOV2, VOV3, VOV Giao Thông HN/HCM...)** tích hợp bộ chuyển tiếp luồng nội bộ (`local_stream_proxy`) tương thích hoàn toàn với Android 5.1 và cho phép thêm/sửa kênh tùy ý.
   - Tự động lưu và khôi phục vị trí nghe dở cho **Nhạc, Truyện / Podcast dài (>3 phút)**.
   - **Quản lý Nhiều Mạng Wi-Fi (Multi-WiFi), Wi-Fi Ưu Tiên & Đổi Tên Wi-Fi AP (Hotspot) Giữ Hậu Tố**: Quản lý danh sách các mạng Wi-Fi đã kết nối/đã lưu ngay trên WebUI, chọn **Wi-Fi kết nối ưu tiên #1** và áp dụng kết nối ngay hoặc xóa mạng cũ; hỗ trợ quét mạng Wi-Fi (kèm icon loading) và kết nối cả khi đang ở chế độ Hotspot (`192.168.43.1:8081`); khi mất kết nối mạng chính, loa **tự động dò và chuyển sang Wi-Fi ưu tiên / Wi-Fi đã lưu mạnh nhất** trước khi phải bật Hotspot dự phòng (`30–180s`), đồng thời tự dò lại Wi-Fi đã lưu mỗi `3 phút` trong lúc phát Hotspot (không ngắt khi có người đang mở WebUI trong `60s` gần nhất). Cho phép **đổi tiền tố tên Wi-Fi AP phát ra** (mặc định **`VBot_Phicomm_R1`**, ví dụ `VBot_Phicomm_R1_XXXX`) nhưng **luôn giữ nguyên hậu tố cố định cuối tên** để dễ phân biệt giữa nhiều loa Phicomm R1.
