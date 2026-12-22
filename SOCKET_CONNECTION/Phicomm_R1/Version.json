@@ -1,4 +1,4 @@
 {
-    "build_date":  "23/12/2026",
-    "description":  "Phiên bản 23/12/2026 (versionCode 40). WebUI cho phép chọn VBot hoặc chuyển lệnh nhà thông minh tới Home Assistant Assist. VBot rút gọn tên thiết bị khi phản hồi. Groq Whisper và Google TTS thử lại khi gặp lỗi DNS. Google Translate TTS lưu âm thanh vào bộ nhớ đệm và tránh chờ MediaPlayer khi tải thất bại."
+    "build_date":  "23/12/2026-1",
+    "description":  "Phiên bản 23/12/2026-1 (versionCode 41). Thêm lựa chọn Assist Agent, phòng mặc định, ghi nhớ ngữ cảnh, lệnh ghép và điều khiển nhóm có ngoại lệ. Hỗ trợ ngắt lời, giảm nhạc khi nghe, Whisper LAN, STT dự phòng và TTS ngoại tuyến nếu Android có giọng Việt. Bổ sung giám sát mạng, tùy chọn kết nối lại Wi-Fi, sao lưu cấu hình trên loa và kiểm tra chữ ký APK trước OTA. Nếu loa không tự cài được, hãy dùng bộ cài ADB."
 }
