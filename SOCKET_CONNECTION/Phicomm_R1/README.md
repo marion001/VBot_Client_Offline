@@ -1,6 +1,6 @@
-﻿# VBot Phicomm R1 Android Client
+# VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `17/12/2026-1` (Groq Whisper STT miễn phí, HA WebSocket toàn diện + Alias JSON, Báo thức/Nhắc việc giọng nói & Cache TTS 0ms)
+- **Phiên bản phát hành hiện tại:** `23/12/2026` (Chọn VBot hoặc Home Assistant Assist, rút gọn tên thiết bị và cải thiện xử lý lỗi mạng khi nghe, nói)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Các tính năng nổi bật (Phiên bản `17/12/2026-1`)
+## 1. Các tính năng nổi bật (Phiên bản `23/12/2026`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **Chế độ Nội Bộ Phicomm R1 (`local` — Loa Thông Minh AI Độc Lập, không cần Server ngoài)**: Mở khóa khi bật **STT Phicomm R1**, cho phép chọn 1 trong 2 nguồn (tự ẩn/hiện cấu hình tương ứng): **Google Cloud STT** (`filesDir/google_cloud_stt_sa.json` quyền `0600`, dùng chung JSON TTS hoặc API Key) hoặc **Groq Whisper STT miễn phí** (`whisper-large-v3-turbo` / `whisper-large-v3`, dùng chung danh sách API Key ở mục Trợ Lý AI Groq, tích hợp chống ảo giác Whisper), kết hợp Adaptive Noise-Floor VAD tự kết thúc câu sau ~0.8s, **Chế độ Hội Thoại** liên tục có lưu ngữ cảnh phiên và **Cache TTS cục bộ 0ms** (LRU 60 file / 6 MB) giúp phản hồi quen thuộc phát tức thì và tiết kiệm quota TTS. Gồm 3 tầng xử lý tối ưu tốc độ & token:
