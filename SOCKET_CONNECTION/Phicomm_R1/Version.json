@@ -1,5 +1,5 @@
 {
-    "build_date":  "23/12/2026-2",
-    "description":  "Phiên bản 23/12/2026-2 (versionCode 42). Bổ sung lọc gọi nhầm, đọc phản hồi Groq theo câu, điều khiển Home Assistant theo phòng, chuyển tiếp nhạc, tùy chọn WebUI nâng cao, phục hồi micro, kiểm tra SHA-256 khi cập nhật và phối hợp nhiều loa. Nếu Android không cho phép tự cài, hãy dùng bộ cài ADB.",
-    "sha256":  "46CCB9FCEEA0900E7DDD79FFA5460DD6214B31EF805913261B41AB45AF9D7C20"
+    "build_date":  "23/12/2026-4",
+    "description":  "Phiên bản 23/12/2026-4 (versionCode 44). Bổ sung giám sát mạng thông minh, chu kỳ tùy chỉnh và thống kê mất Internet trong 24 giờ. Chuyển các tùy chọn nâng cao vào từng thẻ chức năng trên WebUI, hỗ trợ lưu riêng từng nhóm. Nhấn Ctrl + F5 nếu trình duyệt vẫn hiển thị giao diện cũ.",
+    "sha256":  "37996B72E0738D3813F99AEAFDCEB63D8102DC9CB5AEE0D81B04775D7AFCDEC0"
 }
