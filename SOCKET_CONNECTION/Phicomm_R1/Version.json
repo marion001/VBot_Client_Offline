@@ -1,4 +1,5 @@
 {
-    "build_date":  "23/12/2026-1",
-    "description":  "Phiên bản 23/12/2026-1 (versionCode 41). Thêm lựa chọn Assist Agent, phòng mặc định, ghi nhớ ngữ cảnh, lệnh ghép và điều khiển nhóm có ngoại lệ. Hỗ trợ ngắt lời, giảm nhạc khi nghe, Whisper LAN, STT dự phòng và TTS ngoại tuyến nếu Android có giọng Việt. Bổ sung giám sát mạng, tùy chọn kết nối lại Wi-Fi, sao lưu cấu hình trên loa và kiểm tra chữ ký APK trước OTA. Nếu loa không tự cài được, hãy dùng bộ cài ADB."
+    "build_date":  "23/12/2026-2",
+    "description":  "Phiên bản 23/12/2026-2 (versionCode 42). Bổ sung lọc gọi nhầm, đọc phản hồi Groq theo câu, điều khiển Home Assistant theo phòng, chuyển tiếp nhạc, tùy chọn WebUI nâng cao, phục hồi micro, kiểm tra SHA-256 khi cập nhật và phối hợp nhiều loa. Nếu Android không cho phép tự cài, hãy dùng bộ cài ADB.",
+    "sha256":  "46CCB9FCEEA0900E7DDD79FFA5460DD6214B31EF805913261B41AB45AF9D7C20"
 }
