@@ -1,5 +1,7 @@
 # Build và nạp ESP32-S3 N16R8
 
+**Bản 27/12/2026** · [Chọn firmware theo biến thể](../../README.md). Khi cập nhật cùng biến thể qua OTA, chỉ nạp `firmware.bin` và giữ nguyên LittleFS. Cập nhật VBot chủ để sử dụng điều khiển âm lượng và phát nhạc theo loa nhận lệnh.
+
 | Môi trường PlatformIO | Nhận diện từ khóa tại thiết bị | LittleFS |
 | --- | --- | --- |
 | **esp32s3-n16r8-microwakeword** (mặc định) | microWakeWord v2, 7 model tích hợp | 0x810000, 0x7E0000 byte |

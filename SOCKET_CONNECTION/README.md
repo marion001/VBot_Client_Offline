@@ -1,6 +1,23 @@
-# ESP32 VBot Socket Client (Làm Client Cho Loa Chủ Đang Chạy VBot Assistant)
+# VBot Client qua WebSocket · 27/12/2026
 
-## Có thể sử dụng ESP32 hoặc Loa PhicommR1 làm CLient Tương Ứng Theo Từng Thư Mục
+## Chọn bản cài đặt
+
+| Thiết bị và cách đánh thức | Gói cài đặt | Thông tin OTA |
+| --- | --- | --- |
+| [ESP32-S3 N16R8 tiêu chuẩn · Đánh thức qua máy chủ](ESP32S3_N16R8/README.md) | [Tải firmware.bin](ESP32S3_N16R8/bin/firmware.bin) | [Version.json](ESP32S3_N16R8/Version.json) |
+| [ESP32-S3 N16R8 microWakeWord v2 · Đánh thức trên loa](ESP32S3_N16R8_MicroWakeWord/README.md) | [Tải firmware.bin](ESP32S3_N16R8_MicroWakeWord/bin/firmware.bin) | [Version.json](ESP32S3_N16R8_MicroWakeWord/Version.json) |
+| [ESP32-S3 N16R8 WakeNet9 · Đánh thức trên loa](ESP32S3_N16R8_WakeNet/README.md) | [Tải firmware.bin](ESP32S3_N16R8_WakeNet/bin/firmware.bin) | [Version.json](ESP32S3_N16R8_WakeNet/Version.json) |
+| [Phicomm R1 · Android · versionCode 45](Phicomm_R1/README.md) | [Tải APK](Phicomm_R1/apk/PhicommR1_VBotClient.apk) | [Version.json](Phicomm_R1/Version.json) |
+
+## Điều khiển loa nhận lệnh
+
+Cập nhật VBot chủ và client để cả hai hỗ trợ [điều khiển qua WebSocket](README_Socket.md). Nếu máy chủ vẫn chạy bản cũ, lệnh âm lượng có thể tác động đến loa chủ.
+
+1. Chọn chế độ kết nối VBot Server và kiểm tra địa chỉ máy chủ trong WebUI của loa.
+2. Nói “Đặt âm lượng 40%”, sau đó “Tăng âm lượng”. Loa nhận lệnh sẽ chuyển lên 50%. Kiểm tra loa chủ vẫn giữ âm lượng cũ.
+3. Yêu cầu phát một bài hát, radio hoặc podcast. Khi không chỉ định loa khác, client phát đường dẫn do máy chủ gửi về. Với R1, bật tùy chọn phát nhạc.
+
+## Lưu ý khi nạp ESP32
 
 Lưu ý quan trọng: bootloader ESP32 dùng offset `0x1000`, còn bootloader ESP32-S3 dùng offset `0x0000`. Không dùng chung offset giữa hai dòng chip.
 
@@ -8,7 +25,7 @@ WebUI có thể chọn khởi chạy kết nối máy chủ VBot hoặc chạy �
 
 Client ESP32 cho `Streaming.py` khi server đặt `connection_protocol = "socket"`.
 
-- [Hướng dẫn flash fimware Client](README_FLASH.md)
+- [Hướng dẫn nạp firmware Client](README_FLASH.md)
 - [Trang Chính VBot Assistant (Loa Chủ)](https://github.com/marion001/VBot_Offline)
 ## Chọn và nhập liệu đúng theo bảng sau khi nạp bằng Espressif Flash Download Tool
 

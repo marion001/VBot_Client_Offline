@@ -1,5 +1,7 @@
 # VBot Socket Client cho ESP32-S3 N16R8
 
+**Bản 27/12/2026** · [Tải bản đã build](../../README.md) · [Giao thức điều khiển âm lượng và phát nhạc](../../README_Socket.md)
+
 Firmware VBot Client dành cho **ESP32-S3 N16R8**, với 16 MB flash và 8 MB PSRAM Octal. Xem [hướng dẫn build, phân vùng và chân GPIO](README_FLASH.md).
 
 ## Module Thu Âm Thanh Bluetooth A2DP (ESP32 Thường)

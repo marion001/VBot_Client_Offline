@@ -52,7 +52,7 @@
 
 #define VBOT_I2S_COMM_FORMAT I2S_COMM_FORMAT_STAND_I2S
 
-static const char *VBOT_CLIENT_VERSION = "13/12/2026-3";
+static const char *VBOT_CLIENT_VERSION = "27/12/2026";
 static constexpr uint16_t DEFAULT_VBOT_API_PORT = 5002;
 #ifndef VBOT_BUILD_TARGET
 #define VBOT_BUILD_TARGET "ESP32S3_N16R8"
@@ -3820,6 +3820,8 @@ static void sendClientConfig(bool createNewSession = true) {
 }
 
 //Nhận dữ liệu trả về tự máy chủ VBot, bao gồm cả các sự kiện trạng thái và chunk PCM thô
+static void mqttSetVolume(int value);
+
 static void handleJsonMessage(uint8_t *payload, size_t length) {
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, payload, length);
@@ -3833,6 +3835,18 @@ static void handleJsonMessage(uint8_t *payload, size_t length) {
     return;
   }
   const char *process = doc["processing_process"] | "";
+  if (!strcmp(process, "waiting_to_wake_up") || !strcmp(process, "continue_wake_up")) {
+    if (doc["client_volume"].is<int>()) {
+      int level = doc["client_volume"].as<int>();
+      if (level >= 0 && level <= 100) mqttSetVolume(level);
+    } else if (doc["client_volume_delta"].is<int>()) {
+      int delta = doc["client_volume_delta"].as<int>();
+      if (delta >= -100 && delta <= 100) {
+        int level = (int)cfg.volume + delta;
+        mqttSetVolume(constrain(level, 0, 100));
+      }
+    }
+  }
   if (!strcmp(process, "pcm_raw_audio")) {
     pendingPcmMeta.clear();
     pendingPcmMeta.set(doc);

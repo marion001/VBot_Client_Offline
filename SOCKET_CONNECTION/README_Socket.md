@@ -1,5 +1,25 @@
 # VBot Streaming Socket Protocol
 
+## Điều khiển âm thanh trên client từ bản 27/12/2026
+
+Ở chế độ xử lý chính, server gửi các trường tùy chọn trong phản hồi cuối của phiên WebSocket đã nhận yêu cầu. Trường bị thiếu giữ nguyên mức âm lượng. Giá trị `0` là mức âm lượng hợp lệ.
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `client_volume` | Mức tuyệt đối từ 0 đến 100. Ưu tiên hơn mức thay đổi tương đối. |
+| `client_volume_delta` | Số điểm phần trăm cộng vào mức hiện tại của client. Một lệnh tăng hoặc giảm tương ứng +10 hoặc −10. Kết quả giới hạn trong 0–100. |
+| `client_media` | Khi là `true`, đường dẫn `tts_audio` dùng để phát nội dung trên client. |
+
+Ví dụ hai phản hồi độc lập cho lệnh giảm âm lượng và phát nội dung.
+
+```json
+{"processing_process":"waiting_to_wake_up","client_volume_delta":-10,"tts_audio":null}
+```
+
+```json
+{"processing_process":"waiting_to_wake_up","client_media":true,"tts_audio":"https://example.org/audio.mp3"}
+```
+
 Tài liệu này mô tả cơ chế Client kết nối tới máy chủ VBot Streaming Server khi `connection_protocol` là `socket`.
 
 File Server liên quan: `Streaming`

@@ -1,5 +1,13 @@
 # ESP32-S3 N16R8 microWakeWord v2 (On-Device Hotword)
 
+## Bản 27/12/2026
+
+ESP32-S3 N16R8 microWakeWord v2 · Đánh thức trên loa. [Tải firmware](bin/firmware.bin) · [Thông tin OTA](Version.json) · [Hướng dẫn nạp](../README_FLASH.md)
+
+Nếu loa đang chạy đúng biến thể `ESP32S3_N16R8_MicroWakeWord`, chọn **Firmware** trong trang OTA và tải lên `firmware.bin`. Giữ nguyên LittleFS. Khi đổi biến thể, hãy kiểm tra bảng phân vùng và model theo hướng dẫn nạp.
+
+Cập nhật VBot chủ trước khi thử. Ở chế độ kết nối máy chủ, nói “Đặt âm lượng 40%”, “Tăng âm lượng” hoặc “Giảm âm lượng”. Mỗi lần tăng hoặc giảm thay đổi 10 điểm phần trăm trên loa nhận lệnh. Khi yêu cầu nhạc, radio hoặc podcast, loa nhận đường dẫn từ VBot và tự phát.
+
 Phiên bản mặc định dành cho board **ESP32-S3 N16R8** (16MB QIO Flash, 8MB Octal PSRAM) tích hợp nhận diện từ khóa đánh thức ngoại tuyến trực tiếp trên chip bằng **microWakeWord v2 (TensorFlow Lite Micro + ESP-NN SIMD)**.
 
 - **Environment PlatformIO**: `esp32s3-n16r8-microwakeword`

@@ -1,5 +1,5 @@
 {
-    "build_date":  "23/12/2026-4",
-    "description":  "Phiên bản 23/12/2026-4 (versionCode 44). Bổ sung giám sát mạng thông minh, chu kỳ tùy chỉnh và thống kê mất Internet trong 24 giờ. Chuyển các tùy chọn nâng cao vào từng thẻ chức năng trên WebUI, hỗ trợ lưu riêng từng nhóm. Nhấn Ctrl + F5 nếu trình duyệt vẫn hiển thị giao diện cũ.",
-    "sha256":  "37996B72E0738D3813F99AEAFDCEB63D8102DC9CB5AEE0D81B04775D7AFCDEC0"
+    "build_date": "27/12/2026",
+    "description": "Phicomm R1 · Android · versionCode 45. Cài đè APK để giữ cấu hình. Đặt âm lượng 0–100% hoặc tăng, giảm 10 điểm phần trăm trên loa nhận lệnh. Phát nhạc, radio và podcast trên chính loa đó qua WebSocket. Cần cập nhật VBot chủ để hỗ trợ điều khiển theo phiên.",
+    "sha256": "eab8a5487a0615531944df43fb6184410749f5992f16d82069d81cc07bfeeddf"
 }
