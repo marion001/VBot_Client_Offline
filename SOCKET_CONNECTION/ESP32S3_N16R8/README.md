@@ -1,6 +1,8 @@
 # ESP32-S3 N16R8
 
-## Bản 27/12/2026
+## Bản 29/12/2026
+
+Khi dùng VBot Server tương thích, bạn có thể nhận cuộc gọi Intercom bằng cách nhấn ngắn nút đánh thức khi có lời mời. Nhấn giữ để từ chối. Khi điều khiển nhạc qua WebSocket, loa gửi trạng thái phát, vị trí bài hát, bộ nhớ trống và mức tín hiệu Wi-Fi về máy chủ.
 
 ESP32-S3 N16R8 tiêu chuẩn · Đánh thức qua máy chủ. [Tải firmware](bin/firmware.bin) · [Thông tin OTA](Version.json) · [Hướng dẫn nạp](../README_FLASH.md)
 

@@ -52,7 +52,7 @@
 
 #define VBOT_I2S_COMM_FORMAT I2S_COMM_FORMAT_STAND_I2S
 
-static const char *VBOT_CLIENT_VERSION = "27/12/2026";
+static const char *VBOT_CLIENT_VERSION = "29/12/2026";
 static constexpr uint16_t DEFAULT_VBOT_API_PORT = 5002;
 #ifndef VBOT_BUILD_TARGET
 #define VBOT_BUILD_TARGET "ESP32S3_N16R8"
@@ -447,7 +447,46 @@ AudioFileSource *mp3File = nullptr;
 AudioFileSource *mp3RawFile = nullptr;
 static volatile uint16_t currentAudioPeak = 0;
 
+// Single writer downloads a bounded mono clip. Only the DAC task consumes it.
+static std::atomic<uint32_t> mediaClockMs{0}, mediaGeneration{0};
+static std::atomic<bool> clipLoading{false};
+static std::atomic<uint32_t> clipSamples{0};
+static int16_t *clipData = nullptr;
+static std::atomic<bool> clipReady{false};
+static std::atomic<uint32_t> clipGeneration{0};
+static uint32_t clipPhase = 0;
+static constexpr size_t clipCapacity = 16000 * 2 * 45;
+struct ClipJob { String url; uint32_t generation; };
+static void fetchAnnouncement(void *arg) {
+  auto *job = static_cast<ClipJob *>(arg);
+  {
+    HTTPClient http;
+    http.setTimeout(4000);
+    http.setConnectTimeout(2000);
+    if (http.begin(job->url) && http.GET() == 200) {
+      const int bytes = http.getSize();
+      if (bytes > 0 && !(bytes & 1) && size_t(bytes) <= clipCapacity) {
+        if (!clipData) clipData = (int16_t *)ps_malloc(clipCapacity);
+        clipReady.store(clipData != nullptr);
+        auto *stream = http.getStreamPtr();
+        if (clipData && stream &&
+            stream->readBytes((char*)clipData, bytes) == size_t(bytes) &&
+            mediaGeneration.load() == job->generation && mp3RunningFlag) {
+          clipGeneration.store(job->generation);
+          clipPhase = 0;
+          clipSamples.store(bytes / 2);
+        }
+      }
+    }
+    http.end();
+  }
+  delete job;
+  clipLoading.store(false);
+  vTaskDelete(nullptr);
+}
+
 class AudioOutputVBotAEC : public AudioOutputI2S {
+  uint64_t playedQ16 = 0;
 private:
   int16_t aecChunk[128];
   size_t aecChunkCount = 0;
@@ -503,6 +542,17 @@ public:
   }
 
   virtual bool ConsumeSample(int16_t sample[2]) override {
+    int16_t out[2] = {sample[0],sample[1]};
+    uint32_t count = isFlushing ? 0 : clipSamples.load();
+    if (count && clipGeneration.load()!=mediaGeneration.load()) {
+      clipSamples.store(0);
+      count=0;
+    }
+    if (count && (clipPhase >> 12) < count) {
+      int32_t voice = clipData[clipPhase >> 12];
+      for (int i=0;i<2;i++) out[i] = int16_t(out[i]/4 + voice*3/4);
+    }
+    sample = out;
     int32_t s0 = abs((int32_t)sample[0]);
     int32_t s1 = abs((int32_t)sample[1]);
     uint16_t p = (uint16_t)(s0 > s1 ? s0 : s1);
@@ -529,7 +579,17 @@ public:
         }
       }
     }
-    return AudioOutputI2S::ConsumeSample(sample);
+    if (!AudioOutputI2S::ConsumeSample(sample)) return false;
+    if (!isFlushing && currentHz > 0) {
+      playedQ16 += (resampleStep + 8) >> 4;
+      if ((playedQ16 >> 16) != mediaClockMs.load(std::memory_order_relaxed))
+        mediaClockMs.store(playedQ16 >> 16, std::memory_order_relaxed);
+      if (count) {
+        clipPhase += (resampleStep + 8) >> 4;
+        if ((clipPhase >> 12) >= count) clipSamples.store(0);
+      }
+    }
+    return true;
   }
 
   virtual void flush() override {
@@ -566,6 +626,7 @@ struct LedApiBody {
   char data[513] = {0};
 };
 String currentAudioUrl;
+static std::atomic<bool> socketPaused{false};
 String currentMqttMediaTitle;
 String currentMqttMediaCover;
 String currentGoogleTtsText;
@@ -639,6 +700,8 @@ volatile uint32_t testLedUntilMs = 0;
 volatile bool wakeSkipRequest = false;
 volatile bool stopRecordingRequested = false;
 bool pendingPcmBinary = false;
+static volatile uint32_t intercomInvite=0, intercomDeadline=0;
+static volatile int32_t intercomAnswer=0;
 JsonDocument pendingPcmMeta;
 bool pcmRawReceiveLogged = false;
 bool localDingAvailable = false;
@@ -2711,6 +2774,10 @@ static void installSilentDac() {
 }
 
 static void stopMp3(bool keepSilentDac) {
+  mediaGeneration.fetch_add(1);
+  clipSamples.store(0);
+  mediaClockMs.store(0);
+  socketPaused.store(false);
   mp3RunningFlag = false;
   __sync_synchronize();
   vbotPlaybackPending = false;
@@ -3764,7 +3831,7 @@ static void dacTask(void *) {
     }
     if (mp3 && mp3->isRunning()) {
       bool aborted = audioAbortRequested.load(std::memory_order_acquire);
-      if (aborted || !mp3->loop()) {
+      if (aborted || (!socketPaused.load() && !mp3->loop())) {
         stopMp3(!aborted);
         lockMediaState();
         currentAudioUrl = "";
@@ -3810,6 +3877,9 @@ static void sendClientConfig(bool createNewSession = true) {
   }
   JsonDocument doc;
   doc["session_id"] = activeSessionId;
+  doc["control_version"] = 1;
+  doc["intercom_buttons"]=true;
+  doc["client_build"] = VBOT_CLIENT_VERSION;
   doc["client_name"] = cfg.clientName;
   doc["working_mode"] = cfg.workingMode;
   doc["conversation_mode"] = cfg.conversationMode;
@@ -3835,7 +3905,42 @@ static void handleJsonMessage(uint8_t *payload, size_t length) {
     return;
   }
   const char *process = doc["processing_process"] | "";
-  if (!strcmp(process, "waiting_to_wake_up") || !strcmp(process, "continue_wake_up")) {
+  if (!strcmp(process,"intercom_invite")) {
+    intercomDeadline=millis()+25000;
+    intercomInvite=doc["token"] | 0U;
+    return;
+  }
+  bool remoteControl = !strcmp(process, "client_control");
+  bool controlAccepted = true;
+  if (remoteControl || !strcmp(process, "waiting_to_wake_up") || !strcmp(process, "continue_wake_up")) {
+    const char *action = doc["music_action"] | "";
+    if (!strcmp(action, "stop")) stopAudioPlaybackAndWait(true);
+    else if (!strcmp(action, "resume")) socketPaused.store(false);
+    else if (!strcmp(action, "pause")) {
+      lockMediaState();
+      if (currentAudioUrl.length()) socketPaused.store(true);
+      unlockMediaState();
+    }
+    else if (remoteControl && !strcmp(action, "play")) controlAccepted=playMp3Url(doc["music_url"] | "");
+    else if (remoteControl && !strcmp(action, "announce")) {
+      String url = doc["music_url"] | "";
+      controlAccepted = false;
+      lockCfg();
+      String origin = String("http://") + cfg.serverHost + "/assets/sound/";
+      unlockCfg();
+      if (url.startsWith(origin) && url.endsWith(".pcm") && url.indexOf("..")<0 &&
+          psramFound() && mp3RunningFlag && !socketPaused.load() &&
+          !clipLoading.exchange(true)) {
+        if (clipSamples.load()) {
+          clipLoading.store(false);
+        } else {
+        auto *job = new(std::nothrow) ClipJob{url,mediaGeneration.load()};
+        if (job && xTaskCreate(fetchAnnouncement,"clip",6144,job,1,nullptr)==pdPASS)
+          controlAccepted = true;
+        else { delete job; clipLoading.store(false); }
+        }
+      }
+    }
     if (doc["client_volume"].is<int>()) {
       int level = doc["client_volume"].as<int>();
       if (level >= 0 && level <= 100) mqttSetVolume(level);
@@ -3846,6 +3951,29 @@ static void handleJsonMessage(uint8_t *payload, size_t length) {
         mqttSetVolume(constrain(level, 0, 100));
       }
     }
+  }
+  if (remoteControl) {
+    JsonDocument reply;
+    reply["event"] = "client_state";
+    reply["accepted"] = controlAccepted;
+    reply["pcm_overlay"] = psramFound() && (clipReady.load() || ESP.getMaxAllocPsram() >= clipCapacity);
+    reply["position_ms"] = mediaClockMs.load();
+    reply["local_seek"] = true;
+    reply["heap_free"] = ESP.getFreeHeap();
+    reply["psram_free"] = ESP.getFreePsram();
+    reply["uptime_ms"] = millis();
+    if (WiFi.isConnected()) reply["rssi"] = WiFi.RSSI();
+    reply["request_id"] = doc["request_id"] | "";
+    lockCfg();
+    reply["volume"] = cfg.volume;
+    unlockCfg();
+    lockMediaState();
+    reply["playback"] = !currentAudioUrl.length() ? "idle" : socketPaused.load() ? "paused" : "playing";
+    unlockMediaState();
+    String report;
+    serializeJson(reply, report);
+    ws.sendTXT(report);
+    return;
   }
   if (!strcmp(process, "pcm_raw_audio")) {
     pendingPcmMeta.clear();
@@ -4007,7 +4135,9 @@ static void wsEvent(WStype_t type, uint8_t *payload, size_t length) {
       setLedEffect(idleLedEffect());
       sendClientConfig();
       break;
-    case WStype_DISCONNECTED: {
+    case WStype_DISCONNECTED:
+      intercomInvite=0;
+      intercomAnswer=0; {
       ws.resetPendingMicFrame();
       wsReady = false;
       wsBackpressureSinceMs = 0;
@@ -4088,6 +4218,17 @@ static void websocketTask(void *) {
     if (clientConfigSyncRequested && wsReady) {
       clientConfigSyncRequested = false;
       sendClientConfig(false);
+    }
+    if (intercomAnswer && wsReady) {
+      int32_t answer=intercomAnswer;
+      intercomAnswer=0;
+      JsonDocument reply;
+      reply["type"]="intercom_answer";
+      reply["token"]=answer>0?answer:-answer;
+      reply["accept"]=answer>0;
+      String packet;
+      serializeJson(reply,packet);
+      ws.sendTXT(packet);
     }
     if (stopRecordingRequested && wsReady) {
       stopRecordingRequested = false;
@@ -6426,6 +6567,13 @@ static void handleVolumeButton(ButtonRuntime &state, int pin, int delta, const c
 }
 
 static void handleButton(ButtonRuntime &state, int pin, void (*shortAction)(), const char *longActionName, void (*fallbackLongAction)(), const char *doubleActionName, const char *btnDesc, bool activeHigh = false) {
+  auto replyIntercom=[&](bool accept) {
+    uint32_t token=intercomInvite;
+    if(shortAction!=wakeShortPress || !token || token>2147483647U || deadlineReached(intercomDeadline)) return false;
+    intercomInvite=0;
+    intercomAnswer=accept?(int32_t)token:-(int32_t)token;
+    return true;
+  };
   if (pin < 0) return;
   uint32_t now = millis();
   bool raw = (digitalRead(pin) == (activeHigh ? HIGH : LOW));
@@ -6456,7 +6604,7 @@ static void handleButton(ButtonRuntime &state, int pin, void (*shortAction)(), c
           } else {
             state.clickCount = 0;
             state.releaseMs = 0;
-            if (shortAction) shortAction();
+            if (shortAction && !replyIntercom(true)) shortAction();
           }
         } else {
           state.clickCount = 0;
@@ -6470,7 +6618,7 @@ static void handleButton(ButtonRuntime &state, int pin, void (*shortAction)(), c
     if (now - state.releaseMs >= 280) {
       state.clickCount = 0;
       state.releaseMs = 0;
-      if (shortAction) shortAction();
+      if (shortAction && !replyIntercom(true)) shortAction();
     }
   }
 
@@ -6478,6 +6626,7 @@ static void handleButton(ButtonRuntime &state, int pin, void (*shortAction)(), c
     state.longFired = true;
     state.clickCount = 0;
     state.releaseMs = 0;
+    if (replyIntercom(false)) return;
     if (longActionName && longActionName[0] && strcmp(longActionName, "none") != 0) {
       executeConfiguredButtonAction(longActionName, btnDesc);
     } else if (fallbackLongAction) {

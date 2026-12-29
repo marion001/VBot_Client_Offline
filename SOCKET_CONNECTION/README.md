@@ -1,4 +1,8 @@
-# VBot Client qua WebSocket · 27/12/2026
+# VBot Client qua WebSocket · 29/12/2026
+
+## ESP32-S3 ngày 29/12/2026
+
+Khi dùng VBot Server tương thích, bạn có thể nhận cuộc gọi Intercom bằng cách nhấn ngắn nút đánh thức khi có lời mời. Nhấn giữ để từ chối. Khi điều khiển nhạc qua WebSocket, loa gửi trạng thái phát, vị trí bài hát, bộ nhớ trống và mức tín hiệu Wi-Fi về máy chủ.
 
 ## Chọn bản cài đặt
 

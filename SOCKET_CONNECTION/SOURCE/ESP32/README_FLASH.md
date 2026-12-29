@@ -1,6 +1,8 @@
 # Build và nạp ESP32-S3 N16R8
 
-**Bản 27/12/2026** · [Chọn firmware theo biến thể](../../README.md). Khi cập nhật cùng biến thể qua OTA, chỉ nạp `firmware.bin` và giữ nguyên LittleFS. Cập nhật VBot chủ để sử dụng điều khiển âm lượng và phát nhạc theo loa nhận lệnh.
+Khi dùng VBot Server tương thích, bạn có thể nhận cuộc gọi Intercom bằng cách nhấn ngắn nút đánh thức khi có lời mời. Nhấn giữ để từ chối. Khi điều khiển nhạc qua WebSocket, loa gửi trạng thái phát, vị trí bài hát, bộ nhớ trống và mức tín hiệu Wi-Fi về máy chủ.
+
+**Bản 29/12/2026** · [Chọn firmware theo biến thể](../../README.md). Khi cập nhật cùng biến thể qua OTA, chỉ nạp `firmware.bin` và giữ nguyên LittleFS. Cập nhật VBot chủ để sử dụng điều khiển âm lượng và phát nhạc theo loa nhận lệnh.
 
 | Môi trường PlatformIO | Nhận diện từ khóa tại thiết bị | LittleFS |
 | --- | --- | --- |

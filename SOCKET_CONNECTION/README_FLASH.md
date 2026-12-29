@@ -1,6 +1,6 @@
 # Build và nạp ESP32-S3 N16R8
 
-**Bản 27/12/2026** · [Chọn firmware theo biến thể](README.md). Khi cập nhật cùng biến thể qua OTA, chỉ nạp `firmware.bin` và giữ nguyên LittleFS. Cập nhật VBot chủ để sử dụng điều khiển âm lượng và phát nhạc theo loa nhận lệnh.
+**Bản 29/12/2026** · [Chọn firmware theo biến thể](README.md). Khi cập nhật cùng biến thể qua OTA, chỉ nạp `firmware.bin` và giữ nguyên LittleFS. Cập nhật VBot chủ để sử dụng điều khiển âm lượng và phát nhạc theo loa nhận lệnh.
 
 | Môi trường PlatformIO | Nhận diện từ khóa tại thiết bị | LittleFS |
 | --- | --- | --- |

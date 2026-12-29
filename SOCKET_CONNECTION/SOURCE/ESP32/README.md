@@ -1,6 +1,8 @@
 # VBot Socket Client cho ESP32-S3 N16R8
 
-**Bản 27/12/2026** · [Tải bản đã build](../../README.md) · [Giao thức điều khiển âm lượng và phát nhạc](../../README_Socket.md)
+Khi dùng VBot Server tương thích, bạn có thể nhận cuộc gọi Intercom bằng cách nhấn ngắn nút đánh thức khi có lời mời. Nhấn giữ để từ chối. Khi điều khiển nhạc qua WebSocket, loa gửi trạng thái phát, vị trí bài hát, bộ nhớ trống và mức tín hiệu Wi-Fi về máy chủ.
+
+**Bản 29/12/2026** · [Tải bản đã build](../../README.md) · [Giao thức điều khiển âm lượng và phát nhạc](../../README_Socket.md)
 
 Firmware VBot Client dành cho **ESP32-S3 N16R8**, với 16 MB flash và 8 MB PSRAM Octal. Xem [hướng dẫn build, phân vùng và chân GPIO](README_FLASH.md).
 
@@ -55,7 +57,7 @@ Dành riêng cho việc nâng cấp loa VBot Client thành một chiếc loa Blu
 - **Đồng bộ toàn diện MQTT Home Assistant**: Xuất bản tự động các cảm biến Bluetooth (`sensor/bluetooth_connection`, `sensor/bluetooth_device_name`, `sensor/bluetooth_playing`, `sensor/bluetooth_title`, `sensor/bluetooth_artist`, `sensor/bluetooth_album`, `sensor/bluetooth_enabled`) và entity `media_player` chuẩn Home Assistant.
 - **Nhận diện từ khóa đánh thức trên thiết bị**: Firmware WakeNet dùng ESP-SR. Bản microWakeWord v2 dành cho ESP32-S3 có PSRAM. Khi chọn nhận diện trên thiết bị, client ngừng gửi âm thanh chờ hotword đến máy chủ và vẫn cần kết nối WebSocket để mở phiên thu lệnh.
 - **Tab WebUI `Cấu Hình Hotword WakeUP`**: Chọn chế độ đánh thức và từ khóa của engine đang có trong firmware. Bản WakeNet có 4 từ khóa chuẩn (*Hi Lily, Alexa, Sophia, Jarvis*) và tối đa 5 slot tùy chỉnh (`.bin`). Bản microWakeWord v2 có 7 model nhúng sẵn.
-- **Kho 18 mẫu Hotword WakeNet9 có sẵn**: Tải về miễn phí tại thư mục [ESP_WakeNet_Hotword_Sample](ESP_WakeNet_Hotword_Sample).
+- **Kho 18 mẫu Hotword WakeNet9 có sẵn**: Tải về miễn phí tại thư mục [ESP_WakeNet_Hotword_Sample](../../ESP_WakeNet_Hotword_Sample).
 - **Cơ chế bảo vệ Hotword an toàn**: 4 Hotword mặc định được lưu trên phân vùng Flash và khóa cố định; người dùng chỉ có thể xóa các Hotword do chính mình tải lên.
 - **Tùy chọn bản chuẩn (`esp32s3-n16r8`)**: Dành cho người dùng không cần WakeNet On-Device, tối ưu dung lượng phân vùng LittleFS lên trọn vẹn 8MB cho WebUI và các file tài nguyên âm thanh.
 
