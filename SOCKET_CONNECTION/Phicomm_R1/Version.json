@@ -1,5 +1,5 @@
 {
-    "build_date": "27/12/2026",
-    "description": "Phicomm R1 · Android · versionCode 45. Cài đè APK để giữ cấu hình. Đặt âm lượng 0–100% hoặc tăng, giảm 10 điểm phần trăm trên loa nhận lệnh. Phát nhạc, radio và podcast trên chính loa đó qua WebSocket. Cần cập nhật VBot chủ để hỗ trợ điều khiển theo phiên.",
-    "sha256": "eab8a5487a0615531944df43fb6184410749f5992f16d82069d81cc07bfeeddf"
+    "build_date":  "29/12/2026",
+    "description":  "Phicomm R1 · Android · versionCode 50. Bổ sung chế độ chuyển toàn bộ câu lệnh tới Assist, cải thiện nhận lệnh tùy chỉnh như “Máy lạnh 27”, thêm micro thích ứng và hiển thị mức micro trực tiếp. Cài đè để giữ cấu hình.",
+    "sha256":  "314ea455a3e51f5f354cc046e2d71f60369935fc6f7df62877fafe5a7bea37c4"
 }
