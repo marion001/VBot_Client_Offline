@@ -1,6 +1,6 @@
 # VBot Phicomm R1 Android Client
 
-- **Phiên bản phát hành hiện tại:** `29/12/2026` (versionCode 50) · [Hướng dẫn bản 50](R1_29-12-2026.md) · [Hướng dẫn bản 45](R1_27-12-2026.md) · [Hướng dẫn bản 44](R1_23-12-2026-4.md) · [Bản 42](R1_23-12-2026-2.md) · [Bản 41](R1_23-12-2026-1.md)
+- **Phiên bản phát hành hiện tại:** `30/12/2026` (versionCode 51) · [Hướng dẫn bản 51](R1_30-12-2026.md) · [Hướng dẫn bản 50](R1_29-12-2026.md) · [Hướng dẫn bản 45](R1_27-12-2026.md) · [Hướng dẫn bản 44](R1_23-12-2026-4.md) · [Bản 42](R1_23-12-2026-2.md) · [Bản 41](R1_23-12-2026-1.md)
 - **Tên gói cài đặt:** `PhicommR1_VBotClient.apk` (`com.vbot_client.phicommr1`)
 - **Thiết bị mục tiêu:** Loa thông minh Phicomm R1 (Android 5.1.1 / RK3229)
 
@@ -12,7 +12,7 @@
 
 Trong chế độ **VBot Server**, bản 45 nhận mức âm lượng và đường dẫn phát nhạc qua WebSocket. Cần cập nhật cả VBot chủ. Xem [câu lệnh thử](R1_27-12-2026.md) và [thông tin OTA](Version.json). Bản cài qua ADB và [APK tải trực tiếp](apk/PhicommR1_VBotClient.apk) dùng cùng một tệp.
 
-## 1. Các tính năng nổi bật (Phiên bản `29/12/2026`)
+## 1. Các tính năng nổi bật (Phiên bản `30/12/2026`)
 
 - **Chế độ hoạt động kép (Dual Working Mode)**:
   - **Chế độ Nội Bộ Phicomm R1 (`local` — Loa Thông Minh AI Độc Lập, không cần Server ngoài)**: Mở khóa khi bật **STT Phicomm R1**, cho phép chọn 1 trong 2 nguồn (tự ẩn/hiện cấu hình tương ứng): **Google Cloud STT** (`filesDir/google_cloud_stt_sa.json` quyền `0600`, dùng chung JSON TTS hoặc API Key) hoặc **Groq Whisper STT miễn phí** (`whisper-large-v3-turbo` / `whisper-large-v3`, dùng chung danh sách API Key ở mục Trợ Lý AI Groq, tích hợp chống ảo giác Whisper), kết hợp Adaptive Noise-Floor VAD tự kết thúc câu sau ~0.8s, **Chế độ Hội Thoại** liên tục có lưu ngữ cảnh phiên và **Cache TTS cục bộ 0ms** (LRU 60 file / 6 MB) giúp phản hồi quen thuộc phát tức thì và tiết kiệm quota TTS. Gồm 3 tầng xử lý tối ưu tốc độ & token:
@@ -220,11 +220,11 @@ adb -s <ip>:5555 shell rm -rf /sdcard/VBotMusic
 
 ## 6. Cấu trúc thư mục phát hành `Phicomm_R1`
 
-- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `29/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
+- `apk/PhicommR1_VBotClient.apk`: Gói cài đặt chính thức phiên bản `30/12/2026` (dùng cho cài mới thủ công và cập nhật OTA trực tiếp từ WebUI).
 - `tunnels/`: Chứa 2 gói binary ARMv7 tĩnh chuyên biệt cho Android 5.1.1 (`cloudflared-android-arm.gz` 9.1 MB & `tailscale-android-arm.gz` 8.7 MB) để loa tự tải xuống khi người dùng bật Cloudflare Tunnel hoặc Tailscale Funnel.
 - `adb_tools_VBot_Client_PhicommR1_Auto_Install/`: Bộ công cụ tự động trên Windows gồm `Update_R1.bat`, `Uninstall _R1_VBot.bat`, `Uninstall _R1_AIBOX.bat`, `PhicommR1_VBotClient.apk` mới nhất, `adb.exe`, gói nâng cấp Firmware OTA và các gói hỗ trợ hệ thống R1 (`unisound.apk`, `autodlna.apk`, `new_EchoService.apk`).
 - `adb_tools.zip`: Bộ công cụ `adb` độc lập cho Windows khi chỉ cần chạy dòng lệnh thủ công.
-- `Version.json`: Thông tin phiên bản (`build_date`: `29/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
+- `Version.json`: Thông tin phiên bản (`build_date`: `30/12/2026`) và mô tả chi tiết bản cập nhật phục vụ kiểm tra OTA.
 
 <img width="1902" height="1092" alt="Image" src="https://github.com/user-attachments/assets/363614f6-bc84-40e4-9ab7-e616e1a3532c" />
 

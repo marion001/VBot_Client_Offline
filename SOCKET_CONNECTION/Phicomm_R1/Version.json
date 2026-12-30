@@ -1,5 +1,5 @@
 {
-    "build_date":  "29/12/2026",
-    "description":  "Phicomm R1 · Android · versionCode 50. Bổ sung chế độ chuyển toàn bộ câu lệnh tới Assist, cải thiện nhận lệnh tùy chỉnh như “Máy lạnh 27”, thêm micro thích ứng và hiển thị mức micro trực tiếp. Cài đè để giữ cấu hình.",
-    "sha256":  "314ea455a3e51f5f354cc046e2d71f60369935fc6f7df62877fafe5a7bea37c4"
+    "build_date":  "30/12/2026",
+    "description":  "Phicomm R1 · Android · versionCode 51. Chọn phòng đặt loa trên WebUI hoặc tự lấy Area qua VBot Assistant. Cải thiện xử lý đèn trùng tên, lưu phòng khi khởi động lại và hiển thị vòng xoay khi đồng bộ phòng từ Home Assistant.",
+    "sha256":  "6a49c9010b3ce03b00b2482a350709effee3f734564ace2522f724db03da54d1"
 }
