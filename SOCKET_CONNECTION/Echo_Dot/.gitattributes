@@ -1,0 +1,4 @@
+*.sig binary
+*.ui binary
+*.zip binary
+*.bat text eol=crlf

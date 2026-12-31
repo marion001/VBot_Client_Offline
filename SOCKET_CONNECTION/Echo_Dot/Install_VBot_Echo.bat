@@ -97,6 +97,7 @@ try{
   $tool='scripts/upgrade_rooms.py'
   $status=& $python $tool $serial
   $status|Out-Host
+  $migration=($status -match 'OTA support')
   if($LASTEXITCODE){throw 'Kiem tra Q4 that bai. Dung nhac, roi phong, chon che do VBot va kiem tra lai.'}
   if($status -match 'already installed'){$current=$true}
   elseif(!($status -match '^Pending:')){throw 'Khong xac dinh duoc ban nang cap.'}
@@ -119,7 +120,7 @@ try{
   & $python $tool $serial --apply
   if($LASTEXITCODE){throw 'Cai dat dung. Xem thong bao o tren va giu lai duong dan Backup.'}
   Write-Host 'Hoan tat.' -ForegroundColor Green
-  if($fresh){Write-Host 'Khoi dong lai satellite hoac loa de ap dung.'}
+  if($fresh -or $migration){Write-Host 'Khoi dong lai satellite hoac loa de ap dung.'}
  }
  Write-Host "WebUI: http://$($ip):8081/ | Tat Debug access sau khi dung."
  exit 0

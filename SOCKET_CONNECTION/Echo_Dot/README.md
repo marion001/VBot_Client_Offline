@@ -16,17 +16,29 @@ Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển v�
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật trực tiếp từ WebUI
+## Cập nhật chương trình từ WebUI · Beta Build 2
 
-Sau khi cài bản có hỗ trợ cập nhật, vào **Thiết bị → Cập nhật VBot Echo Dot → Kiểm tra cập nhật**. Trình duyệt cần truy cập được GitHub. Nếu có phiên bản giao diện khác, chọn **Cập nhật WebUI** và xác nhận. Loa kiểm tra chữ ký trước khi lưu. Trang tự tải lại. Loa thay giao diện sau khi xác minh chữ ký và không giữ bản WebUI cũ.
+**WebUI 31/12/2026-6** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Chưa thử tải gói trực tiếp từ GitHub trên loa thật. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
-Các bản Q4 cũ cần chạy bộ cài Windows một lần để bổ sung chức năng này. Nếu loa đã có giao diện riêng ui.active, giao diện đó được ưu tiên. Nâng cấp bridge, lan, web hoặc nền Gamer92000 vẫn cần công cụ riêng. Khi phát hành hãy đẩy cả Version.json và VBot_Echo_Dot.ui cùng gói ZIP và SHA256SUMS.
+| Tình trạng | Thực hiện |
+|---|---|
+| Chưa có VBot hoặc đang dùng Q4 chưa hỗ trợ OTA | Chạy bộ cài Windows bên dưới một lần. Sau khi thành công, khởi động lại satellite hoặc loa. |
+| Đã có OTA | Vào **Thiết Bị/Nâng Cấp → Kiểm tra cập nhật**. Không cần mở ADB để nâng cấp chương trình thường kỳ. |
+| Không biết loa đã có OTA chưa | Mở `http://IP-LOA:8081/api/ota`. Nếu trả về `enabled: true`, kiểm tra số `build`. Nếu gặp HTTP 404, dùng bộ cài Windows. |
+
+1. Mở `http://IP-LOA:8081/` trên mạng LAN tin cậy. Chọn chế độ VBot, kết thúc hội thoại, dừng nhạc và rời phòng Multiroom.
+2. Trong **Thiết Bị/Nâng Cấp**, nhấn **Kiểm tra cập nhật**. Nút **Cập nhật chương trình VBot Echo Dot** chỉ bật khi có build tương thích cao hơn. Nút **Cập nhật WebUI** chỉ thay giao diện.
+3. Chọn cập nhật chương trình, xác nhận và nhập mật khẩu WebUI nếu được hỏi. Cổng 8081 dùng HTTP. Không dùng Wi-Fi công cộng hoặc chuyển tiếp cổng ra Internet.
+4. Trình duyệt tải `VBot_Echo_Dot.zip` và `VBot_Echo_Dot.zip.sig` từ GitHub rồi gửi đến loa. Giữ nguồn và kết nối mạng. Loa xác minh chữ ký, model, phiên bản nền và số build trước khi cài.
+5. Sau khi trang tự tải lại, kiểm tra số build và thử đánh thức loa. Trạng thái `installed` xác nhận cài thành công. Nếu thấy `rejected`, kiểm tra phiên bản, dung lượng và gói tải. Nếu thấy `recovered`, kiểm tra build đang chạy trước khi thử lại. Không ngắt nguồn khi hiện `queued` hoặc `installing`.
+
+Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại và giữ cấu hình. Trang tích hợp trong gói thay thế giao diện đã tải riêng. Bộ cài giữ tạm các tệp chương trình cũ để phục hồi nếu khởi động lỗi. Không có bản sao WebUI riêng. OTA không thay Gamer92000, trình khởi chạy hoặc công cụ xác minh.
 
 ## Tương thích Gamer92000
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 31/12/2026. Vào **Thiết bị → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows dừng nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 31/12/2026. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows dừng nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 
@@ -60,7 +72,7 @@ Các mục 1–4B bên dưới dành cho cách cài thủ công. Nếu BAT đã 
 ## 2. Chuẩn bị máy tính và loa
 
 1. Cắm nguồn ổn định. Máy tính, loa và VBot Server phải truy cập được nhau trong mạng LAN. Tránh Wi-Fi khách có cách ly thiết bị. Tìm IP của Echo trong danh sách DHCP trên router.
-2. Nếu đã có VBot, vào **Thiết bị → Tương thích Gamer92000**, tải bản sao lưu. Ghi riêng địa chỉ máy chủ. Giữ bản gốc thông tin đăng nhập và JSON Google ở nơi an toàn.
+2. Nếu đã có VBot, vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000**, tải bản sao lưu. Ghi riêng địa chỉ máy chủ. Giữ bản gốc thông tin đăng nhập và JSON Google ở nơi an toàn.
 3. Dừng nhạc và thoát phòng Multiroom. Khi nâng cấp Q4 hãy chọn chế độ VBot, chờ kết nối ổn định.
 4. Cài [Python 3.10 trở lên](https://www.python.org/downloads/) và [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools). Trên Windows, thêm thư mục chứa adb.exe vào PATH rồi mở lại PowerShell.
 5. Tải tệp ZIP phía trên và tệp SHA256SUMS vào cùng thư mục. Trong PowerShell tại thư mục tải xuống, chạy các lệnh sau. Nếu tải từ GitHub, dùng nút **Download raw file** để lấy đúng tệp.
@@ -132,9 +144,9 @@ Nếu hiện **Pending** cùng danh sách thành phần, chạy lệnh sau. Nế
 python scripts/upgrade_rooms.py $serial --apply
 ~~~
 
-Ghi lại đường dẫn **Backup** dạng /data/local/vbot-echo/rollback-rooms-… và chờ **Verified native update**. Công cụ thay những tệp bridge, web và lan cần nâng cấp. Không xóa thư mục settings. Nhấn Ctrl+F5 khi mở lại WebUI.
+Ghi lại các đường dẫn Backup được in ra. Khi thấy thông báo Restart satellite, khởi động lại satellite hoặc loa để kích hoạt trình cập nhật. Mở lại WebUI rồi kiểm tra /api/ota.
 
-Bản web-arm đã nhúng giao diện. Người dùng thông thường không cần chạy update_ui.py hoặc tạo khóa ký. Nếu loa từng nạp giao diện riêng, bản ui.active có thể được ưu tiên. Xem mục 8 nếu vẫn thấy giao diện cũ.
+Giao diện được nhúng sẵn. Không cần tạo khóa ký hoặc chạy update_ui.py.
 
 ## 5. Kết nối máy chủ VBot Assistant
 

@@ -6,14 +6,15 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 radar_puffin installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Upgrade
-Open port 8081 → Device → Gamer92000 compatibility. Check services and download the configuration. Stop playback, leave the room, select VBot mode and authorize Debug access. Extract the archive. Use Python 3.10+, Android platform-tools, and PyNaCl. Replace SERIAL with the adb devices identifier and IP with the Echo address.
+## Native updates · Beta Build 2 / WebUI 31/12/2026-6
 
-    python scripts/upgrade_rooms.py SERIAL
-    python scripts/upgrade_rooms.py SERIAL --apply
+The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Live GitHub delivery and first installation on a clean Gamer92000 device still require hardware testing.
 
+**Existing Q4 speakers** — Back up settings, stop music, leave Multiroom and select VBot. Use [the Windows installer](./Install_VBot_Echo.bat) once with authorized Debug access. Alternatively, run `python scripts/upgrade_rooms.py SERIAL` from the extracted ZIP, review the result, then repeat with `--apply`. Save the printed backup paths. Restart the satellite or speaker after migration. Confirm that `http://SPEAKER-IP:8081/api/ota` reports `enabled: true`.
 
-Only known Q4 bridge, web and lan builds are upgraded. The application embeds the UI. Separate UI updates are optional and require an enrolled PC and Node.js. For native recovery copy the saved executables back from the printed rollback-rooms directory over ADB, preserve executable permissions and restart the speaker.
+**Later updates** — Use a trusted LAN. End voice and playback sessions and leave Multiroom. Open Device → Check for updates. Select Update VBot Echo Dot if a higher build is available. Authenticate with the WebUI password if prompted. Keep the page open and power connected. The browser downloads the ZIP and its signature from GitHub. Echo verifies the package, replaces bridge, web, cloud and lan, and restarts VBot. Check the build and the installed state after reconnection. If rejected or recovered, inspect the running build before retrying.
+
+User settings are retained. The bundled page replaces any active UI overlay. The WebUI-only update does not install native programs. The launcher, verifier and Gamer92000 are outside native OTA.
 
 ## Button states
 Choose General and assign gestures. Select individual states to override, then save once. Inherit uses General. Default keeps the native function. State is sampled on the first press. Hardware actions still run. Avoid duplicate track changes when native multi-press is enabled.
