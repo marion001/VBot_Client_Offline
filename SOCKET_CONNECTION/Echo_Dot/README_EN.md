@@ -1,5 +1,9 @@
 # VBot Echo Dot · 31/12/2026
 
+## Amazon Echo 2
+
+VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`) with Gamer92000 OTA `2026.12.28.012431`. Tests covered server connectivity, conversation, volume, music and Multiroom reception.
+
 Upgrade for an existing Q4 radar_puffin installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
 ## Upgrade

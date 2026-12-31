@@ -1,5 +1,9 @@
 # VBot Client cho Amazon Echo Dot · Beta 31/12/2026
 
+## Amazon Echo 2
+
+**VBot Client đã chạy ổn định trong các lượt kiểm thử thực tế trên Amazon Echo 2** (`radar_puffin`) với Gamer92000 OTA `2026.12.28.012431`. Đã thử kết nối VBot Server, hội thoại, điều chỉnh âm lượng, phát nhạc và nhận Multiroom. Kết quả này áp dụng cho mẫu loa và phiên bản OTA nêu trên.
+
 Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển về chế độ Gamer92000 trong tab **Điều khiển**.
 
 **Kiểm tra trước khi tải** — Gói này dành cho Echo Gen 2 mã `radar_puffin` đã chạy [Gamer92000/echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist) phiên bản `2026.12.28.012431`. Đây là ứng dụng bổ sung. Loa còn nguyên Alexa, Echo đời khác hoặc bản Gamer92000 khác chưa được hỗ trợ. Không dùng ESP Flash Tool, không ghi ZIP vào phân vùng hệ thống.
@@ -7,6 +11,16 @@ Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển v�
 [**Tải gói VBot Echo ARMv7**](./VBot_Echo_Dot.zip) · [SHA-256](./SHA256SUMS) · [English](./README_EN.md) · [Thông tin phiên bản](./Version.json)
 
 > Bản thử nghiệm. Đã thử nâng cấp trên loa có VBot Q4. Quy trình cài lần đầu mới được kiểm tra điều kiện đầu vào, chưa chạy trọn vẹn trên loa chỉ có Gamer92000. Sao lưu trước khi thay đổi. Không mở ADB hay các cổng WebUI ra Internet.
+
+## Âm lượng tổng
+
+Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
+
+## Cập nhật trực tiếp từ WebUI
+
+Sau khi cài bản có hỗ trợ cập nhật, vào **Thiết bị → Cập nhật VBot Echo Dot → Kiểm tra cập nhật**. Trình duyệt cần truy cập được GitHub. Nếu có phiên bản giao diện khác, chọn **Cập nhật WebUI** và xác nhận. Loa kiểm tra chữ ký trước khi lưu. Trang tự tải lại. **Khôi phục WebUI** quay về bản trước hoặc giao diện tích hợp.
+
+Các bản Q4 cũ cần chạy bộ cài Windows một lần để bổ sung chức năng này. Nếu loa đã có giao diện riêng ui.active, giao diện đó được ưu tiên. Nâng cấp bridge, lan, web hoặc nền Gamer92000 vẫn cần công cụ riêng. Khi phát hành hãy đẩy cả Version.json và VBot_Echo_Dot.ui cùng gói ZIP và SHA256SUMS.
 
 ## Tương thích Gamer92000
 

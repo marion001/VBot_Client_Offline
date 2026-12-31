@@ -6,5 +6,7 @@
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "VBot Client Beta cho Amazon Echo Dot Gen 2 (radar_puffin), đã kiểm thử với Gamer92000 OTA 2026.12.28.012431. Hỗ trợ kết nối VBot Server qua WebSocket, hội thoại, Google Cloud STT/TTS, phát nhạc, Multiroom và cấu hình nút nhấn trên WebUI cổng 8081."
+  "description": "VBot Client Beta cho Amazon Echo Dot Gen 2 (radar_puffin), đã kiểm thử với Gamer92000 OTA 2026.12.28.012431. Hỗ trợ kết nối VBot Server qua WebSocket, hội thoại, Google Cloud STT/TTS, phát nhạc, Multiroom và cấu hình nút nhấn trên WebUI cổng 8081. Kiểm tra, cập nhật và khôi phục WebUI trong tab Thiết bị. Âm thanh VBot dùng âm lượng tổng của Echo. Nâng cấp bridge bằng bộ cài Windows để áp dụng cho cấu hình cũ.",
+  "ui_version": "31/12/2026-3",
+  "ui_api": 1
 }
