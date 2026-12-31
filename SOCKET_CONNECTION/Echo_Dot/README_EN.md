@@ -15,13 +15,13 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 4 / WebUI 31/12/2026-8
+## Native updates · Beta Build 6 / WebUI 31/12/2026-10
 
-The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Live GitHub delivery and first installation on a clean Gamer92000 device still require hardware testing.
+The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 
 **Existing Q4 speakers** — Back up settings, stop music, leave Multiroom and select VBot. Use [the Windows installer](./Install_VBot_Echo.bat) once with authorized Debug access. Alternatively, run `python scripts/upgrade_rooms.py SERIAL` from the extracted ZIP, review the result, then repeat with `--apply`. Save the printed backup paths. Restart the satellite or speaker after migration. Confirm that `http://SPEAKER-IP:8081/api/ota` reports `enabled: true`.
 
-**Later updates** — Use a trusted LAN. End voice and playback sessions and leave Multiroom. Open Device → Check for updates. The page checks automatically after two seconds. Update VBot Echo Dot installs both software and WebUI, including the same build. Build 2 verifiers require a one-time Windows installer refresh over ADB for same-build reinstalls. Downgrades are blocked. Authenticate with the WebUI password if prompted. Keep the page open and power connected. The browser downloads the ZIP and its signature from GitHub. Echo verifies the package, replaces bridge, web, cloud and lan, and restarts VBot. Check the build and the installed state after reconnection. If rejected or recovered, inspect the running build before retrying.
+**Later updates** — Use a trusted LAN. End voice and playback sessions and leave Multiroom. Open Device → Check for updates. The page checks automatically after two seconds. Update VBot Echo Dot installs both software and WebUI, including the same build. Build 2 verifiers require a one-time Windows installer refresh over ADB for same-build reinstalls. Build 6 allows an explicitly confirmed downgrade to the signed GitHub build after a one-time ADB verifier upgrade. Older builds may prompt for the OTA password again. Build 5 uses WebUI access for OTA. If sign-in is disabled, anyone with access to this page can reinstall a signed package and restart VBot. Build 4 may still request a password during migration. Keep the page open and power connected. The browser downloads the ZIP and its signature from GitHub. Echo verifies the package, replaces bridge, web, cloud and lan, and restarts VBot. Check the build and the installed state after reconnection. If rejected or recovered, inspect the running build before retrying.
 
 User settings are retained. The bundled page replaces any active UI overlay. The launcher, verifier and Gamer92000 are outside native OTA.
 

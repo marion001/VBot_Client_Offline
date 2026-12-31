@@ -27,9 +27,9 @@ Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển v�
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật chương trình từ WebUI · Beta Build 4
+## Cập nhật chương trình từ WebUI · Beta Build 6
 
-**WebUI 31/12/2026-8** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Chưa thử tải gói trực tiếp từ GitHub trên loa thật. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
+**WebUI 31/12/2026-10** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
 | Tình trạng | Thực hiện |
 |---|---|
@@ -38,8 +38,8 @@ Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VB
 | Không biết loa đã có OTA chưa | Mở `http://IP-LOA:8081/api/ota`. Nếu trả về `enabled: true`, kiểm tra số `build`. Nếu gặp HTTP 404, dùng bộ cài Windows. |
 
 1. Mở `http://IP-LOA:8081/` trên mạng LAN tin cậy. Chọn chế độ VBot, kết thúc hội thoại, dừng nhạc và rời phòng Multiroom.
-2. Trong **Thiết Bị/Nâng Cấp**, nhấn **Kiểm tra cập nhật**. Trang tự kiểm tra sau 2 giây và chỉ hiện thông báo nếu có bản mới. **Cập nhật chương trình VBot Echo Dot** cài cả chương trình và WebUI, kể cả khi trùng build. Loa dùng bộ xác minh Build 2 cần chạy lại bộ cài Windows qua ADB một lần để cài lại cùng build. Không hỗ trợ hạ build.
-3. Chọn cập nhật chương trình, xác nhận và nhập mật khẩu WebUI nếu được hỏi. Cổng 8081 dùng HTTP. Không dùng Wi-Fi công cộng hoặc chuyển tiếp cổng ra Internet.
+2. Trong **Thiết Bị/Nâng Cấp**, nhấn **Kiểm tra cập nhật**. Trang tự kiểm tra sau 2 giây và chỉ hiện thông báo nếu có bản mới. **Cập nhật chương trình VBot Echo Dot** cài cả chương trình và WebUI, kể cả khi trùng build. Loa dùng bộ xác minh Build 2 cần chạy lại bộ cài Windows qua ADB một lần để cài lại cùng build. Từ Build 6, nếu GitHub có build thấp hơn, đọc kỹ số build và xác nhận trước khi hạ bản. Cần cài bộ xác minh Build 6 qua ADB một lần. Bản cũ có thể yêu cầu lại mật khẩu OTA.
+3. Chọn cập nhật chương trình và xác nhận. Từ Build 5, OTA dùng quyền truy cập WebUI và không hỏi mật khẩu riêng. Khi tắt đăng nhập, bất cứ ai truy cập được trang cũng có thể cài lại gói đã ký và làm loa khởi động lại. Build 4 có thể hỏi mật khẩu lần cuối khi nâng lên Build 5. Cổng 8081 dùng HTTP. Không dùng Wi-Fi công cộng hoặc chuyển tiếp cổng ra Internet.
 4. Trình duyệt tải `VBot_Echo_Dot.zip` và `VBot_Echo_Dot.zip.sig` từ GitHub rồi gửi đến loa. Giữ nguồn và kết nối mạng. Loa xác minh chữ ký, model, phiên bản nền và số build trước khi cài.
 5. Sau khi trang tự tải lại, kiểm tra số build và thử đánh thức loa. Trạng thái `installed` xác nhận cài thành công. Nếu thấy `rejected`, kiểm tra phiên bản, dung lượng và gói tải. Nếu thấy `recovered`, kiểm tra build đang chạy trước khi thử lại. Không ngắt nguồn khi hiện `queued` hoặc `installing`.
 
