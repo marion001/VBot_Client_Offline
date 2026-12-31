@@ -6,9 +6,9 @@
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "Amazon Echo 2 · Beta Build 2. Cập nhật chương trình qua WebUI bằng gói có chữ ký. Loa Q4 cũ cần chạy bộ cài Windows một lần và khởi động lại satellite. Giữ cấu hình người dùng.",
-  "ui_version": "31/12/2026-6",
+  "description": "Amazon Echo 2 · Beta Build 4. Cập nhật chương trình và giao diện cùng lúc. Kiểm tra tự động sau 2 giây. Cài lại cùng build với bộ xác minh mới.",
+  "ui_version": "31/12/2026-8",
   "ui_api": 1,
-  "ota_build": 2,
+  "ota_build": 4,
   "ota_api": 1
 }
