@@ -30,7 +30,7 @@ function ConnectEcho {
  return ($LASTEXITCODE -eq 0 -and $state -eq 'device')
 }
 try{
- Write-Host 'VBot Client - Echo Dot Gen 2 | Beta 31/12/2026' -ForegroundColor Cyan
+ Write-Host 'VBot Client - Amazon Echo / Gamer92000 | Beta 31/12/2026' -ForegroundColor Cyan
  if($env:VB_CHECK){Write-Host 'CHI KIEM TRA - khong cai len loa'}
  $ip=(Read-Host 'Nhap IPv4 cua loa Echo (vi du 192.168.1.50)').Trim()
  if($ip -notmatch '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' -or $ip -notmatch '^\d{1,3}(\.\d{1,3}){3}$' -or ([ipaddress]$ip).ToString() -ne $ip){throw 'Hay nhap IPv4 mang LAN, khong kem http hoac cong.'}
@@ -92,7 +92,7 @@ try{
  Write-Host '[4/5] Kiem tra model, Gamer92000 va ban VBot hien tai'
  $status=& $python scripts/install_echo.py $serial
  $status|Out-Host
- if($LASTEXITCODE){throw 'Kiem tra model va Gamer92000 that bai.'}
+ if($LASTEXITCODE){throw 'Kiem tra ADB root va cac thanh phan Gamer92000 that bai.'}
  if($status -match '^Existing installation'){
   $tool='scripts/upgrade_rooms.py'
   $status=& $python $tool $serial

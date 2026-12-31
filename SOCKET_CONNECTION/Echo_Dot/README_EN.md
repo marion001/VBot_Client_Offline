@@ -1,10 +1,19 @@
 # VBot Echo Dot · 31/12/2026
 
+## Check your Echo before installation
+
+**Experimental installation on any rooted Gamer92000 Echo.** Only Echo 2 XC56PY with 2026.12.28.012431 has been tested. Use the latest BAT and ZIP. For other devices or versions enter `y` to proceed or press Enter to cancel. Requires the expected startup layout and ARMv7 runtime. Audio, keys or lights may fail. Save the backup path. WebUI OTA still checks the Gamer92000 version.
+
+1. Download [Check_VBot_Echo.bat](https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/Echo_Dot/Check_VBot_Echo.bat) on Windows. No Python or ZIP required. Missing ADB tools are downloaded from Google.
+2. On a trusted LAN, enable Debug access at `http://SPEAKER-IP:28931/#/system` and confirm on your own speaker. Run the BAT and enter the IPv4 address. Requires ADB on port 5555.
+3. Disable Debug access afterwards. Review `%LOCALAPPDATA%\VBotEcho\Echo-*.json` before sharing. The read-only probe reports hardware and software capabilities, including input masks and audio nodes. No recordings, passwords, IP, serial or configuration contents are included. Nothing is uploaded.
+4. `research_only` is advisory. Even `matches_build4_precheck` requires real microphone, speaker, LED and button tests. [Upstream device list](https://github.com/Gamer92000/echo-dot-assist#supported-echos).
+
 ## Amazon Echo 2
 
 VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`) with Gamer92000 OTA `2026.12.28.012431`. Tests covered server connectivity, conversation, volume, music and Multiroom reception.
 
-Upgrade for an existing Q4 radar_puffin installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
+Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
 ## Native updates · Beta Build 4 / WebUI 31/12/2026-8
 
@@ -28,7 +37,7 @@ Choose General and assign gestures. Select individual states to override, then s
 - Monitor late and missing frames. Buffer depth is not acoustic skew. Check both WebSocket and room membership after a server restart. Rejoin if the coordinator resets to LOCAL.
 ## First installation on Gamer92000
 
-Only for radar_puffin running echo-dot-assist 2026.12.28.012431. Extract the package and use Python 3.10+, PyNaCl and owner-authorized ADB. Replace SERIAL with the identifier from adb devices.
+Requires root ADB and the expected echo-dot-assist layout. Extract the package and use Python 3.10+, PyNaCl and owner-authorized ADB. Replace SERIAL with the identifier from adb devices.
 
     python scripts/install_echo.py SERIAL
     python scripts/install_echo.py SERIAL --apply

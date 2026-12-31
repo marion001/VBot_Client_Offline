@@ -1,12 +1,23 @@
 # VBot Client cho Amazon Echo Dot · Beta 31/12/2026
 
+## Kiểm tra Echo trước khi cài
+
+**Bộ cài Windows cho phép thử trên mọi model Echo đã root và có Gamer92000.** Chỉ Amazon Echo 2 XC56PY với Gamer92000 2026.12.28.012431 đã được kiểm thử. Với model hoặc bản khác, nhập `y` để tiếp tục, Enter hoặc `N` để hủy. Tải lại BAT và ZIP mới nhất, tránh dùng ZIP cũ cạnh BAT.
+
+1. Tải riêng [Check_VBot_Echo.bat](https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/Echo_Dot/Check_VBot_Echo.bat) trên Windows. Không cần Python hoặc ZIP. Nếu thiếu ADB, công cụ tải Android Platform-Tools từ Google.
+2. Trong mạng LAN tin cậy, mở `http://IP-LOA:28931/#/system`, bật Debug access và xác nhận trên loa. Chạy BAT, nhập IPv4 của loa. Chỉ dùng với thiết bị của bạn đã có ADB qua cổng 5555.
+3. Tắt Debug access sau khi kiểm tra. Mở `%LOCALAPPDATA%\VBotEcho` và xem tệp `Echo-*.json` trước khi chia sẻ. Nếu ADB offline, mở lại Debug access rồi chạy lại.
+4. `research_only` là cảnh báo, bạn vẫn có thể cài thử. `matches_build4_precheck` chỉ cho biết các điều kiện sơ bộ phù hợp. Cần xác nhận thực tế mic, loa, LED và phím. Xem thêm [danh sách thiết bị Gamer92000](https://github.com/Gamer92000/echo-dot-assist#supported-echos).
+
+Công cụ chỉ đọc thông tin kỹ thuật trên loa. Báo cáo gồm mã thiết bị, ABI, SDK, phiên bản, dấu hiệu cấu hình Wyoming, thành phần hiện có, đầu vào, khả năng phím và thiết bị âm thanh. Công cụ không ghi âm, không lưu nội dung cấu hình, mật khẩu, IP hay số serial vào báo cáo và không tự gửi dữ liệu.
+
 ## Amazon Echo 2
 
 **VBot Client đã chạy ổn định trong các lượt kiểm thử thực tế trên Amazon Echo 2** (`radar_puffin`) với Gamer92000 OTA `2026.12.28.012431`. Đã thử kết nối VBot Server, hội thoại, điều chỉnh âm lượng, phát nhạc và nhận Multiroom. Kết quả này áp dụng cho mẫu loa và phiên bản OTA nêu trên.
 
 Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển về chế độ Gamer92000 trong tab **Điều khiển**.
 
-**Kiểm tra trước khi tải** — Gói này dành cho Echo Gen 2 mã `radar_puffin` đã chạy [Gamer92000/echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist) phiên bản `2026.12.28.012431`. Đây là ứng dụng bổ sung. Loa còn nguyên Alexa, Echo đời khác hoặc bản Gamer92000 khác chưa được hỗ trợ. Không dùng ESP Flash Tool, không ghi ZIP vào phân vùng hệ thống.
+**Điều kiện chạy** — Cần ADB root được chủ loa cho phép, môi trường [Gamer92000](https://github.com/Gamer92000/echo-dot-assist) có runas, hassmic và cấu hình khởi động phù hợp. Gói ARMv7 có thể không chạy trên loa khác. Kiểm tra mic, LED và phím sau cài. Giữ đường dẫn Backup. OTA trên WebUI vẫn kiểm tra phiên bản Gamer92000 riêng.
 
 [**Tải gói VBot Echo ARMv7**](./VBot_Echo_Dot.zip) · [SHA-256](./SHA256SUMS) · [English](./README_EN.md) · [Thông tin phiên bản](./Version.json)
 
@@ -38,7 +49,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 31/12/2026. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows dừng nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 31/12/2026. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 
@@ -109,7 +120,7 @@ adb -s $serial shell cat /data/local/hassmic/ota/current/VERSION
 adb -s $serial shell df /data
 ~~~
 
-Chỉ tiếp tục khi thấy đúng loa ở trạng thái **device**, mã **radar_puffin**, UID **0**, bản **2026.12.28.012431** và đủ dung lượng trống cho ứng dụng cùng bản sao lưu. Nếu chưa được cấp quyền, dừng lại. Không sửa mã thiết bị để vượt kiểm tra.
+Chỉ tiếp tục khi thấy đúng loa ở trạng thái **device**, UID **0** và đủ dung lượng trống cho ứng dụng cùng bản sao lưu. Nếu chưa được cấp quyền, dừng lại. Không sửa mã thiết bị để vượt kiểm tra.
 
 ## 4A. Cài lần đầu trên nền Gamer92000
 
