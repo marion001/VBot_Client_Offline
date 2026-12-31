@@ -1,5 +1,13 @@
 # VBot Client Offline
 
+## Amazon Echo Dot Gen 2 · VBot Client Beta
+
+[**Mở thư mục Echo_Dot và hướng dẫn cài đặt**](./SOCKET_CONNECTION/Echo_Dot/) · [Bộ cài Windows (.bat)](./SOCKET_CONNECTION/Echo_Dot/Install_VBot_Echo.bat)
+
+Dành cho Echo 2 `radar_puffin` chạy Gamer92000 **2026.12.28.012431**. Tải file BAT bằng **Download raw file**, mở trên Windows và nhập IP loa. Xác nhận Debug access trên loa khi được yêu cầu. Bản cài lần đầu cần mật khẩu WebUI mới.
+
+## ESP32-S3
+
 Hệ thống Client thông minh dành riêng cho **VBot Assistant (Loa Chủ)**, tập trung tối ưu hóa toàn diện cho **ESP32-S3 N16R8 (16MB QIO Flash, 8MB Octal PSRAM)** qua chuẩn **WebSocket (Socket Connection)**, tích hợp nhận diện từ khóa đánh thức ngoại tuyến (**microWakeWord v2** & **WakeNet9**), AirPlay 1, DLNA, module thu Bluetooth A2DP âm thanh nổi, giao diện WebUI hiện đại và đồng bộ hoàn toàn với **Home Assistant**.
 
 > ⚡ **Nạp Firmware trực tiếp trên trình duyệt (Web Flasher):**  

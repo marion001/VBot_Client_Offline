@@ -1,0 +1,218 @@
+# VBot Client cho Amazon Echo Dot · Beta 31/12/2026
+
+Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển về chế độ Gamer92000 trong tab **Điều khiển**.
+
+**Kiểm tra trước khi tải** — Gói này dành cho Echo Gen 2 mã `radar_puffin` đã chạy [Gamer92000/echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist) phiên bản `2026.12.28.012431`. Đây là ứng dụng bổ sung. Loa còn nguyên Alexa, Echo đời khác hoặc bản Gamer92000 khác chưa được hỗ trợ. Không dùng ESP Flash Tool, không ghi ZIP vào phân vùng hệ thống.
+
+[**Tải gói VBot Echo ARMv7**](./VBot_Echo_Dot.zip) · [SHA-256](./SHA256SUMS) · [English](./README_EN.md) · [Thông tin phiên bản](./Version.json)
+
+> Bản thử nghiệm. Đã thử nâng cấp trên loa có VBot Q4. Quy trình cài lần đầu mới được kiểm tra điều kiện đầu vào, chưa chạy trọn vẹn trên loa chỉ có Gamer92000. Sao lưu trước khi thay đổi. Không mở ADB hay các cổng WebUI ra Internet.
+
+## Tương thích Gamer92000
+
+Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
+
+Đây là mốc OTA khi đóng gói bản Beta 31/12/2026. Vào **Thiết bị → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows dừng nếu OTA khác mốc này.
+
+## Cài nhanh trên Windows 10/11
+
+[**Tải Install_VBot_Echo.bat**](https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/Echo_Dot/Install_VBot_Echo.bat)
+
+1. Sao lưu cấu hình nếu đã có VBot. Dừng nhạc, rời phòng Multiroom và chọn chế độ VBot nếu đang dùng Q4.
+2. Tải BAT bằng **Download raw file**. Để dùng gói có sẵn, đặt `VBot_Echo_Dot.zip` và `SHA256SUMS` cùng bản cạnh BAT. Muốn tự lấy bản mới trên GitHub, chỉ giữ BAT trong thư mục riêng. Nếu thiếu ZIP, bộ cài tự tải từ GitHub và kiểm tra SHA-256.
+3. Nhấp đúp BAT, nhập **IP của loa** như `192.168.1.50`, nhấn Enter. Không thêm http hoặc cổng. Chế độ này tự cài hoặc nâng cấp sau khi kiểm tra.
+4. Nếu ADB chưa kết nối, trang Gamer92000 mở ở cổng 28931. Bật **Debug access**, xác nhận bằng nút vật lý trên loa rồi quay lại cửa sổ cài đặt nhấn Enter.
+5. Khi cài mới, nhập mật khẩu WebUI hai lần. Ghi lại đường dẫn Backup. Sau khi báo hoàn tất, khởi động lại satellite hoặc loa nếu được nhắc, mở `http://IP-LOA:8081/`, làm theo mục 5 rồi tắt Debug access.
+
+BAT tìm Python 3.10+, thử cài Python 3.12 bằng WinGet nếu thiếu, tải ADB từ Google nếu cần và cài PyNaCl vào môi trường riêng khi cài mới. Tệp hỗ trợ được lưu ở `%LOCALAPPDATA%\VBotEcho`. Cần Internet cho thành phần chưa có. Nếu thiếu WinGet, cài Python theo mục 2 rồi chạy lại BAT.
+
+Muốn kiểm tra trước mà chưa ghi lên loa, mở PowerShell tại thư mục chứa BAT và chạy lệnh sau.
+
+~~~powershell
+.\Install_VBot_Echo.bat --check
+~~~
+
+Các mục 1–4B bên dưới dành cho cách cài thủ công. Nếu BAT đã hoàn tất, chuyển thẳng đến mục 5.
+
+## 1. Chọn cách nạp
+
+| Tình trạng loa | Cách thực hiện |
+|---|---|
+| Mở được trang Gamer92000 ở cổng 28931, chưa cài VBot | Làm mục 2, 3 rồi **4A** |
+| Đang chạy VBot Q4 ở cổng 8081 | Sao lưu, làm mục 2, 3 rồi **4B** |
+| Chỉ có Alexa hoặc chưa biết mã loa | Dừng lại. Kiểm tra dự án Gamer92000 và mã thiết bị trước khi tiếp tục |
+| Cổng 8081 mất sau khi nâng cấp Gamer92000 | Xem mục 8 trước khi thử cài lại |
+
+## 2. Chuẩn bị máy tính và loa
+
+1. Cắm nguồn ổn định. Máy tính, loa và VBot Server phải truy cập được nhau trong mạng LAN. Tránh Wi-Fi khách có cách ly thiết bị. Tìm IP của Echo trong danh sách DHCP trên router.
+2. Nếu đã có VBot, vào **Thiết bị → Tương thích Gamer92000**, tải bản sao lưu. Ghi riêng địa chỉ máy chủ. Giữ bản gốc thông tin đăng nhập và JSON Google ở nơi an toàn.
+3. Dừng nhạc và thoát phòng Multiroom. Khi nâng cấp Q4 hãy chọn chế độ VBot, chờ kết nối ổn định.
+4. Cài [Python 3.10 trở lên](https://www.python.org/downloads/) và [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools). Trên Windows, thêm thư mục chứa adb.exe vào PATH rồi mở lại PowerShell.
+5. Tải tệp ZIP phía trên và tệp SHA256SUMS vào cùng thư mục. Trong PowerShell tại thư mục tải xuống, chạy các lệnh sau. Nếu tải từ GitHub, dùng nút **Download raw file** để lấy đúng tệp.
+
+~~~powershell
+$zip = 'VBot_Echo_Dot.zip'
+$expected = ((Get-Content .\SHA256SUMS -First 1) -split '\s+')[0]
+if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw 'Sai SHA-256. Hay tai lai goi.' }
+Expand-Archive -LiteralPath $zip -DestinationPath .\EchoBeta
+Set-Location .\EchoBeta
+python --version
+adb version
+python -m pip install PyNaCl
+~~~
+
+Nếu EchoBeta đã tồn tại, dùng một thư mục trống khác. Nếu Windows chỉ nhận lệnh py, thay python bằng py trong toàn bộ hướng dẫn. Các lệnh Python bên dưới chạy tại thư mục có **scripts**, **web-arm**, **vbot-lan** và **SHA256SUMS**.
+
+## 3. Kết nối ADB
+
+Ví dụ Echo có IP **192.168.1.50**, máy chủ VBot có IP **192.168.1.10**. Hãy thay bằng địa chỉ thật. Đừng dùng IP máy chủ cho lệnh adb.
+
+1. Mở http://192.168.1.50:28931/#/system trên trình duyệt.
+2. Bật **Debug access** và xác nhận bằng nút vật lý theo hướng dẫn trên loa. Chỉ mở khi cần. Nếu phiên hết hạn, mở lại và kết nối lại.
+3. Trong cùng cửa sổ PowerShell, chạy lần lượt.
+
+~~~powershell
+$ip = '192.168.1.50'
+$serial = "${ip}:5555"
+adb connect $serial
+adb devices
+adb -s $serial shell getprop ro.product.device
+adb -s $serial shell id -u
+adb -s $serial shell cat /data/local/hassmic/ota/current/VERSION
+adb -s $serial shell df /data
+~~~
+
+Chỉ tiếp tục khi thấy đúng loa ở trạng thái **device**, mã **radar_puffin**, UID **0**, bản **2026.12.28.012431** và đủ dung lượng trống cho ứng dụng cùng bản sao lưu. Nếu chưa được cấp quyền, dừng lại. Không sửa mã thiết bị để vượt kiểm tra.
+
+## 4A. Cài lần đầu trên nền Gamer92000
+
+Kiểm tra trước, chưa ghi dữ liệu.
+
+~~~powershell
+python scripts/install_echo.py $serial
+~~~
+
+Chỉ chạy tiếp khi nhận **Ready. Use --apply for first installation.**
+
+~~~powershell
+python scripts/install_echo.py $serial --apply
+~~~
+
+- Nhập mật khẩu mới cho WebUI VBot hai lần. Dùng 12–128 byte, nên chọn mật khẩu riêng từ 12 ký tự ASCII. Khi gõ, màn hình không hiện ký tự.
+- Công cụ kiểm tra gói, chuyển tệp qua ADB, tạo thông tin đăng nhập, lưu cấu hình Gamer92000 cũ rồi bổ sung đoạn khởi chạy VBot. Ghi lại đường dẫn **Stage** và **Backup**.
+- Khi thấy **Hook restored. Restart the satellite when ready.**, khởi động lại satellite từ giao diện Gamer92000 hoặc khởi động lại loa khi thuận tiện. Nếu có lỗi, giữ nguyên phiên và xem mục 8.
+- Mở http://192.168.1.50:8081/ và đăng nhập. Lần đầu mặc định vẫn là Gamer92000. Chuyển sang mục 5.
+
+## 4B. Nâng cấp từ VBot Q4
+
+Không chạy 4A nếu đã có VBot. Kiểm tra trước.
+
+~~~powershell
+python scripts/upgrade_rooms.py $serial
+~~~
+
+Nếu hiện **Pending** cùng danh sách thành phần, chạy lệnh sau. Nếu hiện **Native Q4 Multiroom already installed**, bỏ qua lệnh này.
+
+~~~powershell
+python scripts/upgrade_rooms.py $serial --apply
+~~~
+
+Ghi lại đường dẫn **Backup** dạng /data/local/vbot-echo/rollback-rooms-… và chờ **Verified native update**. Công cụ thay những tệp bridge, web và lan cần nâng cấp. Không xóa thư mục settings. Nhấn Ctrl+F5 khi mở lại WebUI.
+
+Bản web-arm đã nhúng giao diện. Người dùng thông thường không cần chạy update_ui.py hoặc tạo khóa ký. Nếu loa từng nạp giao diện riêng, bản ui.active có thể được ưu tiên. Xem mục 8 nếu vẫn thấy giao diện cũ.
+
+## 5. Kết nối máy chủ VBot Assistant
+
+1. Trên máy chủ, bật **Streaming Audio Server** trong Config.php, lưu và khởi động lại VBot. Dùng bản máy chủ hỗ trợ stt_text và điều khiển Echo. Cổng WebSocket mặc định là 5003.
+2. Trên trang Echo ở cổng 8081, vào **Điều khiển → Chế độ sử dụng → Kết nối tới máy chủ VBot Assistant**.
+3. Nhập địa chỉ WebSocket, ví dụ **ws://192.168.1.10:5003**. Dùng IPv4 của máy chủ. Đặt tên riêng như **echo_phong_khach** gồm chữ không dấu, số và dấu gạch dưới, tối đa 48 ký tự.
+4. Lưu và chờ loa kết nối lại. Xem nhật ký xác nhận cấu hình. Trên WebUI máy chủ mở VBot Client, kiểm tra đúng tên, mic, hội thoại và âm lượng.
+5. Muốn trở về ESPHome/Wyoming, chọn **Gamer92000**, lưu rồi chờ dịch vụ chuyển chế độ. Trang gốc ở cổng 28931.
+
+## 6. Thử sau khi nạp
+
+| Thao tác | Kết quả cần kiểm tra |
+|---|---|
+| Mở http://192.168.1.50:8081/VBot_Client_Info | JSON nhận diện đúng loa và phiên bản |
+| Nhấn Đánh thức hoặc nút chấm rồi hỏi “Mấy giờ rồi?” | Loa trả lời. Nếu bật hội thoại, im lặng lượt kế để trở lại chờ |
+| Nói “Giảm âm lượng” rồi “Dừng phát” | Lệnh tác động lên đúng Echo, giữ nguyên âm lượng loa chủ |
+| Đang nghe nhạc, nhấn chấm rồi im lặng | LED chuyển sang nghe, sau đó nhạc phát tiếp nếu nguồn hỗ trợ |
+| Mở Nhạc, chọn nguồn, tìm tên bài và chọn kết quả | Hiển thị tên bài và trạng thái phát. Nguồn trực tuyến cần máy chủ tương thích |
+| Bật nhận Multiroom, thêm Echo vào phòng từ loa chủ | Kiểm tra tên phòng, trạng thái nhận, thời gian và số gói bị mất |
+
+**Giọng nói.** Nếu dùng Google Cloud STT/TTS trực tiếp, cấu hình từng mục với thông tin Google của bạn rồi lưu. Không gửi tệp khóa hoặc nhật ký chứa hội thoại lên GitHub. Nếu mic bị tắt bằng phần cứng, mở lại bằng nút mic trên loa.
+
+**Nút nhấn.** Đặt thao tác chung trước rồi chọn từng trạng thái để ghi đè. Có 8 trạng thái với 12 vị trí cấu hình mỗi trạng thái. Tránh gán trùng nhấn đôi hoặc ba lần với chức năng gốc. Thử ở mức âm lượng thấp.
+
+**Nhạc và phòng.** MP3 hợp lệ dưới 8 MiB có thể tua sau khi nhận đủ vào RAM. Khi thanh tua bị khóa, chờ tải xong hoặc điều khiển ở nguồn phát. Bắt đầu với 0 dB và 0 ms. Nếu Echo phát muộn, tăng bù trễ từng bước nhỏ. Với cùng nguồn và mã luồng, bộ nhận có thể tự nối lại trong 90 giây sau gói cuối nếu phòng chưa bị dừng.
+
+## 7. Kết thúc và sao lưu
+
+Vào **Thiết bị** để tải bản sao lưu cấu hình. Bản sao lưu chỉ gồm một số tùy chọn như tên, chế độ, WebSocket, hội thoại và âm lượng. Không gồm mật khẩu và khóa Google. Khi phục hồi, nhập bản sao lưu, kiểm tra máy chủ trong Điều khiển và lưu lại.
+
+~~~powershell
+adb disconnect $serial
+~~~
+
+Tắt Debug access trên trang Gamer92000. Lệnh disconnect chỉ ngắt máy tính hiện tại.
+
+## 8. Xử lý lỗi và khôi phục
+
+| Thông báo hoặc hiện tượng | Cách xử lý |
+|---|---|
+| adb không được nhận diện | Kiểm tra PATH, mở lại PowerShell và chạy adb version |
+| offline / connection refused | Kiểm tra IP, mạng LAN, mở lại Debug access và xác nhận trên loa |
+| Existing installation or incomplete directory | Không ghi đè. Nếu loa chạy Q4, xem 4B. Nếu cài dở, giữ đường dẫn Stage và kiểm tra trước khi thử lại |
+| Unknown base / Unsupported Gamer92000 version | Dừng tại đây, ghi lại phiên bản và thông báo. Không bỏ kiểm tra |
+| Leave the room first | Rời phòng từ máy chủ và chờ Echo ngừng nhận |
+| Không có dịch vụ nút | Chọn chế độ VBot, chờ dịch vụ ổn định rồi kiểm tra lại |
+| Không thấy WebUI | Kiểm tra lại IP sau khởi động, dùng HTTP cổng 8081 và kiểm tra hook bên dưới |
+| stt_text được xác nhận như cấu hình | Cập nhật VBot Server hỗ trợ Echo rồi khởi động lại máy chủ |
+
+**Sau nâng cấp Gamer92000**, kiểm tra lại mã máy, phiên bản và cấu trúc khởi động trước khi sửa. Lệnh kiểm tra sau dành cho loa đã cài đầy đủ.
+
+~~~powershell
+adb -s $serial shell /system/bin/sh /data/local/vbot-echo/recover-echo.sh check
+~~~
+
+Nếu báo **Missing VBot startup hook** và đúng bản Gamer92000 được hỗ trợ, chạy lệnh sau, ghi lại bản sao lưu rồi khởi động lại satellite. Nếu báo hook đã tồn tại, không chạy restore.
+
+~~~powershell
+adb -s $serial shell /system/bin/sh /data/local/vbot-echo/recover-echo.sh restore
+~~~
+
+**Nếu muốn quay lại sau nâng cấp Q4**, chỉ dùng đường dẫn Backup được in trong đúng lượt nâng cấp. Mở adb shell bằng lệnh dưới đây.
+
+~~~powershell
+adb -s $serial shell
+~~~
+
+Trên loa, thay tên thư mục ví dụ bằng tên bản sao lưu thật. Kiểm tra danh sách trước khi chép. Chỉ các thành phần đã thay mới có bản sao. Dừng nếu có lỗi.
+
+~~~sh
+cd /data/local/vbot-echo || exit 1
+bak=rollback-rooms-THAY_BANG_MA_DA_LUU
+ls -l "$bak" || exit 1
+for f in bridge web lan; do
+  [ -f "$bak/$f" ] || continue
+  cp -p "$bak/$f" "$f.restore" && chmod 755 "$f.restore" && mv "$f.restore" "$f" || exit 1
+done
+sync
+exit
+~~~
+
+Khởi động lại loa rồi kiểm tra lại mục 6. Nếu giao diện riêng cũ vẫn xuất hiện, người quản trị đã đăng ký khóa có thể dùng công cụ rollback WebUI. Không chia sẻ khóa riêng.
+
+**Nếu cài lần đầu gặp lỗi sau khi đã thay cấu hình**, bản sao gốc có tên hassmic.conf.before-vbot.… trong /data/local/hassmic. Chỉ phục hồi đúng tệp ghi ở dòng Backup nếu chưa chỉnh sửa cấu hình khác sau đó. Trong adb shell, dùng các lệnh dưới đây rồi khởi động lại loa. Việc này trả lại cấu hình khởi động cũ và giữ dữ liệu VBot để kiểm tra.
+
+~~~sh
+cd /data/local/hassmic || exit 1
+bak=hassmic.conf.before-vbot.THAY_BANG_MA_DA_LUU
+test -s "$bak" && /system/bin/sh -n "$bak" || exit 1
+cp "$bak" hassmic.conf.restore && chmod 644 hassmic.conf.restore && mv hassmic.conf.restore hassmic.conf || exit 1
+sync
+exit
+~~~
+
+Khi báo lỗi, cung cấp mã loa, phiên bản Gamer92000, bước đang thực hiện và dòng báo lỗi đã ẩn thông tin riêng tư. Xem giấy phép dự án nền trong LICENSE.echo-dot-assist đi kèm.
