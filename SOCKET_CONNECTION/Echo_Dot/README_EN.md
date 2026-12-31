@@ -13,7 +13,7 @@ Open port 8081 → Device → Gamer92000 compatibility. Check services and downl
     python scripts/upgrade_rooms.py SERIAL --apply
 
 
-Only known Q4 bridge, web and lan builds are upgraded. The application embeds the UI. Separate UI updates are optional and require an enrolled PC and Node.js. For UI rollback run python scripts/update_ui.py --host IP --rollback. For native recovery copy the saved executables back from the printed rollback-rooms directory over ADB, preserve executable permissions and restart the speaker.
+Only known Q4 bridge, web and lan builds are upgraded. The application embeds the UI. Separate UI updates are optional and require an enrolled PC and Node.js. For native recovery copy the saved executables back from the printed rollback-rooms directory over ADB, preserve executable permissions and restart the speaker.
 
 ## Button states
 Choose General and assign gestures. Select individual states to override, then save once. Inherit uses General. Default keeps the native function. State is sampled on the first press. Hardware actions still run. Avoid duplicate track changes when native multi-press is enabled.

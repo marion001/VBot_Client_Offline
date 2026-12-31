@@ -18,7 +18,7 @@ Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VB
 
 ## Cập nhật trực tiếp từ WebUI
 
-Sau khi cài bản có hỗ trợ cập nhật, vào **Thiết bị → Cập nhật VBot Echo Dot → Kiểm tra cập nhật**. Trình duyệt cần truy cập được GitHub. Nếu có phiên bản giao diện khác, chọn **Cập nhật WebUI** và xác nhận. Loa kiểm tra chữ ký trước khi lưu. Trang tự tải lại. **Khôi phục WebUI** quay về bản trước hoặc giao diện tích hợp.
+Sau khi cài bản có hỗ trợ cập nhật, vào **Thiết bị → Cập nhật VBot Echo Dot → Kiểm tra cập nhật**. Trình duyệt cần truy cập được GitHub. Nếu có phiên bản giao diện khác, chọn **Cập nhật WebUI** và xác nhận. Loa kiểm tra chữ ký trước khi lưu. Trang tự tải lại. Loa thay giao diện sau khi xác minh chữ ký và không giữ bản WebUI cũ.
 
 Các bản Q4 cũ cần chạy bộ cài Windows một lần để bổ sung chức năng này. Nếu loa đã có giao diện riêng ui.active, giao diện đó được ưu tiên. Nâng cấp bridge, lan, web hoặc nền Gamer92000 vẫn cần công cụ riêng. Khi phát hành hãy đẩy cả Version.json và VBot_Echo_Dot.ui cùng gói ZIP và SHA256SUMS.
 
@@ -216,7 +216,7 @@ sync
 exit
 ~~~
 
-Khởi động lại loa rồi kiểm tra lại mục 6. Nếu giao diện riêng cũ vẫn xuất hiện, người quản trị đã đăng ký khóa có thể dùng công cụ rollback WebUI. Không chia sẻ khóa riêng.
+Khởi động lại loa rồi kiểm tra lại mục 6. 
 
 **Nếu cài lần đầu gặp lỗi sau khi đã thay cấu hình**, bản sao gốc có tên hassmic.conf.before-vbot.… trong /data/local/hassmic. Chỉ phục hồi đúng tệp ghi ở dòng Backup nếu chưa chỉnh sửa cấu hình khác sau đó. Trong adb shell, dùng các lệnh dưới đây rồi khởi động lại loa. Việc này trả lại cấu hình khởi động cũ và giữ dữ liệu VBot để kiểm tra.
 

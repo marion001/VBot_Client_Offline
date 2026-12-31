@@ -1,4 +1,20 @@
-# VBot Client qua WebSocket · 29/12/2026
+# VBot Client qua WebSocket
+
+## Amazon Echo 2 · VBot Client Beta
+
+[**Mở thư mục Echo_Dot và hướng dẫn cài đặt**](./Echo_Dot/) · [Bộ cài Windows (.bat)](./Echo_Dot/Install_VBot_Echo.bat) · [Gói ZIP](./Echo_Dot/VBot_Echo_Dot.zip)
+
+Đã kiểm thử trên **Amazon Echo 2** (`radar_puffin`) chạy Gamer92000 OTA **2026.12.28.012431**. VBot hỗ trợ hội thoại, Google Cloud STT/TTS, phát nhạc và Multiroom. Trong WebUI cổng `8081`, bạn có thể chuyển giữa Gamer92000 và VBot Server.
+
+Trên Windows, chọn **Download raw file** để tải bộ cài BAT. Chạy tệp, nhập IP loa và xác nhận **Debug access** bằng nút vật lý khi được yêu cầu. Nếu loa vẫn chạy Alexa nguyên bản, hãy đọc phần tương thích trước khi cài.
+
+## Phicomm R1 · VBot Client Android
+
+[**Mở thư mục Phicomm_R1 và hướng dẫn cài đặt**](./Phicomm_R1/) · [Tải APK](./Phicomm_R1/apk/PhicommR1_VBotClient.apk) · [Bộ công cụ ADB](./Phicomm_R1/adb_tools.zip)
+
+Dành cho **Phicomm R1** chạy Android 5.1.1 trên RK3229. Loa hỗ trợ đánh thức ngoại tuyến bằng Snowboy, AirPlay, Spotify Connect, nhận âm thanh Multiroom và kết nối Home Assistant qua MQTT.
+
+Cài APK theo hướng dẫn dành cho R1, sau đó mở `http://IP-LOA:8081/`. Chọn **VBot Server** để kết nối qua WebSocket hoặc **Xiaozhi AI** theo nhu cầu.
 
 ## ESP32-S3 ngày 29/12/2026
 
@@ -6,12 +22,13 @@ Khi dùng VBot Server tương thích, bạn có thể nhận cuộc gọi Interc
 
 ## Chọn bản cài đặt
 
-| Thiết bị và cách đánh thức | Gói cài đặt | Thông tin OTA |
+| Thiết bị và cách đánh thức | Gói cài đặt | Thông tin phiên bản |
 | --- | --- | --- |
 | [ESP32-S3 N16R8 tiêu chuẩn · Đánh thức qua máy chủ](ESP32S3_N16R8/README.md) | [Tải firmware.bin](ESP32S3_N16R8/bin/firmware.bin) | [Version.json](ESP32S3_N16R8/Version.json) |
 | [ESP32-S3 N16R8 microWakeWord v2 · Đánh thức trên loa](ESP32S3_N16R8_MicroWakeWord/README.md) | [Tải firmware.bin](ESP32S3_N16R8_MicroWakeWord/bin/firmware.bin) | [Version.json](ESP32S3_N16R8_MicroWakeWord/Version.json) |
 | [ESP32-S3 N16R8 WakeNet9 · Đánh thức trên loa](ESP32S3_N16R8_WakeNet/README.md) | [Tải firmware.bin](ESP32S3_N16R8_WakeNet/bin/firmware.bin) | [Version.json](ESP32S3_N16R8_WakeNet/Version.json) |
-| [Phicomm R1 · Android · versionCode 45](Phicomm_R1/README.md) | [Tải APK](Phicomm_R1/apk/PhicommR1_VBotClient.apk) | [Version.json](Phicomm_R1/Version.json) |
+| [Amazon Echo 2 · Gamer92000 · Beta](Echo_Dot/README.md) | [Bộ cài Windows](Echo_Dot/Install_VBot_Echo.bat) · [ZIP](Echo_Dot/VBot_Echo_Dot.zip) | [Version.json](Echo_Dot/Version.json) |
+| [Phicomm R1 · Android](Phicomm_R1/README.md) | [Tải APK](Phicomm_R1/apk/PhicommR1_VBotClient.apk) | [Version.json](Phicomm_R1/Version.json) |
 
 ## Điều khiển loa nhận lệnh
 
