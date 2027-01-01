@@ -1,4 +1,6 @@
-# VBot Echo Dot · 31/12/2026
+# VBot Echo Dot · 01/01/2027
+
+Update VBot Server with support for `protocol_version` and `capabilities` before installing Echo Build 7 for microphone, queue and follow-up controls.
 
 ## Check your Echo before installation
 
@@ -15,7 +17,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 6 / WebUI 31/12/2026-10
+## Native updates · Beta Build 7 / WebUI 01/01/2027-2
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 
@@ -49,3 +51,17 @@ The first command checks compatibility. The second prompts for a new password an
 Eight states inherit or override twelve gestures each. Avoid assigning double or triple taps in both native and VBot controls. Hardware mic mute takes precedence. Compatible servers expose mic and conversation controls after Echo reports them.
 
 Valid online MP3 files below 8 MiB support seeking once fully buffered in RAM. Live streams do not. Multiroom conceals isolated 5 ms gaps and can rejoin the same sender and stream within 90 seconds of the last packet unless explicitly stopped.
+
+## MQTT and Home Assistant
+
+Open Controls on port 8081. Enable MQTT, enter the broker host, TCP port (default 1883), optional credentials and a unique client ID, then save. Leave the password blank to keep it or select Clear. Disabled by default. Use a trusted LAN, WebUI login and per-device broker permissions. MQTT TCP and HTTP are unencrypted.
+
+Use the same broker in Home Assistant and install the VBot integration with the Amazon Echo profile. Discover the speaker or add its address on port 8081 and the same client ID. Use VBot mode for wake, conversation and track navigation. Volume, microphone, media controls, voice and Multiroom status are exposed. Do not retain commands.
+
+Leave the client ID blank to use the last four Wi-Fi MAC digits, for example VBot_Client_Echo_07A6.
+
+[Home Assistant · VBot Custom Component](https://github.com/marion001/VBot_Offline_Custom_Component)
+
+## Upgrading from Build 6
+
+Signed OTA updates bridge, web, cloud and lan. Build 6 cannot replace launch.sh over OTA. To enable the two restart controls, run Install_VBot_Echo.bat once over ADB with this package, then restart satellite. Keep settings intact. Use VBot Assistant 1.21.1 for the Echo entities. Enable WebUI login to protect MQTT password viewing and restart actions.

@@ -1,14 +1,14 @@
 {
-  "version": "31/12/2026",
-  "client_build": "echo-q4-20261231",
+  "version": "01/01/2027",
+  "client_build": "echo-7",
   "model": "radar_puffin",
   "channel": "Beta",
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "Echo Beta Build 6 · Cho phép xác nhận cài bản GitHub thấp hơn. Hiển thị tiến trình cập nhật với biểu tượng xoay.",
-  "ui_version": "31/12/2026-10",
+  "description": "Echo Beta Build 7 · Cấu hình MQTT trên WebUI và điều khiển Echo từ Home Assistant.",
+  "ui_version": "01/01/2027-2",
   "ui_api": 1,
-  "ota_build": 6,
+  "ota_build": 7,
   "ota_api": 1
 }

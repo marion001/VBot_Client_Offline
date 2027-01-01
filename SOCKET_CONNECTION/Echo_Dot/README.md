@@ -1,4 +1,6 @@
-# VBot Client cho Amazon Echo Dot · Beta 31/12/2026
+# VBot Client cho Amazon Echo Dot · Beta 01/01/2027
+
+Cập nhật VBot Server có hỗ trợ `protocol_version` và `capabilities` trước khi cài Echo Build 7 để dùng đầy đủ lệnh mic, hàng đợi và hội thoại.
 
 ## Kiểm tra Echo trước khi cài
 
@@ -27,9 +29,9 @@ Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển v�
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật chương trình từ WebUI · Beta Build 6
+## Cập nhật chương trình từ WebUI · Beta Build 7
 
-**WebUI 31/12/2026-10** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
+**WebUI 01/01/2027-2** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
 | Tình trạng | Thực hiện |
 |---|---|
@@ -49,7 +51,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 31/12/2026. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 01/01/2027. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 
@@ -253,3 +255,21 @@ exit
 ~~~
 
 Khi báo lỗi, cung cấp mã loa, phiên bản Gamer92000, bước đang thực hiện và dòng báo lỗi đã ẩn thông tin riêng tư. Xem giấy phép dự án nền trong LICENSE.echo-dot-assist đi kèm.
+
+## MQTT và Home Assistant trên Echo
+
+Mở WebUI của loa ở cổng 8081, vào **Điều Khiển** và bật **Kích hoạt MQTT**. Điền IP hoặc tên miền của broker, cổng TCP (mặc định 1883), tài khoản nếu cần và tên Client riêng cho mỗi loa. Bấm **Lưu cấu hình MQTT**. Để trống mật khẩu để giữ giá trị cũ hoặc chọn ô xóa. MQTT mặc định tắt. Chỉ dùng trong LAN tin cậy vì MQTT TCP và WebUI HTTP không mã hóa. Nên bật đăng nhập WebUI và giới hạn quyền tài khoản broker ở nhánh topic của loa.
+
+Trong Home Assistant dùng cùng broker và custom VBot Assistant có hồ sơ Amazon Echo. Chọn thiết bị được phát hiện hoặc thêm thủ công với IP loa, cổng 8081 và đúng tên Client MQTT. Nếu đổi tên Client, cập nhật mã thiết bị tương ứng trong Home Assistant. Chọn chế độ VBot và kết nối máy chủ để sử dụng đánh thức, hội thoại và chuyển bài. Nút mic phần cứng vẫn có quyền ưu tiên.
+
+Loa báo online/offline, âm lượng, mic, hội thoại, trạng thái giọng nói, trình phát và Multiroom. Có thể phát tiếp, tạm dừng, dừng, chuyển bài và yêu cầu đồng bộ. Lệnh MQTT chỉ điều khiển loa này. Ví dụ gửi 35 tới <client>/number/volume/set với retain tắt và đọc <client>/number/volume/state. Không dùng retain cho lệnh điều khiển.
+
+Để trống tên Client để dùng tên mặc định theo 4 ký tự cuối của MAC Wi-Fi, ví dụ VBot_Client_Echo_07A6.
+
+[Home Assistant · VBot Custom Component](https://github.com/marion001/VBot_Offline_Custom_Component)
+
+## Nâng cấp từ Build 6 và điều khiển qua Home Assistant
+
+OTA đã ký trên cổng 8081 cập nhật bridge, web, cloud và lan. Trình khởi chạy của Build 6 không thay launch.sh qua OTA. Để dùng hai nút khởi động lại, chạy Install_VBot_Echo.bat qua ADB một lần với gói mới, sau đó khởi động lại satellite. Nếu đã cập nhật OTA lên Build 7, bộ cài vẫn đối chiếu trình khởi chạy. Giữ nguyên các tệp trong settings.
+
+Với custom 1.21.1, chọn Echo trong VBot Ultimate Card. Các tab Media, Multiroom, Điều Khiển và Trạng Thái sử dụng entity theo thiết bị. Các nút có thể hiển thị Không rõ khi chưa từng nhấn. Ngôn ngữ Google STT chỉ áp dụng khi bật Google STT. Khi dùng WebUI mở, bất kỳ ai truy cập được trang đều có thể xem mật khẩu MQTT và yêu cầu khởi động lại. Nên bật đăng nhập WebUI.
