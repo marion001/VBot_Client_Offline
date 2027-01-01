@@ -1,7 +1,13 @@
-# VBot Echo Dot · 01/01/2027-14
+# VBot Echo Dot · 01/01/2027-15
 
 > [!IMPORTANT]
 > If upgrading from Build 18 or earlier, download the latest installer from [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) and run **`Install_VBot_Echo.bat`** once via ADB to complete Bluetooth setup, even after a WebUI update.
+
+## Build 23 · Bluetooth volume sync
+
+Open **Music, Bluetooth, AirPlay → Bluetooth**. Lower the volume on both devices before enabling **Bluetooth volume sync (AVRCP)**. Phones supporting AVRCP absolute volume can share the Echo volume level. The setting persists across restarts.
+
+The switch defaults to off for separate volume controls. Both modes use SBC.
 
 ## Build 22 · Echo model detection
 
@@ -82,7 +88,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 22 / WebUI 01/01/2027-19
+## Native updates · Beta Build 23 / WebUI 01/01/2027-20
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 
