@@ -1,4 +1,10 @@
-# VBot Echo Dot · 01/01/2027-7
+# VBot Echo Dot · 01/01/2027-8
+
+## Build 16
+
+- Volume changes via API, MQTT or WebUI request the Gamer92000 key tone when enabled. Unchanged volume, zero volume and Do Not Disturb stay silent.
+- Bluetooth settings under **Music → Bluetooth · AirPlay 2** depend on firmware support. External speaker search still requires ESPHome.
+- If the old updater rejects another Gamer92000 firmware version, enable Debug access and run `Install_VBot_Echo.bat` once with Build 16 via ADB. Restart satellite and verify the version. The new updater distinguishes rejected packages from rollbacks.
 
 ## Build 15
 
@@ -41,7 +47,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 15 / WebUI 01/01/2027-10
+## Native updates · Beta Build 16 / WebUI 01/01/2027-11
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 

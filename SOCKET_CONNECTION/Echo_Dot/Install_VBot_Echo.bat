@@ -30,7 +30,7 @@ function ConnectEcho {
  return ($LASTEXITCODE -eq 0 -and $state -eq 'device')
 }
 try{
- Write-Host 'VBot Client - Amazon Echo / Gamer92000 | Beta 01/01/2027-7' -ForegroundColor Cyan
+ Write-Host 'VBot Client - Amazon Echo / Gamer92000 | Beta 01/01/2027-8' -ForegroundColor Cyan
  if($env:VB_CHECK){Write-Host 'CHI KIEM TRA - khong cai len loa'}
  $ip=(Read-Host 'Nhap IPv4 cua loa Echo (vi du 192.168.1.50)').Trim()
  if($ip -notmatch '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' -or $ip -notmatch '^\d{1,3}(\.\d{1,3}){3}$' -or ([ipaddress]$ip).ToString() -ne $ip){throw 'Hay nhap IPv4 mang LAN, khong kem http hoac cong.'}

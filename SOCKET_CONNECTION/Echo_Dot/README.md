@@ -1,4 +1,10 @@
-# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-7
+# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-8
+
+## Build 16
+
+- Khi đổi âm lượng qua API, MQTT hoặc WebUI, Echo yêu cầu Gamer92000 phát tiếng tút nếu đã bật âm báo phím âm lượng. Loa giữ im lặng khi mức âm lượng không đổi, về 0 hoặc đang bật Không làm phiền.
+- Trong **Nhạc → Bluetooth · AirPlay 2**, các tùy chọn Bluetooth hiển thị theo khả năng của firmware. Việc tìm loa ngoài vẫn cần ESPHome.
+- Nếu bộ OTA cũ từ chối cập nhật trên firmware Gamer92000 khác bản đã thử, bật Debug access và chạy lại `Install_VBot_Echo.bat` qua ADB một lần với gói Build 16. Sau đó khởi động lại satellite và kiểm tra phiên bản. Bộ OTA mới phân biệt lỗi từ chối gói và khôi phục bản trước.
 
 ## Build 15
 
@@ -53,9 +59,9 @@ Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển v�
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật chương trình từ WebUI · Beta Build 15
+## Cập nhật chương trình từ WebUI · Beta Build 16
 
-**WebUI 01/01/2027-10** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
+**WebUI 01/01/2027-11** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
 | Tình trạng | Thực hiện |
 |---|---|
@@ -75,7 +81,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-7. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-8. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 
