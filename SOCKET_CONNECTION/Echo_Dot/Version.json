@@ -1,14 +1,14 @@
 {
-  "version": "01/01/2027-11",
-  "client_build": "echo-19",
+  "version": "01/01/2027-12",
+  "client_build": "echo-20",
   "model": "radar_puffin",
   "channel": "Beta",
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "Từ Build 18 trở về trước, hãy tải bộ cài mới nhất trên GitHub và chạy lại Install_VBot_Echo.bat qua ADB một lần để cài đầy đủ Bluetooth, kể cả khi đã cập nhật qua WebUI. Build 19 · Quản lý thiết bị Bluetooth và xem tên điện thoại đang kết nối ngay trên tiêu đề Bluetooth.",
-  "ui_version": "01/01/2027-15",
+  "description": "Build 20 · Tự kết nối lại thiết bị Bluetooth gần nhất (mặc định tắt), hiển thị tên khi chưa kết nối (mặc định bật) và đánh dấu thiết bị đang kết nối màu xanh. Từ Build 18 trở về trước, tải bộ cài mới nhất trên GitHub và chạy lại Install_VBot_Echo.bat qua ADB một lần.",
+  "ui_version": "01/01/2027-16",
   "ui_api": 1,
-  "ota_build": 19,
+  "ota_build": 20,
   "ota_api": 1
 }
