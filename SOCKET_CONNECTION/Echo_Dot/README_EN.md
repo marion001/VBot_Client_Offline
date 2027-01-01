@@ -1,7 +1,11 @@
-# VBot Echo Dot · 01/01/2027-13
+# VBot Echo Dot · 01/01/2027-14
 
 > [!IMPORTANT]
 > If upgrading from Build 18 or earlier, download the latest installer from [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) and run **`Install_VBot_Echo.bat`** once via ADB to complete Bluetooth setup, even after a WebUI update.
+
+## Build 22 · Echo model detection
+
+The page heading, browser tab and device panel use the model reported by VBot_Client_Info. Unknown models display **Amazon Echo**. Model detection does not establish hardware compatibility.
 
 ## Build 21 · External Bluetooth speaker
 
@@ -78,7 +82,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 21 / WebUI 01/01/2027-18
+## Native updates · Beta Build 22 / WebUI 01/01/2027-19
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 
