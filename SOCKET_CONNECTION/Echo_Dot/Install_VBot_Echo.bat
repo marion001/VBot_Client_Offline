@@ -30,7 +30,7 @@ function ConnectEcho {
  return ($LASTEXITCODE -eq 0 -and $state -eq 'device')
 }
 try{
- Write-Host 'VBot Client - Amazon Echo / Gamer92000 | Beta 01/01/2027-10' -ForegroundColor Cyan
+ Write-Host 'VBot Client - Amazon Echo / Gamer92000 | Beta 01/01/2027-11' -ForegroundColor Cyan
  if($env:VB_CHECK){Write-Host 'CHI KIEM TRA - khong cai len loa'}
  $ip=(Read-Host 'Nhap IPv4 cua loa Echo (vi du 192.168.1.50)').Trim()
  if($ip -notmatch '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' -or $ip -notmatch '^\d{1,3}(\.\d{1,3}){3}$' -or ([ipaddress]$ip).ToString() -ne $ip){throw 'Hay nhap IPv4 mang LAN, khong kem http hoac cong.'}
@@ -98,7 +98,7 @@ try{
   $status=& $python $tool $serial
   $status|Out-Host
   $migration=($status -match 'OTA support')
-  if($LASTEXITCODE){throw 'Kiem tra Q4 that bai. Dung nhac, roi phong, chon che do VBot va kiem tra lai.'}
+  if($LASTEXITCODE){throw 'Kiem tra nang cap that bai. Dung nhac, roi phong, chon che do VBot va kiem tra lai.'}
   if($status -match 'already installed'){$current=$true}
   elseif(!($status -match '^Pending:')){throw 'Khong xac dinh duoc ban nang cap.'}
  }elseif($status -match '^Ready\.'){
@@ -116,7 +116,7 @@ try{
   & $python $tool $serial --apply
   if($LASTEXITCODE){throw 'Cai dat dung. Xem thong bao o tren va giu lai duong dan Backup.'}
   Write-Host 'Hoan tat.' -ForegroundColor Green
-  if($fresh -or $migration){Write-Host 'Khoi dong lai satellite hoac loa de ap dung.'}
+  if($fresh -or $migration){Write-Host 'Echo 2: Bluetooth tu bat trong che do VBot. Khoi dong lai satellite hoac loa de ap dung.'}
  }
  Write-Host "WebUI: http://$($ip):8081/ | Tat Debug access sau khi dung."
  exit 0

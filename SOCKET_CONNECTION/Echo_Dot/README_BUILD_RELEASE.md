@@ -132,6 +132,7 @@ Kiểm tra cả năm tệp đều là ELF ARM 32-bit. Không đóng gói nhầm 
 ## 5. Nén ZIP và ký bản thử
 
 ```powershell
+wsl make bt-lab
 python -X utf8 scripts/package_rooms.py --candidate
 Assert-EchoCommand
 python -m zipfile -t dist/candidate/VBot_Echo_Dot.zip
@@ -282,3 +283,17 @@ Trên loa thử nghiệm, mở **Thiết Bị/Nâng Cấp**, đợi khoảng hai
 | `rejected`, `recovered` hoặc không kết nối lại | Giữ nguồn, kiểm tra build đang chạy và bản sao lưu. Không bấm cài liên tục. Xem phần khôi phục trong [README tiếng Việt](README.md) |
 
 **Trước khi chốt** · Xác nhận đúng build, đúng gói đã thử, đủ chữ ký, không chứa dữ liệu cá nhân và đã kiểm tra phiên bản trên loa thật. Giữ riêng một bản của bộ phát hành trước để đối chiếu khi cần.
+
+
+## WiFi Manager trên Echo 2 (radar_puffin)
+
+- Khi nâng từ bản cũ, cần cập nhật cả `scripts/launch.sh` qua ADB, `web-arm` và `vbot-lan`. Bản OTA chỉ thay ứng dụng sẽ thiếu phần khởi tạo AP. Khi build, giữ các tệp tweetnacl-nacl-fast.min.js và tweetnacl-LICENSE (tweetnacl 1.0.3) trong cloud/lan. Giữ nguyên thư mục settings và khóa ghép quyền. Không đóng gói wifi.key, mật khẩu người dùng, log hay DHCP leases.
+- Trước khi chuyển loa, vào **Thiết Bị/Nâng Cấp → Cấu Hình/Hệ Thống · WiFi Manager** ngay sau phần cập nhật. AP cấu hình là mạng mở, không yêu cầu mật khẩu. Chỉ dùng ở nơi tin cậy. Nếu cần, liên kết Gamer92000 trong tab Nhạc. Nên bật đăng nhập WebUI và chỉ cho thiết bị tin cậy vào mạng nhà.
+- Mặc định bật. Khi mất Wi-Fi 90 giây, tìm `VBot_Assistant_Echo_XXXX` với XXXX là bốn ký tự cuối MAC wlan0. Giữ kết nối khi điện thoại báo không có Internet. Chạm vào thông báo đăng nhập mạng hoặc mở http://192.168.4.1/ nếu trang không tự mở. Chạm một dòng để điền tên mạng, nhập mật khẩu WPA2 của mạng mới, bấm Kết nối loa. Khi loa đã liên kết Gamer92000, không cần nhấn nút vật lý để đổi mạng. Chỉ cho phép đổi khi loa mất Wi-Fi. Nếu được yêu cầu liên kết, nhấn ● khi loa yêu cầu xác nhận. Khi chuyển mạng thành công, tìm IP mới trên router rồi đăng nhập WebUI tại cổng 8081.
+- AP nghỉ 60 giây sau 5 phút không có máy kết nối, tối đa 15 phút một lượt. Khi mạng cũ hoặc mới ổn định 15 giây thì dừng. Không dùng khi mạng chính trùng 192.168.4.0/24. Trang được tải qua HTTP trên AP mở. Trình duyệt mã hóa yêu cầu đổi mạng bằng TweetNaCl trước khi gửi nhưng không xác minh được danh tính điểm phát. Chỉ dùng ở nơi tin cậy vì người ở gần có thể đổi mạng khi loa ngoại tuyến. Có thể tắt WiFi Manager trong WebUI.
+- Kiểm thử ở môi trường riêng trước khi phát hành, gồm mất mạng thật, nhập sai mật khẩu, thay mạng, chạy lại sau mất điện và kiểm tra dọn iptables. Chưa xác nhận các model khác.
+
+
+## Build 19 và Bluetooth
+
+Build thêm vbot-bt-live bằng wsl make bt-lab. Gói có scripts/bt-check.sh, scripts/bt-migrate.sh và bộ nhận. Giữ nguyên chữ ký cho ZIP và WebUI. Chép cả scripts/Install_VBot_Echo.bat sang thư mục phát hành. Chạy bộ cài ADB khi thay đổi trình khởi chạy hoặc bộ xác minh OTA. Không đóng gói bt-state, bt-state.lab, bt_keys hay bt_sources. Kiểm tra phục hồi OTA với cả loa đã có và chưa có bộ nhận.

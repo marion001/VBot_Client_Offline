@@ -1,4 +1,17 @@
-# VBot Echo Dot · 01/01/2027-10
+# VBot Echo Dot · 01/01/2027-11
+
+> [!IMPORTANT]
+> If upgrading from Build 18 or earlier, download the latest installer from [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) and run **`Install_VBot_Echo.bat`** once via ADB to complete Bluetooth setup, even after a WebUI update.
+
+## Build 19 · Bluetooth receiver on Amazon Echo 2
+
+Keep Install_VBot_Echo.bat, VBot_Echo_Dot.zip and SHA256SUMS together on Windows. Stop playback and leave Multiroom. Open Gamer92000 on port 28931, enable Debug access under System, press the action button and run the BAT with the speaker IP. Save the backup path, restart the speaker and turn off debugging.
+
+On port 8081 choose VBot mode, configure the server and Client name, then open **Music, Bluetooth, AirPlay** → Bluetooth → Pair for 2 minutes. Select the Client name or VBot Assistant Echo plus the last four Wi-Fi address digits on your phone. Start quietly. SBC gain is limited to 20% before speaker volume. Use the player or Home Assistant for previous, pause, play, next and stop. Stop retains the connection. Seeking, calls and external Bluetooth speakers are not supported by this receiver. Check Logs for Bluetooth and AirPlay 2 events.
+
+The speaker is discoverable while disconnected. New pairings require the two-minute pairing window. The Bluetooth panel shows up to eight paired devices. Forget removes one pairing after confirmation. Forget the speaker on your phone before pairing again.
+
+Subsequent signed OTA packages can update the installed receiver while keeping pairings. Only radar_puffin enables this receiver. Other models and Gamer92000 mode retain the original Bluetooth service. AirPlay 2 requires a separate plugin.
 
 ## Build 18
 
@@ -57,7 +70,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 18 / WebUI 01/01/2027-13
+## Native updates · Beta Build 19 / WebUI 01/01/2027-14
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 

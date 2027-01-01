@@ -1,4 +1,20 @@
-# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-10
+# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-11
+
+> [!IMPORTANT]
+> Từ Build 18 trở về trước, hãy tải bộ cài mới nhất trên [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) và chạy lại **`Install_VBot_Echo.bat`** qua ADB một lần để cài đầy đủ Bluetooth, kể cả khi đã cập nhật qua WebUI.
+
+## Build 19 · Nhận nhạc Bluetooth trên Amazon Echo 2
+
+1. Tải cả thư mục Echo_Dot về Windows. Đặt Install_VBot_Echo.bat, VBot_Echo_Dot.zip và SHA256SUMS cùng thư mục. Giữ nguyên tên ZIP và không giải nén thủ công.
+2. Dừng nhạc và rời Multiroom. Trên loa, mở Gamer92000 ở cổng 28931 → System → Debug access, nhấn nút ● để xác nhận. Chạy Install_VBot_Echo.bat rồi nhập IP của loa. Ghi lại đường dẫn sao lưu nếu có.
+3. Khởi động lại loa sau khi cài và tắt Debug access. Mở cổng 8081 → Điều khiển, chọn kết nối tới VBot Assistant, nhập địa chỉ máy chủ và tên Client rồi lưu. Ở chế độ Gamer92000, loa dùng Bluetooth gốc.
+4. Mở **Nhạc, Bluetooth, Airplay** → Bluetooth → Ghép đôi trong 2 phút. Trên điện thoại chọn tên Client hoặc VBot Assistant Echo kèm bốn ký tự cuối của địa chỉ Wi-Fi. Bắt đầu ở âm lượng thấp. Bộ nhận dùng SBC và giới hạn mức khuếch đại ở 20% trước âm lượng loa.
+5. Khi không có điện thoại kết nối, Echo hiển thị tên Bluetooth. Khi đã kết nối, loa ẩn tên khỏi danh sách tìm kiếm mới. Thiết bị đã lưu có thể vẫn hiện tên. Chỉ cho phép ghép đôi mới trong cửa sổ 2 phút. Xem tên, địa chỉ và trạng thái của tối đa 8 thiết bị ở mục Bluetooth. Chọn **Quên thiết bị** và xác nhận để xóa một thiết bị. Nếu cần kết nối lại, hãy quên loa trên điện thoại rồi ghép đôi lại.
+6. Dùng thanh nhạc hoặc trình phát Home Assistant để chuyển bài, tạm dừng, phát tiếp và dừng. Dừng giữ kết nối. Chọn Ngắt điện thoại khi cần. Không hỗ trợ tua Bluetooth, gọi điện hay phát ra loa Bluetooth ngoài bằng bộ nhận này. Xem Nhật ký → Bluetooth hoặc AirPlay 2 khi cần kiểm tra.
+
+OTA cũ chỉ thay các ứng dụng, chưa cài bộ nhận và phần khởi chạy. Sau khi nâng cấp qua ADB, các gói OTA có chữ ký từ Build 19 có thể thay bộ nhận đã cài và giữ các thiết bị ghép đôi. Nếu Gamer92000 thay toàn bộ hassmic.conf, cần kiểm tra lại phần khởi chạy VBot.
+
+Chỉ bật bộ nhận riêng trên Echo 2 (radar_puffin). Các model khác vẫn dùng Bluetooth gốc. AirPlay 2 cần plugin riêng trong Gamer92000.
 
 ## Build 18
 
@@ -79,9 +95,9 @@ Chỉ thiết lập ở nơi tin cậy vì các loa dùng chung mật khẩu AP 
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật chương trình từ WebUI · Beta Build 18
+## Cập nhật chương trình từ WebUI · Beta Build 19
 
-**WebUI 01/01/2027-13** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
+**WebUI 01/01/2027-14** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
 | Tình trạng | Thực hiện |
 |---|---|
@@ -101,7 +117,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-10. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-11. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 
