@@ -1,14 +1,14 @@
 {
-  "version": "01/01/2027-15",
-  "client_build": "echo-23",
+  "version": "01/01/2027-16",
+  "client_build": "echo-24",
   "model": "radar_puffin",
   "channel": "Beta",
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "Build 23 · Thêm công tắc đồng bộ âm lượng Bluetooth hai chiều qua AVRCP, mặc định tắt. Khi bật, điện thoại hỗ trợ AVRCP và Echo dùng chung mức âm lượng. Cả hai chế độ dùng SBC. Hãy giảm âm lượng trước khi bật. Từ Build 18 trở về trước, chạy lại Install_VBot_Echo.bat mới nhất qua ADB một lần.",
-  "ui_version": "01/01/2027-20",
+  "description": "Build 24 · Phát nhạc nội bộ khi mất kết nối máy chủ và hỗ trợ liên kết MP3 HTTPS trực tiếp. Kéo vượt dải vàng để tua đến cuối phần đã tải. Có thể tải trọn bài trước khi phát. YouTube và Zing vẫn cần VBot Server. Từ Build 18 trở về trước, chạy lại Install_VBot_Echo.bat mới nhất qua ADB một lần.",
+  "ui_version": "01/01/2027-21",
   "ui_api": 1,
-  "ota_build": 23,
+  "ota_build": 24,
   "ota_api": 1
 }

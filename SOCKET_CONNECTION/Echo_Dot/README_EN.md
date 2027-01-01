@@ -1,7 +1,14 @@
-# VBot Echo Dot · 01/01/2027-15
+# VBot Echo Dot · 01/01/2027-16
 
 > [!IMPORTANT]
 > If upgrading from Build 18 or earlier, download the latest installer from [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) and run **`Install_VBot_Echo.bat`** once via ADB to complete Bluetooth setup, even after a WebUI update.
+
+## Build 24 · Seeking and direct playback
+
+- In VBot mode, local tracks keep playing while Echo reconnects to VBot Server.
+- Choose **Direct MP3 link** and enter the public HTTPS URL of an MP3 file you have permission to play.
+- Green shows playback progress. Yellow shows buffered audio. Dragging beyond yellow seeks to the end of the buffer on release.
+- YouTube, Zing MP3 and the server library still require VBot Server. Select **Load the full track before playing** to seek anywhere after loading. Keep the page open during transfer and for queue playback in this mode.
 
 ## Build 23 · Bluetooth volume sync
 
@@ -88,7 +95,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 23 / WebUI 01/01/2027-20
+## Native updates · Beta Build 24 / WebUI 01/01/2027-21
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 
