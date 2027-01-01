@@ -1,14 +1,14 @@
 {
-  "version": "01/01/2027-9",
-  "client_build": "echo-17",
+  "version": "01/01/2027-10",
+  "client_build": "echo-18",
   "model": "radar_puffin",
   "channel": "Beta",
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "Echo Build 17 · Nghe tiếp khi bật Hội thoại trong lúc phát nhạc. Dừng nhạc không đọc lời xác nhận. Cải thiện Google STT, thêm lịch khởi động lại và kiểm tra cấu hình khi nâng cấp qua ADB.",
-  "ui_version": "01/01/2027-12",
+  "description": "Echo Build 18 · WiFi Manager với điểm phát WPA2, playlist đồng bộ Home Assistant, trạng thái AirPlay 2 và hiệu ứng nhạc. Dùng bộ cài ADB để nâng cấp trình khởi chạy cho WiFi Manager.",
+  "ui_version": "01/01/2027-13",
   "ui_api": 1,
-  "ota_build": 17,
+  "ota_build": 18,
   "ota_api": 1
 }

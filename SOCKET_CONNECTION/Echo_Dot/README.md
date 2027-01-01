@@ -1,4 +1,10 @@
-# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-9
+# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-10
+
+## Build 18
+
+Đồng bộ tối đa 20 playlist với VBot Ultimate Card, hiển thị trạng thái AirPlay 2 và bổ sung hiệu ứng nhạc. AirPlay 2 cần plugin trong Gamer92000.
+
+**WiFi Manager trên Amazon Echo 2** cần trình khởi chạy mới. Nếu nâng cấp từ Build 17, chạy lại `Install_VBot_Echo.bat` qua ADB và khởi động lại dịch vụ satellite theo hướng dẫn. Cập nhật từ WebUI không thay trình khởi chạy.
 
 ## Build 17
 
@@ -59,13 +65,23 @@ Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển v�
 
 > Bản thử nghiệm. Đã thử nâng cấp trên loa có VBot Q4. Quy trình cài lần đầu mới được kiểm tra điều kiện đầu vào, chưa chạy trọn vẹn trên loa chỉ có Gamer92000. Sao lưu trước khi thay đổi. Không mở ADB hay các cổng WebUI ra Internet.
 
+## WiFi Manager · Đổi mạng Wi-Fi cho Echo
+
+Trên loa hỗ trợ WiFi Manager, nếu không kết nối được mạng đã lưu sau 90 giây, Echo sẽ phát Wi-Fi tạm `VBot_Assistant_Echo_XXXX`. Bốn ký tự cuối tùy từng loa, ví dụ `VBot_Assistant_Echo_07A6`.
+
+1. Kết nối điện thoại với Wi-Fi tạm của Echo bằng mật khẩu mặc định **vbot1234** (WPA2). Giữ kết nối khi điện thoại báo không có Internet.
+2. Chọn **Đăng nhập mạng** hoặc mở [http://192.168.4.1/](http://192.168.4.1/) nếu trang không tự mở.
+3. Chọn Wi-Fi mới hoặc nhập tên mạng ẩn, nhập mật khẩu của mạng đó rồi bấm **Kết nối loa**.
+
+Chỉ thiết lập ở nơi tin cậy vì các loa dùng chung mật khẩu AP mặc định.
+
 ## Âm lượng tổng
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật chương trình từ WebUI · Beta Build 17
+## Cập nhật chương trình từ WebUI · Beta Build 18
 
-**WebUI 01/01/2027-12** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
+**WebUI 01/01/2027-13** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
 | Tình trạng | Thực hiện |
 |---|---|
@@ -85,7 +101,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-9. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-10. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 

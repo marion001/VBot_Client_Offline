@@ -1,4 +1,10 @@
-# VBot Echo Dot · 01/01/2027-9
+# VBot Echo Dot · 01/01/2027-10
+
+## Build 18
+
+Sync up to 20 playlists with VBot Ultimate Card. AirPlay 2 playback status requires the Gamer92000 AirPlay 2 plugin.
+
+**WiFi Manager on Amazon Echo 2** requires the new launcher. When upgrading from Build 17, run `Install_VBot_Echo.bat` over ADB and restart satellite as instructed. WebUI updates do not replace the launcher. After 90 seconds offline, connect to `VBot_Assistant_Echo_XXXX` with the default WPA2 password **vbot1234** and open http://192.168.4.1/ to choose a network. Use only in a trusted location.
 
 ## Build 17
 
@@ -51,7 +57,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 17 / WebUI 01/01/2027-12
+## Native updates · Beta Build 18 / WebUI 01/01/2027-13
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 
