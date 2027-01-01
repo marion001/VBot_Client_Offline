@@ -164,6 +164,7 @@ if (!(Test-Path "$rel\Install_VBot_Echo.bat")) { throw 'Sai thu muc phat hanh' }
 Copy-Item .\Version.json "$rel\Version.json" -Force
 Copy-Item .\README_VI.md "$rel\README.md" -Force
 Copy-Item .\README_EN.md "$rel\README_EN.md" -Force
+Copy-Item .\scripts\Uninstall_VBot_Echo.bat "$rel\Uninstall_VBot_Echo.bat" -Force
 Copy-Item .\README_BUILD_RELEASE.md "$rel\README_BUILD_RELEASE.md" -Force
 Copy-Item .\scripts\Check_VBot_Echo.bat "$rel\Check_VBot_Echo.bat" -Force
 python -X utf8 scripts/package_rooms.py --release
@@ -228,7 +229,7 @@ Kho [VBot_Client_Offline](https://github.com/marion001/VBot_Client_Offline/tree/
 
 ```powershell
 if ((git -C $repo branch --show-current) -ne 'main') { throw 'Kiem tra lai nhanh Git' }
-$files = @('Install_VBot_Echo.bat','Check_VBot_Echo.bat','README.md','README_EN.md',
+$files = @('Install_VBot_Echo.bat','Check_VBot_Echo.bat','Uninstall_VBot_Echo.bat','README.md','README_EN.md',
     'README_BUILD_RELEASE.md','Version.json','VBot_Echo_Dot.zip','VBot_Echo_Dot.zip.sig',
     'VBot_Echo_Dot.ui','SHA256SUMS','.gitattributes')
 git -C $rel add -- $files
