@@ -1,4 +1,8 @@
-# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-8
+# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-9
+
+## Build 17
+
+Echo Build 17 ? Nghe ti?p khi b?t H?i tho?i trong l?c ph?t nh?c. D?ng nh?c kh?ng ??c l?i x?c nh?n. C?i thi?n Google STT, th?m l?ch kh?i ??ng l?i v? ki?m tra c?u h?nh khi n?ng c?p qua ADB.
 
 ## Build 16
 
@@ -12,7 +16,7 @@ Cài mới không yêu cầu nhập mật khẩu. WebUI mở trên cổng 8081. 
 
 ## Bản thử Build 14
 
-Trong **Multiroom → Phát âm thanh Multiroom**, chọn loa nhận và bấm **Bật phát tới loa đã chọn** trước khi mở bài. Echo tự gửi cả nhạc và câu trả lời. Bấm **Dừng và tắt phát** để ngừng chia sẻ. Echo đợi nhóm chuẩn bị xong rồi áp dụng thời điểm phát của gói đầu tiên. Độ trễ phần cứng có thể khác nhau giữa các loa.
+Trong **Multiroom → Phát âm thanh Multiroom**, chọn loa nhận và bấm **Phát Multiroom tới các loa đã chọn** trước khi mở bài. Echo tự gửi cả nhạc và câu trả lời. Bấm **Dừng phát nhóm, chuyển nhạc về loa chủ** để ngừng chia sẻ. Echo đợi nhóm chuẩn bị xong rồi áp dụng thời điểm phát của gói đầu tiên. Độ trễ phần cứng có thể khác nhau giữa các loa.
 
 ## Bản thử Build 13
 
@@ -59,9 +63,9 @@ Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển v�
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật chương trình từ WebUI · Beta Build 16
+## Cập nhật chương trình từ WebUI · Beta Build 17
 
-**WebUI 01/01/2027-11** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
+**WebUI 01/01/2027-12** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
 | Tình trạng | Thực hiện |
 |---|---|
@@ -81,7 +85,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-8. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-9. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 
