@@ -1,14 +1,14 @@
 {
-  "version": "01/01/2027-16",
-  "client_build": "echo-24",
+  "version": "02/01/2027",
+  "client_build": "echo-25",
   "model": "radar_puffin",
   "channel": "Beta",
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "Build 24 · Phát nhạc nội bộ khi mất kết nối máy chủ và hỗ trợ liên kết MP3 HTTPS trực tiếp. Kéo vượt dải vàng để tua đến cuối phần đã tải. Có thể tải trọn bài trước khi phát. YouTube và Zing vẫn cần VBot Server. Từ Build 18 trở về trước, chạy lại Install_VBot_Echo.bat mới nhất qua ADB một lần.",
-  "ui_version": "01/01/2027-21",
+  "description": "Build 25 · Chỉnh âm lượng ngay trong tab Nhạc. Echo lưu tùy chọn tải trọn bài sau khi khởi động lại. Có thể liên kết kết quả YouTube và Zing với tệp trên loa. Thử nghiệm tua vượt dải vàng với MP3 hỗ trợ HTTP Range. Từ Build 18 trở về trước, chạy lại Install_VBot_Echo.bat mới nhất qua ADB một lần.",
+  "ui_version": "02/01/2027",
   "ui_api": 1,
-  "ota_build": 24,
+  "ota_build": 25,
   "ota_api": 1
 }
