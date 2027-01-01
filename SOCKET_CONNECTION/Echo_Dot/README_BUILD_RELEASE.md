@@ -2,7 +2,7 @@
 
 Dành cho người bảo trì mã nguồn. Người cài loa xem [hướng dẫn sử dụng](README.md). Kho phát hành chứa chương trình đã biên dịch. Để build lại cần cây mã nguồn đầy đủ và khóa ký do người phát hành quản lý.
 
-**Mốc tham chiếu** · Beta Build 9 · Phiên bản `01/01/2027-1` · WebUI `01/01/2027-4` · Amazon Echo 2 (`radar_puffin`) · Gamer92000 `2026.12.28.012431`. Đây là ví dụ cho quy trình, không phải số phiên bản cố định cho các lần sau.
+**Mốc tham chiếu** · Beta Build 10 · Phiên bản `01/01/2027-2` · WebUI `01/01/2027-4` · Amazon Echo 2 (`radar_puffin`) · Gamer92000 `2026.12.28.012431`. Đây là ví dụ cho quy trình, không phải số phiên bản cố định cho các lần sau.
 
 ## 1. Nhận biết thư mục và tệp
 

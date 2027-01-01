@@ -1,14 +1,16 @@
-# VBot Echo Dot · 01/01/2027-1
+# VBot Echo Dot · 01/01/2027-2
 
-## Build 9 preview
+## Build 10 preview
+
+Seeking within a track from the WebUI or MQTT keeps the playback session open to prevent the LED from turning off. For cover art in Home Assistant, use VBot Custom Component 1.22.0 or later. Echo sends artwork over MQTT when available. Multiroom artist, position and duration depend on the coordinator.
 
 In **Music**, set a sleep timer for 5–180 minutes. The timer runs on the speaker even after you close the browser. This browser remembers up to 20 recent tracks. Start a seekable track to jump to its saved position.
 
-If another speaker cannot find Echo, enable Multiroom reception and scan again. Build 9 reads the Wi-Fi MAC address again when the device ID is missing at startup.
+If another speaker cannot find Echo, enable Multiroom reception and scan again. Build 10 reads the Wi-Fi MAC address again when the device ID is missing at startup.
 
 Open Music → Bluetooth · AirPlay 2. Link Gamer92000 and press the action button when prompted. Install the AirPlay receiver separately from the Gamer92000 plugin catalog. Favorites store up to 50 track references in this browser.
 
-Update VBot Server with support for `protocol_version` and `capabilities` before installing Echo Build 9 for microphone, queue and follow-up controls.
+Update VBot Server with support for `protocol_version` and `capabilities` before installing Echo Build 10 for microphone, queue and follow-up controls.
 
 ## Check your Echo before installation
 
@@ -25,7 +27,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 9 / WebUI 01/01/2027-4
+## Native updates · Beta Build 10 / WebUI 01/01/2027-4
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 

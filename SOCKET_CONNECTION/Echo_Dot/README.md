@@ -1,14 +1,16 @@
-# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-1
+# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-2
 
-## Bản thử Build 9
+## Bản thử Build 10
+
+Khi tua cùng một bài từ WebUI hoặc MQTT, Echo giữ phiên phát để tránh tắt LED. Để xem ảnh bìa trong Home Assistant, dùng VBot Custom Component 1.22.0 trở lên. Echo gửi ảnh bìa qua MQTT nếu nguồn nhạc có ảnh. Khi nhận Multiroom, thông tin nghệ sĩ, vị trí phát và thời lượng phụ thuộc vào loa chủ.
 
 Trong tab **Nhạc**, chọn **Hẹn giờ dừng nhạc** để loa tự dừng sau 5–180 phút ngay cả khi đóng trình duyệt. Mục **Đã nghe trên trình duyệt này** lưu tối đa 20 bài. Khi phát lại bài hỗ trợ tua, bạn có thể chọn vị trí đã lưu.
 
-Nếu loa khác chưa tìm thấy Echo trong Multiroom, bật nhận Multiroom trên Echo và quét lại từ loa chủ. Build 9 tự đọc lại địa chỉ MAC Wi-Fi khi thiếu mã nhận dạng lúc khởi động.
+Nếu loa khác chưa tìm thấy Echo trong Multiroom, bật nhận Multiroom trên Echo và quét lại từ loa chủ. Build 10 tự đọc lại địa chỉ MAC Wi-Fi khi thiếu mã nhận dạng lúc khởi động.
 
 Trong tab **Nhạc**, mở **Bluetooth · AirPlay 2**, chọn **Liên kết Gamer92000** và nhấn nút dấu chấm trên loa khi có yêu cầu. Chỉ bật bộ nhận AirPlay khi đã cài plugin qua Gamer92000. Dấu sao lưu tối đa 50 bài yêu thích trong trình duyệt. Danh sách này không chứa tệp nhạc.
 
-Cập nhật VBot Server có hỗ trợ `protocol_version` và `capabilities` trước khi cài Echo Build 9 để dùng đầy đủ lệnh mic, hàng đợi và hội thoại.
+Cập nhật VBot Server có hỗ trợ `protocol_version` và `capabilities` trước khi cài Echo Build 10 để dùng đầy đủ lệnh mic, hàng đợi và hội thoại.
 
 ## Kiểm tra Echo trước khi cài
 
@@ -37,7 +39,7 @@ Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển v�
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật chương trình từ WebUI · Beta Build 9
+## Cập nhật chương trình từ WebUI · Beta Build 10
 
 **WebUI 01/01/2027-4** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
@@ -59,7 +61,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-1. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-2. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 
