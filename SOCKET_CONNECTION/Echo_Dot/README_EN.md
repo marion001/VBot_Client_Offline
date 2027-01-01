@@ -1,16 +1,30 @@
-# VBot Echo Dot · 01/01/2027-2
+# VBot Echo Dot · 01/01/2027-7
 
-## Build 10 preview
+## Build 15
+
+Fresh installs open port 8081 without a password. Anyone with access can change settings. Use a trusted LAN. To enable sign-in, go to **Device → Password and sign-in**, enter a new password twice and choose **Set password and enable sign-in**. Upgrades keep existing login settings.
+
+## Build 14 preview
+
+Select receivers in Multiroom and enable sending before starting a track. Echo shares both music and replies until you stop sending. Local music waits for receiver setup and the first scheduled packet. Hardware latency may still differ across speakers.
+
+## Build 13 preview
+
+Starting with Build 13, POST `/api/tts` returns HTTP 202 with `{"success":true}` when the request is accepted. Rejected requests include an error, for example `{"success":false,"error":"invalid_text"}`. Check Logs for playback completion.
+
+TTS, volume, microphone, media and Multiroom controls work on the local network without cookies or keys even when WebUI sign-in is enabled. All devices on this network can control the speaker. Use only a trusted LAN and do not expose port 8081. Sign-in still protects the interface and administrative actions.
+
+Open **Device → VBot API** for cURL and PowerShell examples. Save a Google Cloud TTS key on Echo before sending announcements. Send up to 800 UTF-8 bytes to POST `/api/tts` or MQTT `<client ID>/script/vbot_tts/set` with retain off.
 
 Seeking within a track from the WebUI or MQTT keeps the playback session open to prevent the LED from turning off. For cover art in Home Assistant, use VBot Custom Component 1.22.0 or later. Echo sends artwork over MQTT when available. Multiroom artist, position and duration depend on the coordinator.
 
 In **Music**, set a sleep timer for 5–180 minutes. The timer runs on the speaker even after you close the browser. This browser remembers up to 20 recent tracks. Start a seekable track to jump to its saved position.
 
-If another speaker cannot find Echo, enable Multiroom reception and scan again. Build 10 reads the Wi-Fi MAC address again when the device ID is missing at startup.
+If another speaker cannot find Echo, enable Multiroom reception and scan again. Build 13 reads the Wi-Fi MAC address again when the device ID is missing at startup.
 
 Open Music → Bluetooth · AirPlay 2. Link Gamer92000 and press the action button when prompted. Install the AirPlay receiver separately from the Gamer92000 plugin catalog. Favorites store up to 50 track references in this browser.
 
-Update VBot Server with support for `protocol_version` and `capabilities` before installing Echo Build 10 for microphone, queue and follow-up controls.
+Update VBot Server with support for `protocol_version` and `capabilities` before installing Echo Build 14 for microphone, queue and follow-up controls.
 
 ## Check your Echo before installation
 
@@ -27,7 +41,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 10 / WebUI 01/01/2027-4
+## Native updates · Beta Build 15 / WebUI 01/01/2027-10
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 
@@ -49,12 +63,12 @@ Choose General and assign gestures. Select individual states to override, then s
 - Monitor late and missing frames. Buffer depth is not acoustic skew. Check both WebSocket and room membership after a server restart. Rejoin if the coordinator resets to LOCAL.
 ## First installation on Gamer92000
 
-Requires root ADB and the expected echo-dot-assist layout. Extract the package and use Python 3.10+, PyNaCl and owner-authorized ADB. Replace SERIAL with the identifier from adb devices.
+Requires root ADB and the expected echo-dot-assist layout. Extract the package and use Python 3.10+ and owner-authorized ADB. Replace SERIAL with the identifier from adb devices.
 
     python scripts/install_echo.py SERIAL
     python scripts/install_echo.py SERIAL --apply
 
-The first command checks compatibility. The second prompts for a new password and refuses existing installations. Keep the printed backup path for hassmic.conf. Restart the satellite after success and open port 8081. Gamer92000 remains the default. On failure inspect the staging directory and restore the original configuration from that backup before restarting. Fresh installation has not been tested on a blank device.
+The first command checks compatibility. The second skips password setup and refuses existing installations. Keep the printed backup path for hassmic.conf. Restart the satellite after success and open port 8081. Gamer92000 remains the default. On failure inspect the staging directory and restore the original configuration from that backup before restarting. Fresh installation has not been tested on a blank device.
 
 ## Playback and controls
 

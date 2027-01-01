@@ -30,7 +30,7 @@ function ConnectEcho {
  return ($LASTEXITCODE -eq 0 -and $state -eq 'device')
 }
 try{
- Write-Host 'VBot Client - Amazon Echo / Gamer92000 | Beta 01/01/2027-2' -ForegroundColor Cyan
+ Write-Host 'VBot Client - Amazon Echo / Gamer92000 | Beta 01/01/2027-7' -ForegroundColor Cyan
  if($env:VB_CHECK){Write-Host 'CHI KIEM TRA - khong cai len loa'}
  $ip=(Read-Host 'Nhap IPv4 cua loa Echo (vi du 192.168.1.50)').Trim()
  if($ip -notmatch '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' -or $ip -notmatch '^\d{1,3}(\.\d{1,3}){3}$' -or ([ipaddress]$ip).ToString() -ne $ip){throw 'Hay nhap IPv4 mang LAN, khong kem http hoac cong.'}
@@ -108,12 +108,8 @@ try{
  if($env:VB_CHECK -or $current){Write-Host '[5/5] Kiem tra xong. Khong ghi len loa.' -ForegroundColor Green}
  else{
   if($fresh){
-   Write-Host 'Cai moi. Nhap mat khau WebUI 2 lan khi duoc hoi (12-128 byte).'
-   & $python -m venv "$cache\venv"
-   if($LASTEXITCODE){throw 'Khong tao duoc Python venv.'}
-   $python="$cache\venv\Scripts\python.exe"
-   & $python -m pip install --disable-pip-version-check --only-binary=:all: PyNaCl
-   if($LASTEXITCODE){throw 'Khong cai duoc PyNaCl.'}
+   if(Select-String -LiteralPath $tool -Pattern 'getpass.getpass' -SimpleMatch -Quiet){throw 'Goi cu. Tai lai VBot_Echo_Dot.zip va SHA256SUMS tu Build 15.'}
+   Write-Host 'Cai moi khong can mat khau. WebUI mo trong LAN. Co the dat mat khau sau trong Thiet Bi/Nang Cap.'
    if(!(ConnectEcho)){throw 'ADB het phien. Mo lai Debug access va chay lai BAT.'}
   }
   Write-Host "[5/5] $tool - $ip. Ghi lai duong dan Backup. Khong rut nguon."

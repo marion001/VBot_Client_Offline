@@ -1,16 +1,30 @@
-# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-2
+# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-7
 
-## Bản thử Build 10
+## Build 15
+
+Cài mới không yêu cầu nhập mật khẩu. WebUI mở trên cổng 8081. Chỉ dùng trong mạng tin cậy vì bất kỳ ai truy cập được loa đều có thể thay đổi cấu hình. Để bảo vệ loa, mở **Thiết Bị/Nâng Cấp → Mật khẩu và đăng nhập**, nhập mật khẩu mới hai lần rồi chọn **Đặt mật khẩu và bật đăng nhập**. Cập nhật loa đã cài giữ nguyên thiết lập đăng nhập.
+
+## Bản thử Build 14
+
+Trong **Multiroom → Phát âm thanh Multiroom**, chọn loa nhận và bấm **Bật phát tới loa đã chọn** trước khi mở bài. Echo tự gửi cả nhạc và câu trả lời. Bấm **Dừng và tắt phát** để ngừng chia sẻ. Echo đợi nhóm chuẩn bị xong rồi áp dụng thời điểm phát của gói đầu tiên. Độ trễ phần cứng có thể khác nhau giữa các loa.
+
+## Bản thử Build 13
+
+Từ Build 13, POST `/api/tts` trả HTTP 202 với `{"success":true}` khi loa nhận yêu cầu. Khi bị từ chối, xem trường `error` trong phản hồi, ví dụ `{"success":false,"error":"invalid_text"}`. Kiểm tra Nhật ký để biết loa đã đọc xong chưa.
+
+Các lệnh TTS, âm lượng, mic, phát nhạc và Multiroom trong mạng LAN không cần khóa hay cookie kể cả khi bật đăng nhập WebUI. Mọi thiết bị cùng mạng có thể điều khiển loa. Chỉ dùng trong mạng tin cậy và không mở cổng 8081 ra Internet. Đăng nhập vẫn bảo vệ giao diện và các tác vụ quản trị.
+
+Vào **Thiết Bị/Nâng Cấp → API VBot** để chọn lệnh mẫu cURL hoặc PowerShell. Với thông báo TTS, lưu khóa Google Cloud TTS trên loa trước. Có thể gửi văn bản UTF-8 tối đa 800 byte qua POST `/api/tts` hoặc MQTT `<tên client>/script/vbot_tts/set` với retain tắt.
 
 Khi tua cùng một bài từ WebUI hoặc MQTT, Echo giữ phiên phát để tránh tắt LED. Để xem ảnh bìa trong Home Assistant, dùng VBot Custom Component 1.22.0 trở lên. Echo gửi ảnh bìa qua MQTT nếu nguồn nhạc có ảnh. Khi nhận Multiroom, thông tin nghệ sĩ, vị trí phát và thời lượng phụ thuộc vào loa chủ.
 
 Trong tab **Nhạc**, chọn **Hẹn giờ dừng nhạc** để loa tự dừng sau 5–180 phút ngay cả khi đóng trình duyệt. Mục **Đã nghe trên trình duyệt này** lưu tối đa 20 bài. Khi phát lại bài hỗ trợ tua, bạn có thể chọn vị trí đã lưu.
 
-Nếu loa khác chưa tìm thấy Echo trong Multiroom, bật nhận Multiroom trên Echo và quét lại từ loa chủ. Build 10 tự đọc lại địa chỉ MAC Wi-Fi khi thiếu mã nhận dạng lúc khởi động.
+Nếu loa khác chưa tìm thấy Echo trong Multiroom, bật nhận Multiroom trên Echo và quét lại từ loa chủ. Build 13 tự đọc lại địa chỉ MAC Wi-Fi khi thiếu mã nhận dạng lúc khởi động.
 
 Trong tab **Nhạc**, mở **Bluetooth · AirPlay 2**, chọn **Liên kết Gamer92000** và nhấn nút dấu chấm trên loa khi có yêu cầu. Chỉ bật bộ nhận AirPlay khi đã cài plugin qua Gamer92000. Dấu sao lưu tối đa 50 bài yêu thích trong trình duyệt. Danh sách này không chứa tệp nhạc.
 
-Cập nhật VBot Server có hỗ trợ `protocol_version` và `capabilities` trước khi cài Echo Build 10 để dùng đầy đủ lệnh mic, hàng đợi và hội thoại.
+Cập nhật VBot Server có hỗ trợ `protocol_version` và `capabilities` trước khi cài Echo Build 14 để dùng đầy đủ lệnh mic, hàng đợi và hội thoại.
 
 ## Kiểm tra Echo trước khi cài
 
@@ -39,9 +53,9 @@ Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển v�
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật chương trình từ WebUI · Beta Build 10
+## Cập nhật chương trình từ WebUI · Beta Build 15
 
-**WebUI 01/01/2027-4** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
+**WebUI 01/01/2027-10** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
 | Tình trạng | Thực hiện |
 |---|---|
@@ -61,7 +75,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-2. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-7. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 
@@ -71,9 +85,9 @@ Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.
 2. Tải BAT bằng **Download raw file**. Để dùng gói có sẵn, đặt `VBot_Echo_Dot.zip` và `SHA256SUMS` cùng bản cạnh BAT. Muốn tự lấy bản mới trên GitHub, chỉ giữ BAT trong thư mục riêng. Nếu thiếu ZIP, bộ cài tự tải từ GitHub và kiểm tra SHA-256.
 3. Nhấp đúp BAT, nhập **IP của loa** như `192.168.1.50`, nhấn Enter. Không thêm http hoặc cổng. Chế độ này tự cài hoặc nâng cấp sau khi kiểm tra.
 4. Nếu ADB chưa kết nối, trang Gamer92000 mở ở cổng 28931. Bật **Debug access**, xác nhận bằng nút vật lý trên loa rồi quay lại cửa sổ cài đặt nhấn Enter.
-5. Khi cài mới, nhập mật khẩu WebUI hai lần. Ghi lại đường dẫn Backup. Sau khi báo hoàn tất, khởi động lại satellite hoặc loa nếu được nhắc, mở `http://IP-LOA:8081/`, làm theo mục 5 rồi tắt Debug access.
+5. Cài mới không cần nhập mật khẩu WebUI. Ghi lại đường dẫn Backup. Sau khi báo hoàn tất, khởi động lại satellite hoặc loa nếu được nhắc, mở `http://IP-LOA:8081/`, làm theo mục 5 rồi tắt Debug access.
 
-BAT tìm Python 3.10+, thử cài Python 3.12 bằng WinGet nếu thiếu, tải ADB từ Google nếu cần và cài PyNaCl vào môi trường riêng khi cài mới. Tệp hỗ trợ được lưu ở `%LOCALAPPDATA%\VBotEcho`. Cần Internet cho thành phần chưa có. Nếu thiếu WinGet, cài Python theo mục 2 rồi chạy lại BAT.
+BAT tìm Python 3.10+, thử cài Python 3.12 bằng WinGet nếu thiếu, tải ADB từ Google nếu cần. Tệp hỗ trợ được lưu ở `%LOCALAPPDATA%\VBotEcho`. Cần Internet cho thành phần chưa có. Nếu thiếu WinGet, cài Python theo mục 2 rồi chạy lại BAT.
 
 Muốn kiểm tra trước mà chưa ghi lên loa, mở PowerShell tại thư mục chứa BAT và chạy lệnh sau.
 
@@ -108,7 +122,6 @@ Expand-Archive -LiteralPath $zip -DestinationPath .\EchoBeta
 Set-Location .\EchoBeta
 python --version
 adb version
-python -m pip install PyNaCl
 ~~~
 
 Nếu EchoBeta đã tồn tại, dùng một thư mục trống khác. Nếu Windows chỉ nhận lệnh py, thay python bằng py trong toàn bộ hướng dẫn. Các lệnh Python bên dưới chạy tại thư mục có **scripts**, **web-arm**, **vbot-lan** và **SHA256SUMS**.
@@ -148,7 +161,7 @@ Chỉ chạy tiếp khi nhận **Ready. Use --apply for first installation.**
 python scripts/install_echo.py $serial --apply
 ~~~
 
-- Nhập mật khẩu mới cho WebUI VBot hai lần. Dùng 12–128 byte, nên chọn mật khẩu riêng từ 12 ký tự ASCII. Khi gõ, màn hình không hiện ký tự.
+- Cài mới không cần nhập mật khẩu. Có thể bật đăng nhập sau trong WebUI.
 - Công cụ kiểm tra gói, chuyển tệp qua ADB, tạo thông tin đăng nhập, lưu cấu hình Gamer92000 cũ rồi bổ sung đoạn khởi chạy VBot. Ghi lại đường dẫn **Stage** và **Backup**.
 - Khi thấy **Hook restored. Restart the satellite when ready.**, khởi động lại satellite từ giao diện Gamer92000 hoặc khởi động lại loa khi thuận tiện. Nếu có lỗi, giữ nguyên phiên và xem mục 8.
 - Mở http://192.168.1.50:8081/ và đăng nhập. Lần đầu mặc định vẫn là Gamer92000. Chuyển sang mục 5.
