@@ -1,7 +1,11 @@
-# VBot Echo Dot · 01/01/2027-12
+# VBot Echo Dot · 01/01/2027-13
 
 > [!IMPORTANT]
 > If upgrading from Build 18 or earlier, download the latest installer from [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) and run **`Install_VBot_Echo.bat`** once via ADB to complete Bluetooth setup, even after a WebUI update.
+
+## Build 21 · External Bluetooth speaker
+
+In VBot mode, put the speaker in pairing mode. Open **Music, Bluetooth, AirPlay → Bluetooth**, scan and connect to the selected speaker. Use the output selector below the playback controls to switch between Echo and the speaker. Phone audio can pass through Echo to the speaker. **Start at low volume** because the trial volume cap has been removed. AirPlay 2 stays on Echo.
 
 ## Build 20 · Bluetooth preferences
 
@@ -11,7 +15,7 @@ Automatic reconnect to the last device defaults to off. Visibility while disconn
 
 Keep Install_VBot_Echo.bat, VBot_Echo_Dot.zip and SHA256SUMS together on Windows. Stop playback and leave Multiroom. Open Gamer92000 on port 28931, enable Debug access under System, press the action button and run the BAT with the speaker IP. Save the backup path, restart the speaker and turn off debugging.
 
-On port 8081 choose VBot mode, configure the server and Client name, then open **Music, Bluetooth, AirPlay** → Bluetooth → Pair for 2 minutes. Select the Client name or VBot Assistant Echo plus the last four Wi-Fi address digits on your phone. Start quietly. SBC gain is limited to 20% before speaker volume. Use the player or Home Assistant for previous, pause, play, next and stop. Stop retains the connection. Seeking, calls and external Bluetooth speakers are not supported by this receiver. Check Logs for Bluetooth and AirPlay 2 events.
+On port 8081 choose VBot mode, configure the server and Client name, then open **Music, Bluetooth, AirPlay** → Bluetooth → Pair for 2 minutes. Select the Client name or VBot Assistant Echo plus the last four Wi-Fi address digits on your phone. Start quietly. Use the player or Home Assistant for previous, pause, play, next and stop. Stop retains the connection. Seeking and calls are not supported by this receiver. Check Logs for Bluetooth and AirPlay 2 events.
 
 By default the speaker is discoverable while disconnected. New pairings require the two-minute pairing window. The Bluetooth panel shows up to eight paired devices. Forget removes one pairing after confirmation. Forget the speaker on your phone before pairing again.
 
@@ -30,7 +34,7 @@ Conversation mode now continues during music. Stop ends playback silently. Impro
 ## Build 16
 
 - Volume changes via API, MQTT or WebUI request the Gamer92000 key tone when enabled. Unchanged volume, zero volume and Do Not Disturb stay silent.
-- Bluetooth settings under **Music → Bluetooth · AirPlay 2** depend on firmware support. External speaker search still requires ESPHome.
+- Bluetooth settings under **Music → Bluetooth · AirPlay 2** depend on firmware support.
 - If the old updater rejects another Gamer92000 firmware version, enable Debug access and run `Install_VBot_Echo.bat` once with Build 16 via ADB. Restart satellite and verify the version. The new updater distinguishes rejected packages from rollbacks.
 
 ## Build 15
@@ -74,7 +78,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 20 / WebUI 01/01/2027-17
+## Native updates · Beta Build 21 / WebUI 01/01/2027-18
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 

@@ -1,14 +1,14 @@
 {
-  "version": "01/01/2027-12",
-  "client_build": "echo-20",
+  "version": "01/01/2027-13",
+  "client_build": "echo-21",
   "model": "radar_puffin",
   "channel": "Beta",
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "Build 20 · Tự kết nối lại thiết bị Bluetooth gần nhất (mặc định tắt), hiển thị tên khi chưa kết nối (mặc định bật) và đánh dấu thiết bị đang kết nối màu xanh. Từ Build 18 trở về trước, tải bộ cài mới nhất trên GitHub và chạy lại Install_VBot_Echo.bat qua ADB một lần.",
-  "ui_version": "01/01/2027-17",
+  "description": "Build 21 · Tìm và chọn loa Bluetooth ngoài, chuyển đầu ra giữa Echo và loa đã kết nối. Hỗ trợ điện thoại → Echo → loa Bluetooth, cải thiện độ ổn định và đồng bộ âm lượng. Hãy bắt đầu ở âm lượng thấp. Từ Build 18 trở về trước, chạy lại Install_VBot_Echo.bat mới nhất qua ADB một lần.",
+  "ui_version": "01/01/2027-18",
   "ui_api": 1,
-  "ota_build": 20,
+  "ota_build": 21,
   "ota_api": 1
 }
