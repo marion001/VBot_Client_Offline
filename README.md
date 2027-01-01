@@ -4,7 +4,11 @@
 
 [**Mở thư mục Echo_Dot và hướng dẫn cài đặt**](./SOCKET_CONNECTION/Echo_Dot/) · [Bộ cài Windows (.bat)](./SOCKET_CONNECTION/Echo_Dot/Install_VBot_Echo.bat)
 
-Dành cho Echo 2 `radar_puffin` chạy Gamer92000 **2026.12.28.012431**. Tải file BAT bằng **Download raw file**, mở trên Windows và nhập IP loa. Xác nhận Debug access trên loa khi được yêu cầu. Bản cài lần đầu cần mật khẩu WebUI mới.
+Dành cho Echo 2 `radar_puffin` chạy Gamer92000 **2026.12.28.012431**. Tải file BAT bằng **Download raw file**, mở trên Windows và nhập IP loa. Xác nhận Debug access trên loa khi được yêu cầu. Cài mới không yêu cầu mật khẩu. Chỉ dùng trong mạng tin cậy và bật đăng nhập trong **Thiết Bị/Nâng Cấp** để bảo vệ WebUI.
+
+## Phicomm R1
+
+[Mở hướng dẫn Phicomm R1](./SOCKET_CONNECTION/Phicomm_R1/README.md) để cài bằng bộ công cụ ADB trên Windows hoặc tải APK riêng.
 
 ## ESP32-S3
 
@@ -18,13 +22,40 @@ Hệ thống Client thông minh dành riêng cho **VBot Assistant (Loa Chủ)**,
 ## 1. Cấu Trúc Thư Mục Dự Án
 
 * 🌐 [**index.html**](index.html) & [**flasher/**](flasher/): Trang Web Flasher (ESP Web Tools) nạp trực tiếp firmware qua cổng USB từ GitHub Pages.
-* 📁 [**SOCKET_CONNECTION/**](SOCKET_CONNECTION/): Thư mục chứa toàn bộ firmware nhị phân (`.bin`), bảng phân vùng và tài liệu cho **ESP32-S3 N16R8**:
+* 📁 [**SOCKET_CONNECTION/**](SOCKET_CONNECTION/): Bộ cài, firmware và tài liệu cho Echo, Phicomm R1 và ESP32. Xem [tổng quan kết nối](SOCKET_CONNECTION/README.md) và [giao thức WebSocket](SOCKET_CONNECTION/README_Socket.md).
+
+### ESP32-S3 và bộ thu Bluetooth
+
   * [`ESP32S3_N16R8_MicroWakeWord`](SOCKET_CONNECTION/ESP32S3_N16R8_MicroWakeWord/) *(Khuyên dùng / Mặc định)*: ESP32-S3 N16R8 tích hợp **microWakeWord v2** (7 từ khóa nhúng sẵn + 5 slot tùy chỉnh, ESP-NN SIMD, LittleFS ~8MB).
   * [`ESP32S3_N16R8_WakeNet`](SOCKET_CONNECTION/ESP32S3_N16R8_WakeNet/): ESP32-S3 N16R8 tích hợp **ESP-SR WakeNet9** + AEC/NS/AGC (4 từ khóa mặc định + 5 slot `.bin` tùy chỉnh).
   * [`ESP32S3_N16R8`](SOCKET_CONNECTION/ESP32S3_N16R8/): Bản tiêu chuẩn dùng hotword trên máy chủ VBot, tối ưu gọn nhẹ với LittleFS ~8MB.
   * 🎵 [**Bluetooth_ESP32_RECEIVER/**](SOCKET_CONNECTION/Bluetooth_ESP32_RECEIVER/): **Module bộ thu âm thanh Bluetooth A2DP Sink (ESP32 Thường)** kết nối qua I2S Slave và UART với ESP32-S3, kèm file nạp `.bin` và sơ đồ đấu nối chi tiết.
-  * 📁 `Phicomm_R1`: Client dành riêng cho loa thông minh Phicomm R1.
-  * 📁 `SOURCE/ESP32`: Toàn bộ mã nguồn hoàn chỉnh C++/Arduino/PlatformIO và giao diện WebUI.
+  * [SOURCE/ESP32](SOCKET_CONNECTION/SOURCE/ESP32/) chứa mã nguồn PlatformIO và WebUI. Xem [hướng dẫn nạp](SOCKET_CONNECTION/README_FLASH.md).
+
+### Phicomm R1
+
+Trong [SOCKET_CONNECTION/Phicomm_R1/](SOCKET_CONNECTION/Phicomm_R1/), xem [README.md](SOCKET_CONNECTION/Phicomm_R1/README.md) trước khi cài. Trên Windows, giải nén trọn bộ công cụ rồi chạy **Update_R1.bat**.
+
+| Tệp hoặc thư mục | Công dụng |
+| --- | --- |
+| [adb_tools.zip](SOCKET_CONNECTION/Phicomm_R1/adb_tools.zip) | Bộ công cụ ADB đóng gói cho Windows. |
+| [adb_tools_VBot_Client_PhicommR1_Auto_Install/](SOCKET_CONNECTION/Phicomm_R1/adb_tools_VBot_Client_PhicommR1_Auto_Install/) | Bộ công cụ đã giải nén, gồm `Update_R1.bat`, ADB, APK, tệp gỡ ứng dụng và hai thư mục `firmware/`, `ota/`. |
+| [apk/PhicommR1_VBotClient.apk](SOCKET_CONNECTION/Phicomm_R1/apk/PhicommR1_VBotClient.apk) | Ứng dụng Android để cài thủ công. |
+| [tunnels/](SOCKET_CONNECTION/Phicomm_R1/tunnels/) | Cloudflared và Tailscale cho Android ARM. |
+| [Version.json](SOCKET_CONNECTION/Phicomm_R1/Version.json) · [R1_30-12-2026.md](SOCKET_CONNECTION/Phicomm_R1/R1_30-12-2026.md) | Thông tin phiên bản và tài liệu R1 ngày 30/12/2026. |
+
+### Amazon Echo · VBot Echo Dot
+
+Trong [SOCKET_CONNECTION/Echo_Dot/](SOCKET_CONNECTION/Echo_Dot/), đọc [hướng dẫn tiếng Việt](SOCKET_CONNECTION/Echo_Dot/README.md) hoặc [English](SOCKET_CONNECTION/Echo_Dot/README_EN.md). Khi cài lần đầu, bật **Debug access** trong Gamer92000 và xác nhận bằng nút **●** trên loa.
+
+| Tệp | Công dụng |
+| --- | --- |
+| [Check_VBot_Echo.bat](SOCKET_CONNECTION/Echo_Dot/Check_VBot_Echo.bat) | Kiểm tra thông tin loa trước khi cài. |
+| [Install_VBot_Echo.bat](SOCKET_CONNECTION/Echo_Dot/Install_VBot_Echo.bat) | Cài hoặc cập nhật từ Windows bằng địa chỉ IP của Echo. |
+| [VBot_Echo_Dot.zip](SOCKET_CONNECTION/Echo_Dot/VBot_Echo_Dot.zip) · [VBot_Echo_Dot.ui](SOCKET_CONNECTION/Echo_Dot/VBot_Echo_Dot.ui) | Gói chương trình và tệp giao diện WebUI. |
+| [Version.json](SOCKET_CONNECTION/Echo_Dot/Version.json) | Thông tin phiên bản dùng để kiểm tra cập nhật. |
+| [VBot_Echo_Dot.zip.sig](SOCKET_CONNECTION/Echo_Dot/VBot_Echo_Dot.zip.sig) · [SHA256SUMS](SOCKET_CONNECTION/Echo_Dot/SHA256SUMS) | Chữ ký của gói ZIP và danh sách mã kiểm tra SHA-256. |
+| [README_BUILD_RELEASE.md](SOCKET_CONNECTION/Echo_Dot/README_BUILD_RELEASE.md) | Hướng dẫn build, ký, đóng gói và phát hành cho người phát triển. |
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## Build 17
 
-Echo Build 17 ? Nghe ti?p khi b?t H?i tho?i trong l?c ph?t nh?c. D?ng nh?c kh?ng ??c l?i x?c nh?n. C?i thi?n Google STT, th?m l?ch kh?i ??ng l?i v? ki?m tra c?u h?nh khi n?ng c?p qua ADB.
+Echo Build 17 · Nghe tiếp khi bật Hội thoại trong lúc phát nhạc. Dừng nhạc không đọc lời xác nhận. Cải thiện Google STT, thêm lịch khởi động lại và kiểm tra cấu hình khi nâng cấp qua ADB.
 
 ## Build 16
 
