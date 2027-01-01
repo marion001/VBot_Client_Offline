@@ -2,7 +2,7 @@
 
 Dành cho người bảo trì mã nguồn. Người cài loa xem [hướng dẫn sử dụng](README.md). Kho phát hành chứa chương trình đã biên dịch. Để build lại cần cây mã nguồn đầy đủ và khóa ký do người phát hành quản lý.
 
-**Mốc tham chiếu** · Beta Build 7 · WebUI `01/01/2027-2` · Amazon Echo 2 (`radar_puffin`) · Gamer92000 `2026.12.28.012431`. Đây là ví dụ cho quy trình, không phải số phiên bản cố định cho các lần sau.
+**Mốc tham chiếu** · Beta Build 9 · Phiên bản `01/01/2027-1` · WebUI `01/01/2027-4` · Amazon Echo 2 (`radar_puffin`) · Gamer92000 `2026.12.28.012431`. Đây là ví dụ cho quy trình, không phải số phiên bản cố định cho các lần sau.
 
 ## 1. Nhận biết thư mục và tệp
 
@@ -71,6 +71,8 @@ Assert-EchoCommand
 | `src/bridge.c` | Chạy embed_echo.py để tạo src/echo_version.h từ Version.json. Dùng client_build dạng echo-7 theo ota_build. Máy chủ đọc capabilities và protocol_version để chọn tính năng. |
 | `README_VI.md`, `README_EN.md` | Hướng dẫn hai ngôn ngữ, thay đổi và giới hạn kiểm thử |
 | `Install_VBot_Echo.bat` trong thư mục phát hành | Cập nhật ngày ở tiêu đề khi cần. BAT này được quản lý trực tiếp ở kho phát hành |
+
+Trường `version` nhận ngày dạng `DD/MM/YYYY` hoặc `DD/MM/YYYY-1` khi phát hành thêm trong ngày. Chạy `python embed_echo.py` để tạo lại ngày hiển thị, mã C và Go. Đuôi ngày không thay thế số `ota_build`.
 
 Ví dụ từ Build 6 sang Build 7 cùng ngày, đặt `ota_build` và `OTA_BUILD` thành 7, đổi WebUI thành `31/12/2026-11` ở cả hai nơi. Nếu sang ngày mới, dùng ngày thực tế phát hành. Mỗi lần muốn thông báo bản mới trên loa cần **tăng số build**, kể cả khi chỉ sửa giao diện.
 

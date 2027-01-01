@@ -1,6 +1,14 @@
-# VBot Client cho Amazon Echo Dot · Beta 01/01/2027
+# VBot Client cho Amazon Echo Dot · Beta 01/01/2027-1
 
-Cập nhật VBot Server có hỗ trợ `protocol_version` và `capabilities` trước khi cài Echo Build 7 để dùng đầy đủ lệnh mic, hàng đợi và hội thoại.
+## Bản thử Build 9
+
+Trong tab **Nhạc**, chọn **Hẹn giờ dừng nhạc** để loa tự dừng sau 5–180 phút ngay cả khi đóng trình duyệt. Mục **Đã nghe trên trình duyệt này** lưu tối đa 20 bài. Khi phát lại bài hỗ trợ tua, bạn có thể chọn vị trí đã lưu.
+
+Nếu loa khác chưa tìm thấy Echo trong Multiroom, bật nhận Multiroom trên Echo và quét lại từ loa chủ. Build 9 tự đọc lại địa chỉ MAC Wi-Fi khi thiếu mã nhận dạng lúc khởi động.
+
+Trong tab **Nhạc**, mở **Bluetooth · AirPlay 2**, chọn **Liên kết Gamer92000** và nhấn nút dấu chấm trên loa khi có yêu cầu. Chỉ bật bộ nhận AirPlay khi đã cài plugin qua Gamer92000. Dấu sao lưu tối đa 50 bài yêu thích trong trình duyệt. Danh sách này không chứa tệp nhạc.
+
+Cập nhật VBot Server có hỗ trợ `protocol_version` và `capabilities` trước khi cài Echo Build 9 để dùng đầy đủ lệnh mic, hàng đợi và hội thoại.
 
 ## Kiểm tra Echo trước khi cài
 
@@ -29,9 +37,9 @@ Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển v�
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật chương trình từ WebUI · Beta Build 7
+## Cập nhật chương trình từ WebUI · Beta Build 9
 
-**WebUI 01/01/2027-2** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
+**WebUI 01/01/2027-4** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
 | Tình trạng | Thực hiện |
 |---|---|
@@ -51,7 +59,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 01/01/2027. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 01/01/2027-1. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 
@@ -273,3 +281,18 @@ Loa báo online/offline, âm lượng, mic, hội thoại, trạng thái giọng
 OTA đã ký trên cổng 8081 cập nhật bridge, web, cloud và lan. Trình khởi chạy của Build 6 không thay launch.sh qua OTA. Để dùng hai nút khởi động lại, chạy Install_VBot_Echo.bat qua ADB một lần với gói mới, sau đó khởi động lại satellite. Nếu đã cập nhật OTA lên Build 7, bộ cài vẫn đối chiếu trình khởi chạy. Giữ nguyên các tệp trong settings.
 
 Với custom 1.21.1, chọn Echo trong VBot Ultimate Card. Các tab Media, Multiroom, Điều Khiển và Trạng Thái sử dụng entity theo thiết bị. Các nút có thể hiển thị Không rõ khi chưa từng nhấn. Ngôn ngữ Google STT chỉ áp dụng khi bật Google STT. Khi dùng WebUI mở, bất kỳ ai truy cập được trang đều có thể xem mật khẩu MQTT và yêu cầu khởi động lại. Nên bật đăng nhập WebUI.
+
+## Đọc thông báo trực tiếp trên Echo
+
+Trong chế độ VBot, kết nối loa tới máy chủ và lưu khóa Google Cloud TTS trong tab Giọng nói. Có thể giữ âm thanh máy chủ cho hội thoại. Thông báo trực tiếp dùng giọng Google Cloud TTS đã lưu trên loa, gửi văn bản đến Google và có thể phát sinh phí. Thử bằng nút **Đọc trên loa**.
+
+- MQTT dùng topic `<tên client MQTT>/script/vbot_tts/set`, payload văn bản UTF-8 tối đa 800 byte, retain=false. Home Assistant dùng cùng topic. Kết quả nhận lệnh ở `<tên client MQTT>/command/result`.
+- API dùng POST /api/tts, nội dung text/plain UTF-8 tối đa 800 byte. Nếu bật đăng nhập WebUI, cần cookie phiên hợp lệ. Thay IP trong cả hai địa chỉ.
+
+```bash
+curl -i http://192.168.14.118:8081/api/tts -H 'Origin: http://192.168.14.118:8081' -H 'X-VBot-UI: 1' -H 'Content-Type: text/plain; charset=utf-8' --data-binary 'Kiểm tra thông báo'
+```
+
+HTTP 202 nghĩa là đã nhận lệnh. Xem Nhật ký để kiểm tra bước tạo âm thanh. HTTP 409 khi bận hoặc chưa xác nhận được chế độ Không làm phiền đã tắt, 422 khi thiếu khóa và 503 khi không liên lạc được với dịch vụ giọng nói. Không tự phát lại lệnh cũ khi kết nối lại.
+
+Khi nhận thông báo TTS qua API hoặc MQTT, Echo tạm dừng nhạc của VBot và phát tiếp khi đọc xong. Nếu bạn đã tạm dừng nhạc từ trước hoặc chọn Dừng, loa giữ nguyên lựa chọn. Khi nhận nhạc Multiroom, loa từ chối thông báo để tránh làm lệch nhịp.

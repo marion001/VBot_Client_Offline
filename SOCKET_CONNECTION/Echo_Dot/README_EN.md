@@ -1,6 +1,14 @@
-# VBot Echo Dot · 01/01/2027
+# VBot Echo Dot · 01/01/2027-1
 
-Update VBot Server with support for `protocol_version` and `capabilities` before installing Echo Build 7 for microphone, queue and follow-up controls.
+## Build 9 preview
+
+In **Music**, set a sleep timer for 5–180 minutes. The timer runs on the speaker even after you close the browser. This browser remembers up to 20 recent tracks. Start a seekable track to jump to its saved position.
+
+If another speaker cannot find Echo, enable Multiroom reception and scan again. Build 9 reads the Wi-Fi MAC address again when the device ID is missing at startup.
+
+Open Music → Bluetooth · AirPlay 2. Link Gamer92000 and press the action button when prompted. Install the AirPlay receiver separately from the Gamer92000 plugin catalog. Favorites store up to 50 track references in this browser.
+
+Update VBot Server with support for `protocol_version` and `capabilities` before installing Echo Build 9 for microphone, queue and follow-up controls.
 
 ## Check your Echo before installation
 
@@ -17,7 +25,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 7 / WebUI 01/01/2027-2
+## Native updates · Beta Build 9 / WebUI 01/01/2027-4
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 
@@ -65,3 +73,5 @@ Leave the client ID blank to use the last four Wi-Fi MAC digits, for example VBo
 ## Upgrading from Build 6
 
 Signed OTA updates bridge, web, cloud and lan. Build 6 cannot replace launch.sh over OTA. To enable the two restart controls, run Install_VBot_Echo.bat once over ADB with this package, then restart satellite. Keep settings intact. Use VBot Assistant 1.21.1 for the Echo entities. Enable WebUI login to protect MQTT password viewing and restart actions.
+
+Direct speech uses Google Cloud TTS credentials on Echo in VBot mode. POST UTF-8 text (800 bytes max) to /api/tts with Origin, X-VBot-UI: 1 and the current login session, or publish plain text to <client>/script/vbot_tts/set without retain. Music pauses for speech and resumes afterward unless stopped or already paused. Active Multiroom reception takes priority.
