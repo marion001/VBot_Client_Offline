@@ -1,14 +1,14 @@
 {
-  "version": "02/01/2027",
-  "client_build": "echo-25",
+  "version": "02/01/2027-1",
+  "client_build": "echo-26",
   "model": "radar_puffin",
   "channel": "Beta",
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "Build 25 · Chỉnh âm lượng ngay trong tab Nhạc. Echo lưu tùy chọn tải trọn bài sau khi khởi động lại. Có thể liên kết kết quả YouTube và Zing với tệp trên loa. Thử nghiệm tua vượt dải vàng với MP3 hỗ trợ HTTP Range. Từ Build 18 trở về trước, chạy lại Install_VBot_Echo.bat mới nhất qua ADB một lần.",
-  "ui_version": "02/01/2027",
+  "description": "Build 26 · Cải thiện quét Multiroom và nâng cấp qua ADB. Đặt tên và học lại nút Bluetooth theo thiết bị. Nhật ký Google STT hiển thị mã lỗi và hướng xử lý. Bỏ nút Tệp trên loa trong kết quả YouTube và Zing MP3. Từ Build 18 trở về trước, chạy lại Install_VBot_Echo.bat mới nhất qua ADB một lần.",
+  "ui_version": "02/01/2027-1",
   "ui_api": 1,
-  "ota_build": 25,
+  "ota_build": 26,
   "ota_api": 1
 }

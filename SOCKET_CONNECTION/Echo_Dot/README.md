@@ -1,13 +1,23 @@
-# VBot Client cho Amazon Echo Dot · Beta 02/01/2027
+# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-1
 
 > [!IMPORTANT]
 > Từ Build 18 trở về trước, hãy tải bộ cài mới nhất trên [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) và chạy lại **`Install_VBot_Echo.bat`** qua ADB một lần để cài đầy đủ Bluetooth, kể cả khi đã cập nhật qua WebUI.
+
+## Build 26 · Bluetooth và nhật ký Google STT
+
+- Trong tab Nhạc, mở Bluetooth, chọn thiết bị đang kết nối rồi bấm **Học nút**. Nhấn nút trên thiết bị trong 20 giây, điền **Tên Nút**, chọn chức năng và lưu. Chỉ học được nút gửi lệnh AVRCP tới Echo.
+- Chọn **Học lại** để chuyển tên và chức năng đã lưu sang nút khác trên cùng thiết bị. Bấm **Lưu** để xác nhận. Nếu nút mới đã có cấu hình, cả hai nút giữ nguyên.
+- Khi Google REST trả lỗi, xem **Nhật ký → Google STT** để biết mã HTTP và hướng xử lý. Với `403 BILLING_DISABLED`, bật thanh toán cho dự án Google Cloud rồi thử lại sau vài phút.
+- Khi tìm loa Multiroom, Echo gửi lại truy vấn mDNS và mở thêm cổng tạm để nhận phản hồi trực tiếp. Nếu thấy 0 thiết bị, kiểm tra hai loa cùng mạng con, mạng khách, cách ly Wi-Fi và multicast UDP 5353. Nếu chỉ thấy VBot, bật nhận Multiroom trên loa đích. Xem bộ lọc mDNS trong Nhật ký.
+- Sửa lỗi bộ cài Windows từ chối nâng cấp một số bản đã ký, bao gồm Build 25.
+- Đã bỏ nút Tệp trên loa. YouTube và Zing MP3 không còn dùng liên kết cũ với tệp nội bộ. Bạn vẫn có thể phát tệp từ bộ nhớ loa.
+
+- Sau khi quét, đợi 4 giây, mở **Nhật ký → mDNS** và gửi các dòng mDNS để chẩn đoán. `live` là dịch vụ vừa phản hồi, `cached` là dữ liệu còn lưu. `dns_responses` đếm tất cả phản hồi mDNS, `live_services` chỉ đếm dịch vụ VBot vừa thấy. Nhật ký có địa chỉ IP nội bộ.
 
 ## Build 25 · Điều khiển nhạc trên Echo
 
 - Kéo thanh **Âm lượng loa** dưới các nút phát nhạc. Mức âm lượng đồng bộ với tab **Điều khiển**.
 - Bật hoặc tắt **Tải trọn bài trước khi phát** rồi chờ **Đã lưu trên loa**. Echo giữ lựa chọn sau khi khởi động lại. Giữ trang mở khi tải và khi phát hàng đợi ở chế độ này.
-- Tải tệp âm thanh của bạn vào **Bộ nhớ loa**. Trong kết quả YouTube hoặc Zing MP3, nhấn **Tệp trên loa**, chọn tệp tương ứng và lưu. Trình duyệt này ưu tiên bản trên Echo, kể cả khi mở lại kết quả đã lưu lúc mất kết nối máy chủ. Chọn **Dùng máy chủ** để bỏ liên kết. Tìm kiếm mới vẫn cần VBot Server.
 - **HTTP Range** đang thử nghiệm và mặc định tắt. Khi có công tắc, bật để thử tua xa hơn dải vàng. Echo chỉ hiện lựa chọn cho một số MP3 dưới 8 MiB có khung kích thước cố định và máy chủ quảng bá hỗ trợ đọc từng đoạn với ETag mạnh. Nếu máy chủ từ chối, hãy tua trong dải vàng.
 
 ## Build 24 · Tua nhạc và phát trực tiếp trên Echo
@@ -129,9 +139,9 @@ Chỉ thiết lập ở nơi tin cậy vì các loa dùng chung mật khẩu AP 
 
 Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VBot dùng mức âm lượng tổng của Echo. Thanh chỉnh riêng đã được bỏ. Cấu hình cũ vẫn đọc được và không làm giảm tín hiệu. Phần bù dB của Multiroom được giữ riêng. Người dùng bản trước cần chạy bộ cài Windows để cập nhật cả bridge.
 
-## Cập nhật chương trình từ WebUI · Beta Build 25
+## Cập nhật chương trình từ WebUI · Beta Build 26
 
-**WebUI 02/01/2027** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
+**WebUI 02/01/2027-1** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
 | Tình trạng | Thực hiện |
 |---|---|
@@ -151,7 +161,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 02/01/2027. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 02/01/2027-1. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 
