@@ -1,5 +1,5 @@
 {
-    "build_date": "29/12/2026",
-    "description": "ESP32-S3 N16R8 tiêu chuẩn · Đánh thức qua máy chủ. Chỉ cập nhật OTA với firmware cùng biến thể. Hỗ trợ Intercom bằng nút đánh thức, điều khiển nhạc và âm lượng theo loa, báo tiến trình phát và bộ nhớ cho VBot chủ.",
-    "sha256": "7428a4cf24267f9e7377026de785ff85349a0bbe6c4aff401a6b4a5675e8b21f"
+    "build_date": "02/01/2027",
+    "description": "ESP32-S3 N16R8 tiêu chuẩn · Đánh thức qua máy chủ. Thêm Phòng đặt loa trên WebUI, lưu trong NVS và gửi client_room qua WebSocket, API và MQTT. Để trống để dùng phòng mặc định của máy chủ. Cập nhật cả WebUI cũ bằng ảnh LittleFS đúng dung lượng theo README.",
+    "sha256": "17a2b976c7a0620cffb69c1313db951ce17bb813623f30215171da5b6572c7ca"
 }

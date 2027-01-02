@@ -1,5 +1,5 @@
 {
-    "build_date": "29/12/2026",
-    "description": "ESP32-S3 N16R8 microWakeWord v2 · Đánh thức trên loa. Chỉ cập nhật OTA với firmware cùng biến thể. Hỗ trợ Intercom bằng nút đánh thức, điều khiển nhạc và âm lượng theo loa, báo tiến trình phát và bộ nhớ cho VBot chủ.",
-    "sha256": "d7b96e3cf9ff3aae504b12bdd87fbac2048b662a32e97878f8257228f2439522"
+    "build_date": "02/01/2027",
+    "description": "ESP32-S3 N16R8 microWakeWord v2 · Đánh thức trên loa. Thêm Phòng đặt loa trên WebUI, lưu trong NVS và gửi client_room qua WebSocket, API và MQTT. Để trống để dùng phòng mặc định của máy chủ. Cập nhật cả WebUI cũ bằng ảnh LittleFS đúng dung lượng theo README. Thêm Phòng đặt loa trên WebUI, lưu trong NVS và gửi client_room qua WebSocket, API và MQTT. Để trống để dùng phòng mặc định của máy chủ. Cập nhật cả WebUI cũ bằng ảnh LittleFS đúng dung lượng theo README.",
+    "sha256": "7dbe2a433febaee519f917458b83398d28383173b1c9fe213be35c703872189a"
 }

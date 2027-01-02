@@ -16,7 +16,13 @@ Dành cho **Phicomm R1** chạy Android 5.1.1 trên RK3229. Loa hỗ trợ đán
 
 Cài APK theo hướng dẫn dành cho R1, sau đó mở `http://IP-LOA:8081/`. Chọn **VBot Server** để kết nối qua WebSocket hoặc **Xiaozhi AI** theo nhu cầu.
 
-## ESP32-S3 ngày 29/12/2026
+## ESP32-S3 ngày 02/01/2027
+
+Mở **Cấu Hình Máy Chủ Socket VBot** → **Phòng đặt loa** ngay dưới **Tên Client**. Nhập tên phòng tối đa 40 ký tự rồi lưu. Khi kết nối, loa gửi `client_room` tới VBot Server. Nếu để trống, loa dùng phòng mặc định khi máy chủ đã bật tính năng này. Phòng nêu trong câu lệnh được ưu tiên.
+
+Để thêm ô đặt phòng trên WebUI cũ, sao lưu cấu hình, model và âm báo tùy chỉnh trước khi nạp. Nạp `firmware.bin` đúng biến thể, chờ loa khởi động lại, rồi chọn **Filesystem** và nạp ảnh LittleFS đúng dung lượng. Ghi LittleFS thay thế các tệp trong phân vùng này. Nếu WebUI đã có ô đặt phòng, có thể giữ nguyên LittleFS.
+
+**Riêng microWakeWord** · Xem `total_bytes` tại `/littlefs_list` trước khi nạp. Nếu bằng 8.257.536, dùng `littlefs.bin`. Nếu bằng 4.128.768, dùng `littlefs-0x3f0000.bin` trong cùng thư mục bin của microWakeWord. Nếu khác hai giá trị này, dừng và kiểm tra bảng phân vùng. Chỉ nạp một ảnh LittleFS.
 
 Khi dùng VBot Server tương thích, bạn có thể nhận cuộc gọi Intercom bằng cách nhấn ngắn nút đánh thức khi có lời mời. Nhấn giữ để từ chối. Khi điều khiển nhạc qua WebSocket, loa gửi trạng thái phát, vị trí bài hát, bộ nhớ trống và mức tín hiệu Wi-Fi về máy chủ.
 

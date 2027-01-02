@@ -124,6 +124,7 @@ function renderConfig(){
   h.push(tableBlock('Cấu Hình Máy Chủ Socket VBot',[
     select('startupmode','Chế độ khởi chạy',startupModes,c.client.startup_mode||'vbot_server','Không sử dụng: ESP32 không khởi tạo Mic và không kết nối WebSocket; WebUI, MQTT, mDNS, phát âm thanh, nút nhấn, LED và OTA vẫn hoạt động.'),
     input('cname','Tên Client',c.client.name,'text','maxlength="32"','VBot Client Socket'),
+    input('croom','Phòng đặt loa',c.client.room||'','text','maxlength="40"','Ví dụ Phòng Ngủ','Để trống để dùng phòng mặc định của máy chủ VBot. Ưu tiên phòng nêu trong câu lệnh.'),
     input('host','Máy chủ socket',c.server.host,'text','','192.168.1.10'),
     input('port','Địa chỉ port Socket',c.server.port,'number','','5003'),
     input('apiport','Địa chỉ port API',c.server.api_port||5002,'number','','5002'),
@@ -716,6 +717,12 @@ function bindPostForms(root=document){
           },150);
           return;
         }
+      }
+      const room=f.elements.namedItem('croom');
+      if(room){
+        room.value=room.value.trim().normalize('NFC');
+        room.setCustomValidity(/^[\p{L}\p{N}\p{M} _./()&+\-]{0,40}$/u.test(room.value)?'':'Tên phòng tối đa 40 ký tự, dùng chữ, số, khoảng trắng và _ . - ( ) / & +');
+        room.oninput=()=>room.setCustomValidity('');
       }
       const invalidEl=f.querySelector(':invalid');
       if(invalidEl){

@@ -1,5 +1,5 @@
 {
-    "build_date": "29/12/2026",
-    "description": "ESP32-S3 N16R8 WakeNet9 · Đánh thức trên loa. Chỉ cập nhật OTA với firmware cùng biến thể. Hỗ trợ Intercom bằng nút đánh thức, điều khiển nhạc và âm lượng theo loa, báo tiến trình phát và bộ nhớ cho VBot chủ.",
-    "sha256": "f76aea22769e27da9fb808390fdecdf8e3a2ccfd21981650798d58ffbf7d3f1e"
+    "build_date": "02/01/2027",
+    "description": "ESP32-S3 N16R8 WakeNet9 · Đánh thức trên loa. Thêm Phòng đặt loa trên WebUI, lưu trong NVS và gửi client_room qua WebSocket, API và MQTT. Để trống để dùng phòng mặc định của máy chủ. Cập nhật cả WebUI cũ bằng ảnh LittleFS đúng dung lượng theo README. Thêm Phòng đặt loa trên WebUI, lưu trong NVS và gửi client_room qua WebSocket, API và MQTT. Để trống để dùng phòng mặc định của máy chủ. Cập nhật cả WebUI cũ bằng ảnh LittleFS đúng dung lượng theo README.",
+    "sha256": "3fc5d4e6d88c4bc578a2b74c6c4cbd1c26f75e4fd8c031a37d4f4e2699527a43"
 }

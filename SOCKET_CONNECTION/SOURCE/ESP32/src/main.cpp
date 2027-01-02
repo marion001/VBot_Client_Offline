@@ -52,7 +52,7 @@
 
 #define VBOT_I2S_COMM_FORMAT I2S_COMM_FORMAT_STAND_I2S
 
-static const char *VBOT_CLIENT_VERSION = "29/12/2026";
+static const char *VBOT_CLIENT_VERSION = "02/01/2027";
 static constexpr uint16_t DEFAULT_VBOT_API_PORT = 5002;
 #ifndef VBOT_BUILD_TARGET
 #define VBOT_BUILD_TARGET "ESP32S3_N16R8"
@@ -111,6 +111,7 @@ static constexpr uint32_t DAC_MP3_WARMUP_MS = 250;
 
 struct AppConfig {
   char clientName[33] = "VBot Client Socket";
+  char clientRoom[161] = ""; // 40 UTF-8 code points, empty uses server defaults
   char serverHost[64] = "192.168.1.10";
   uint16_t serverPort = 5003;
   uint16_t apiPort = DEFAULT_VBOT_API_PORT;
@@ -310,7 +311,7 @@ static inline bool isWebUiActive() {
   return webUiStateInFlight.load() ||
          (webUiLastActiveMs != 0 && (uint32_t)(millis() - webUiLastActiveMs) < 15000);
 }
-static constexpr uint8_t MQTT_STATE_CACHE_SIZE = 26;
+static constexpr uint8_t MQTT_STATE_CACHE_SIZE = 27;
 struct MqttStateCacheEntry { String topic; String payload; };
 MqttStateCacheEntry mqttStateCache[MQTT_STATE_CACHE_SIZE];
 class VBotWebSocketsClient : public WebSocketsClient {
@@ -1325,6 +1326,7 @@ static String validateHardwareGpioPins(const AppConfig &config);
 static void loadConfig() {
   prefs.begin("vbot", false);
   copyPrefString("cname", cfg.clientName, sizeof(cfg.clientName), cfg.clientName);
+  copyPrefString("croom", cfg.clientRoom, sizeof(cfg.clientRoom), "");
   copyPrefString("host", cfg.serverHost, sizeof(cfg.serverHost), cfg.serverHost);
   copyPrefString("path", cfg.serverPath, sizeof(cfg.serverPath), cfg.serverPath);
   copyPrefString("sapi", cfg.streamApiUrl, sizeof(cfg.streamApiUrl), cfg.streamApiUrl);
@@ -1490,6 +1492,7 @@ static void saveConfig(const AppConfig &saved = cfg) {
   const AppConfig &cfg = saved;
   lockNvs();
   putPrefStringIfChanged("cname", cfg.clientName);
+  putPrefStringIfChanged("croom", cfg.clientRoom);
   putPrefStringIfChanged("host", cfg.serverHost);
   putPrefUShortIfChanged("port", cfg.serverPort);
   putPrefUShortIfChanged("apiport", cfg.apiPort);
@@ -1683,6 +1686,7 @@ static void fillHotwordSensitivity(JsonObject model, uint8_t id) {
 static void fillConfigJson(JsonObject doc) {
   doc["version"] = VBOT_CLIENT_VERSION;
   doc["client"]["name"] = cfg.clientName;
+  doc["client"]["room"] = cfg.clientRoom;
   doc["server"]["host"] = cfg.serverHost;
   doc["server"]["port"] = cfg.serverPort;
   doc["server"]["api_port"] = cfg.apiPort;
@@ -1825,11 +1829,37 @@ static void fillConfigJson(JsonObject doc) {
   doc["bt_slave"]["rx"] = cfg.btSlaveRx;
 }
 
+// Validate before copying so an oversized room never becomes a different name.
+static bool validClientRoom(const String &room) {
+  size_t count = 0;
+  for (size_t i = 0; i < room.length();) {
+    if (++count > 40) return false;
+    uint8_t c = room[i++];
+    if (c < 0x80) {
+      if (!c || (!isalnum(c) && !strchr(" _.-()/&+", c))) return false;
+      continue;
+    }
+    if (c < 0xC2 || c > 0xF4) return false;
+    size_t extra = c < 0xE0 ? 1 : c < 0xF0 ? 2 : 3;
+    if (i + extra > room.length()) return false;
+    uint8_t first = room[i];
+    if ((c == 0xE0 && first < 0xA0) || (c == 0xED && first >= 0xA0) ||
+        (c == 0xF0 && first < 0x90) || (c == 0xF4 && first >= 0x90)) return false;
+    while (extra--) if ((room[i++] & 0xC0) != 0x80) return false;
+  }
+  return true;
+}
+
 static bool applyConfigJson(JsonDocument &doc) {
   // Dựng cấu hình trong vùng staging. Các task tiếp tục đọc ::cfg ổn định;
   // cấu hình mới chỉ được nạp từ NVS sau khi thiết bị restart.
   AppConfig pendingCfg = ::cfg;
   AppConfig &cfg = pendingCfg;
+  if (doc["client"]["room"].is<const char *>()) {
+    String room = doc["client"]["room"].as<String>();
+    room.trim();
+    strlcpy(cfg.clientRoom, room.c_str(), sizeof(cfg.clientRoom));
+  }
   if (doc["client"]["name"].is<const char *>()) strlcpy(cfg.clientName, doc["client"]["name"], sizeof(cfg.clientName));
   if (doc["server"]["host"].is<const char *>()) strlcpy(cfg.serverHost, doc["server"]["host"], sizeof(cfg.serverHost));
   if (doc["server"]["port"].is<int>()) cfg.serverPort = constrain((int)doc["server"]["port"], 1, 65535);
@@ -3882,6 +3912,7 @@ static void sendClientConfig(bool createNewSession = true) {
   doc["client_build"] = VBOT_CLIENT_VERSION;
   doc["client_name"] = cfg.clientName;
   doc["working_mode"] = cfg.workingMode;
+  doc["client_room"] = cfg.clientRoom;
   doc["conversation_mode"] = cfg.conversationMode;
   serializeJson(doc, out);
   unlockCfg();
@@ -4839,6 +4870,7 @@ static PsramResponseBuffer buildWebUiStateJson(const char *&failureReason) {
   doc["success"] = true;
   fillConfigJson(doc["config"].to<JsonObject>());
   doc["status"]["client_name"] = cfg.clientName;
+  doc["status"]["client_room"] = cfg.clientRoom;
   doc["status"]["version"] = VBOT_CLIENT_VERSION;
   doc["status"]["startup_mode"] = cfg.startupMode;
   doc["status"]["ip"] = WiFi.localIP().toString();
@@ -5215,6 +5247,14 @@ static void initWeb() {
       if (err) {
         request->send(400, CONTENT_JSON, "{\"success\":false,\"message\":\"Cấu hình JSON không hợp lệ\"}");
         return;
+      }
+      if (!doc["client"]["room"].isNull()) {
+        String room = doc["client"]["room"].as<String>();
+        room.trim();
+        if (!doc["client"]["room"].is<const char *>() || !validClientRoom(room)) {
+          sendJsonResult(request, 400, false, "Phòng đặt loa không hợp lệ. Tối đa 40 ký tự.");
+          return;
+        }
       }
       lockCfg();
       bool applied = applyConfigJson(doc);
@@ -5787,6 +5827,7 @@ static void initWeb() {
     doc["device"] = "VBot Client ESP32";
     doc["client_name"] = cfg.clientName;
     doc["mqtt_client_name"] = cfg.mqttClientName;
+    doc["client_room"] = cfg.clientRoom;
     addChipInfo(doc);
     doc["update"]["target"] = updateFamily();
     doc["update"]["version_url"] = updateVersionUrl();
@@ -5953,6 +5994,14 @@ static void initWeb() {
     // NVS rồi restart để toàn bộ task cùng nhận một snapshot cấu hình mới.
     AppConfig pendingCfg = ::cfg;
     AppConfig &cfg = pendingCfg;
+    String room = argStr(request, "croom", cfg.clientRoom);
+    room.trim();
+    if (!validClientRoom(room)) {
+      unlockCfg();
+      sendJsonResult(request, 400, false, "Phòng đặt loa không hợp lệ. Tối đa 40 ký tự.");
+      return;
+    }
+    strlcpy(cfg.clientRoom, room.c_str(), sizeof(cfg.clientRoom));
     bool oldConversationMode = cfg.conversationMode;
     cfg.pinLed = argInt(request, "pled", cfg.pinLed);
     cfg.pinBtnMic = argInt(request, "bmic", cfg.pinBtnMic);
@@ -6830,6 +6879,7 @@ static void publishMqttState(bool force = false) {
   mqttPublish("sensor/application_name/state", "VBot ESP32 Client");
   mqttPublish("sensor/package_name/state", VBOT_BUILD_TARGET);
   mqttPublish("sensor/client_name/state", cfg.clientName);
+  mqttPublish("sensor/client_room/state", cfg.clientRoom);
   mqttPublish("sensor/mqtt_client_name/state", cfg.mqttClientName);
   mqttPublish("sensor/wifi_name/state", WiFi.isConnected() ? WiFi.SSID() : "Không kết nối");
   mqttPublish("sensor/ip_address/state", WiFi.isConnected() ? WiFi.localIP().toString() : "Không xác định");
