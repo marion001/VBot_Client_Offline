@@ -1,11 +1,25 @@
-# VBot Echo Dot · 02/01/2027-9
+# VBot Echo Dot · 02/01/2027-12
 
 > [!IMPORTANT]
 > If upgrading from Build 18 or earlier, download the latest installer from [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) and run **`Install_VBot_Echo.bat`** once via ADB to complete Bluetooth setup, even after a WebUI update.
 
+## Build 37 · Birthday and memorial reminders
+
+Under **Skill → Family reminders**, select one or more offsets of 1, 3 or 7 days before a birthday or memorial. Enable and save. The event-day reminder remains active. All reminders use the same Skill time. Leave year blank for annual recurrence. Existing events remain unchanged. Requires Google Cloud TTS and an idle speaker in VBot mode. Alarms take priority.
+
+## Build 36 · Hourly chime
+
+Under **Skill → Hourly chime**, choose hours, weekdays and speech or a local ringtone, then save. Off by default. Both endpoints are included. Overnight windows use the actual weekday of each hour. Alarms take priority. Skips when busy or in Do Not Disturb.
+
+The default Phicomm R1 chime plays offline. Enable and save weather to see it in the header. Skill supports 60 lunar or solar reminders with Google Cloud TTS. Leave year empty for annual reminders. Alarms take priority over reminders, then hourly chimes.
+
+## Build 35 · Skill
+
+Open **Skill** to set a fixed UTC offset, browse the offline Vietnamese lunar calendar, speak the time using Google Cloud TTS or check weather by place or coordinates via Open-Meteo. The offset affects the clock and 16 schedules only. It does not adjust automatically for daylight saving. The original schedule is in slot 01. Select a slot, enable it, choose time, days and source, then save. For offline alarms, upload a ringtone to the local library and keep the file there. Playback runs once at the current volume when idle in VBot mode. Overlapping schedules are rejected.
+
 ## Build 34 · Music and announcement schedule
 
-Open **Music → Music and announcement schedule**, enable the schedule, select the time (UTC+7), weekdays and source, then save. One schedule is supported and is off by default. Disable and save to cancel.
+From Build 35 onward, use **Skill → Alarms · Music and announcements** for up to 16 schedules in the Skill time zone.
 
 Runs in VBot mode at the current volume with the browser closed. Busy speakers skip the occurrence. Announcements require Google Cloud TTS. Radio requires a direct HTTPS MP3 stream. Playlists require VBot Server and only YouTube, Zing or server library tracks. Select the playlist again and save after renaming it.
 

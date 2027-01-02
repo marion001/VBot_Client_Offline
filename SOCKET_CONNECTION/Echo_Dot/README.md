@@ -1,11 +1,27 @@
-# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-9
+# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-12
 
 > [!IMPORTANT]
 > Từ Build 18 trở về trước, hãy tải bộ cài mới nhất trên [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) và chạy lại **`Install_VBot_Echo.bat`** qua ADB một lần để cài đầy đủ Bluetooth, kể cả khi đã cập nhật qua WebUI.
 
+## Build 37 · Nhắc trước ngày giỗ và sinh nhật
+
+Vào **Skill → Nhắc ngày giỗ, sinh nhật và sự kiện**, chọn Sinh nhật hoặc Ngày giỗ. Chọn một hoặc nhiều mốc **1, 3, 7 ngày**, bật nhắc và lưu. Loa đọc vào giờ đã chọn theo múi giờ Skill, cả các ngày nhắc trước lẫn đúng ngày. Để trống năm nếu lặp hằng năm. Lịch âm được quy đổi trước khi tính số ngày. Lịch đã lưu vẫn chỉ nhắc đúng ngày cho tới khi bạn chọn thêm mốc. Cần cấu hình Google Cloud TTS, loa rảnh và đang ở chế độ VBot. Nếu trùng giờ, báo thức ưu tiên hơn lời nhắc.
+
+## Build 36 · Điểm giờ tự động
+
+Vào **Skill → Điểm giờ tự động**, bật công tắc, chọn giờ bắt đầu, giờ kết thúc, ngày trong tuần và cách phát, rồi lưu. Mặc định tắt. Loa phát mỗi giờ tròn theo múi giờ Skill, tính cả hai đầu mốc. Chọn 00:00 đến 23:00 để chạy cả ngày. Lịch qua đêm xét theo ngày thực tế của từng giờ. Báo thức được ưu tiên. Loa bỏ qua lượt khi bận hoặc bật Không làm phiền.
+
+Chuông mặc định dùng Diem_Gio.mp3 của Phicomm R1, phát ngoại tuyến. Bật Thời tiết theo vị trí rồi lưu để xem trên đầu trang. Skill lưu tối đa 60 sự kiện âm hoặc dương lịch. Bỏ trống năm để lặp hằng năm. Lời nhắc dùng Google Cloud TTS. Khi trùng giờ, báo thức ưu tiên trước sự kiện, sau đó đến điểm giờ.
+
+## Build 35 · Tiện ích
+
+Mở **Skill** để chọn múi giờ cố định (mặc định UTC+7), xem ngày âm Việt Nam và ngày dương, đọc giờ bằng Google Cloud TTS hoặc tra cứu thời tiết. Tìm tên địa điểm hoặc nhập vĩ độ, kinh độ rồi lưu. Trình duyệt dùng Open-Meteo để tìm địa điểm và tra thời tiết. Múi giờ Skill áp dụng cho đồng hồ và 16 lịch, không đổi giờ hệ thống hay nhật ký.
+
+Lịch cũ nằm ở vị trí 01. Chọn một vị trí, bật lịch, chọn giờ, ngày và nguồn rồi nhấn **Lưu lịch**. Để phát chuông khi không có Internet, chọn **Nhạc chuông tùy chỉnh**, tải tệp âm thanh lên kho nhạc trên loa rồi lưu lịch. Không xóa tệp đang dùng. Loa phát một lần ở âm lượng hiện tại khi ở chế độ VBot và đang rảnh. Hai lịch không thể trùng giờ trong cùng ngày. Múi giờ cố định không tự đổi giờ mùa hè.
+
 ## Build 34 · Hẹn giờ phát nhạc và thông báo
 
-Trong tab **Nhạc**, mở **Hẹn giờ phát nhạc và thông báo**, bật lịch, chọn giờ Việt Nam (UTC+7), các ngày trong tuần và nguồn phát rồi nhấn **Lưu lịch**. Loa hỗ trợ một lịch, mặc định tắt. Để tắt, bỏ chọn Bật lịch rồi lưu lại.
+Từ Build 35, mở **Skill → Báo thức · Nhạc và thông báo** để quản lý tối đa 16 lịch theo múi giờ Skill.
 
 Loa dùng âm lượng hiện tại và chạy ở chế độ VBot ngay cả khi đóng trình duyệt. Nếu loa bận, lượt đó sẽ bị bỏ qua. Đọc thông báo cần Google Cloud TTS. Radio cần liên kết HTTPS trực tiếp tới luồng MP3. Playlist cần máy chủ VBot và chỉ gồm bài từ YouTube, Zing hoặc thư viện máy chủ. Sau khi đổi tên playlist, chọn lại và lưu lịch.
 
