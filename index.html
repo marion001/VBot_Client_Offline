@@ -294,7 +294,8 @@
       transition: transform .12s ease, filter .15s ease;
     }
 
-    .flash-btn:hover {
+    .flash-btn:disabled { opacity: .55; cursor: wait; }
+    .flash-btn:not(:disabled):hover {
       filter: brightness(1.08);
       transform: translateY(-1px);
     }
@@ -414,14 +415,15 @@
         <div>
           <h2 id="selectedTitle">VBot Client — ESP32-S3 N16R8 microWakeWord v2</h2>
           <div class="version-line">
-            <span class="version-chip" id="selectedVersion">Phiên bản: 13/12/2026-3</span>
+            <span class="version-chip" id="selectedVersion">Đang tải phiên bản…</span>
             <span id="selectedChip">Chip: ESP32-S3 (16MB QIO Flash, 8MB Octal PSRAM)</span>
           </div>
         </div>
         <a id="readmeLink" class="pill-link" href="#" target="_blank" rel="noopener">Xem README bản này</a>
       </div>
 
-      <div id="changelogBox" class="changelog">Đang tải thông tin phiên bản từ Version.json...</div>
+      <button id="retryManifest" type="button" hidden>Thử tải lại</button>
+      <div role="status" id="changelogBox" class="changelog">Đang tải thông tin phiên bản từ Version.json...</div>
 
       <div id="modeWrapper">
         <p class="section-title" style="margin-bottom:8px;">Bước 2 · Chọn chế độ nạp</p>
@@ -444,8 +446,8 @@
       </div>
 
       <div class="action-bar">
-        <esp-web-install-button id="installBtn" manifest="flasher/manifest-microwakeword-full.json">
-          <button slot="activate" class="flash-btn">⚡ Kết nối &amp; Nạp Firmware qua USB</button>
+        <esp-web-install-button id="installBtn">
+          <button slot="activate" class="flash-btn" disabled>⚡ Kết nối &amp; Nạp Firmware qua USB</button>
           <span slot="unsupported" class="unsupported-msg">Trình duyệt này không hỗ trợ Web Serial. Hãy dùng Chrome hoặc Edge trên máy tính.</span>
           <span slot="not-allowed" class="unsupported-msg">Web Serial yêu cầu mở trang qua HTTPS (GitHub Pages) hoặc localhost.</span>
         </esp-web-install-button>
@@ -625,7 +627,7 @@
 
     let currentTarget = TARGETS[0];
     let currentMode = 'full';
-    const versionCache = new Map();
+    let pendingManifest;
 
     const cardsEl = document.getElementById('firmwareCards');
     const titleEl = document.getElementById('selectedTitle');
@@ -669,33 +671,69 @@
       }
     }
 
-    async function loadVersionInfo(target) {
-      if (!target.versionUrl) {
-        versionEl.textContent = 'Phiên bản: Bluetooth Receiver';
-        changelogEl.textContent = 'Module thu âm thanh Bluetooth A2DP chạy trên ESP32 thường, kết nối I2S Slave + UART tới ESP32-S3 N16R8.';
-        return;
-      }
-      if (versionCache.has(target.versionUrl)) {
-        const info = versionCache.get(target.versionUrl);
-        versionEl.textContent = 'Phiên bản: ' + (info.build_date || '13/12/2026-3');
-        changelogEl.textContent = info.description || '';
-        return;
-      }
-      versionEl.textContent = 'Phiên bản: 13/12/2026-3';
-      changelogEl.textContent = 'Đang tải ghi chú phát hành...';
-      try {
-        const res = await fetch(target.versionUrl + '?t=' + Date.now(), { cache: 'no-store' });
+    const activate = installBtnEl.querySelector('[slot="activate"]');
+    const retry = document.getElementById('retryManifest');
+    retry.addEventListener('click', updateView);
+
+    async function loadVersionInfo(target, mode) {
+      pendingManifest?.abort();
+      const request = new AbortController();
+      pendingManifest = request;
+      const timer = setTimeout(() => request.abort(), 15000);
+      activate.disabled = true;
+      retry.hidden = true;
+      installBtnEl.removeAttribute('manifest');
+      versionEl.textContent = 'Đang tải phiên bản…';
+      changelogEl.textContent = 'Đang kiểm tra gói nạp…';
+      const url = new URL(target.manifests[mode], document.baseURI);
+      async function readJson(path) {
+        const res = await fetch(path, {cache: 'no-store', signal: request.signal});
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const info = await res.json();
-        versionCache.set(target.versionUrl, info);
-        if (currentTarget.id === target.id) {
-          versionEl.textContent = 'Phiên bản: ' + (info.build_date || '13/12/2026-3');
-          changelogEl.textContent = info.description || 'Phiên bản ổn định dành riêng cho ESP32-S3 N16R8.';
+        return res.json();
+      }
+      try {
+        if (!target.versionUrl) {
+          installBtnEl.setAttribute('manifest', url.href);
+          versionEl.textContent = 'Phiên bản: Bluetooth Receiver';
+          changelogEl.textContent = 'Module thu âm thanh Bluetooth A2DP chạy trên ESP32 thường, kết nối I2S Slave + UART tới ESP32-S3 N16R8.';
+        } else {
+          const [info, manifest] = await Promise.all([readJson(target.versionUrl), readJson(url)]);
+          if (pendingManifest !== request) return;
+          const version = typeof info.build_date === 'string' && info.build_date.trim();
+          const expected = target.parts[mode];
+          const build = manifest.builds?.[0];
+          if (!version || manifest.builds?.length !== 1 || build.chipFamily !== 'ESP32-S3'
+              || !Array.isArray(build.parts) || build.parts.length !== expected.length) {
+            throw new Error('Gói nạp không hợp lệ');
+          }
+          // Inline manifests have no directory of their own. Resolve from the original JSON.
+          const links = partsBodyEl.querySelectorAll('a.dl-link');
+          build.parts.forEach((part, i) => {
+            const file = new URL(part.path, url);
+            if (file.href !== new URL(expected[i].path, document.baseURI).href
+                || part.offset !== Number(expected[i].offset)) {
+              throw new Error('Sai tệp hoặc địa chỉ nạp');
+            }
+            file.searchParams.set('v', info.sha256 || version);
+            part.path = file.href;
+          });
+          manifest.version = version;
+          installBtnEl.setAttribute('manifest', 'data:application/json;charset=utf-8,' +
+            encodeURIComponent(JSON.stringify(manifest)));
+          build.parts.forEach((part, i) => { links[i].href = part.path; });
+          versionEl.textContent = 'Phiên bản: ' + version;
+          changelogEl.textContent = info.description || '';
         }
-      } catch (err) {
-        if (currentTarget.id === target.id) {
-          changelogEl.textContent = 'Phiên bản 13/12/2026-3 dành riêng cho ESP32-S3 N16R8 (tối ưu đa tác vụ FreeRTOS, microWakeWord v2, AirPlay, DLNA, BT Slave).';
-        }
+        activate.disabled = false;
+      } catch (error) {
+        if (pendingManifest !== request) return;
+        installBtnEl.removeAttribute('manifest');
+        versionEl.textContent = 'Chưa xác định phiên bản';
+        changelogEl.textContent = 'Không xác nhận được gói nạp. Kiểm tra kết nối và thử tải lại.';
+        retry.hidden = false;
+        console.error('VBot Flash', error);
+      } finally {
+        clearTimeout(timer);
       }
     }
 
@@ -706,15 +744,14 @@
       readmeEl.href = currentTarget.readmeUrl;
       modeWrapperEl.style.display = currentTarget.supportsAppOnly ? 'block' : 'none';
 
-      const manifestPath = currentTarget.manifests[effectiveMode];
-      installBtnEl.setAttribute('manifest', manifestPath);
+
 
       if (currentTarget.id === 'bt-receiver') {
         flashNoteEl.innerHTML = 'Cắm bo <strong>ESP32 thường</strong> vào USB, bấm nút bên trái rồi chọn đúng cổng COM. Nếu cần, giữ nút <strong>BOOT</strong> khi bắt đầu kết nối.';
       } else if (effectiveMode === 'app') {
-        flashNoteEl.innerHTML = 'Chế độ <strong>Chỉ cập nhật Firmware</strong>: chỉ ghi <code>firmware.bin</code> tại <code>0x10000</code>, giữ nguyên dữ liệu LittleFS và Wi-Fi. Không tích chọn Erase device nếu muốn giữ dữ liệu.';
+        flashNoteEl.innerHTML = 'Chế độ <strong>Chỉ cập nhật Firmware</strong>: chỉ ghi <code>firmware.bin</code> tại <code>0x10000</code>, giữ nguyên dữ liệu LittleFS và Wi-Fi. WebUI cũ sẽ chưa có ô Phòng đặt loa. Muốn cập nhật giao diện, hãy sao lưu trước và nạp LittleFS đúng dung lượng qua OTA. Không chọn Erase device nếu muốn giữ dữ liệu.';
       } else {
-        flashNoteEl.innerHTML = 'Cắm cáp USB dữ liệu vào <strong>ESP32-S3 N16R8</strong>, bấm nút bên trái rồi chọn đúng cổng COM. Nếu không tự vào bootloader: giữ <strong>BOOT</strong>, bấm nhả <strong>RESET</strong>, rồi thả <strong>BOOT</strong>.';
+        flashNoteEl.innerHTML = '<strong>Nạp đầy đủ sẽ ghi lại bảng phân vùng và LittleFS.</strong> Sao lưu cấu hình, model và âm báo riêng trước khi nạp. Cắm cáp USB dữ liệu vào <strong>ESP32-S3 N16R8</strong>, bấm nút bên trái rồi chọn đúng cổng COM. Nếu không tự vào bootloader: giữ <strong>BOOT</strong>, bấm nhả <strong>RESET</strong>, rồi thả <strong>BOOT</strong>.';
       }
 
       const parts = currentTarget.parts[effectiveMode];
@@ -727,7 +764,7 @@
         </tr>
       `).join('');
 
-      loadVersionInfo(currentTarget);
+      loadVersionInfo(currentTarget, effectiveMode);
     }
 
     document.querySelectorAll('input[name="flashMode"]').forEach(radio => {
