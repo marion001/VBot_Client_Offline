@@ -99,7 +99,7 @@ Update VBot Server with support for `protocol_version` and `capabilities` before
 
 ## Check your Echo before installation
 
-**Experimental installation on any rooted Gamer92000 Echo.** Only Echo 2 XC56PY with 2026.12.28.012431 has been tested. Use the latest BAT and ZIP. For other devices or versions enter `y` to proceed or press Enter to cancel. Requires the expected startup layout and ARMv7 runtime. Audio, keys or lights may fail. Save the backup path. WebUI OTA still checks the Gamer92000 version.
+**Experimental installation on any rooted Gamer92000 Echo.** Only Echo 2 XC56PY with 2026.12.28.012431 has been tested. Use the latest BAT and ZIP. For other device models enter `y` to proceed or press Enter to cancel. Requires the expected startup layout and ARMv7 runtime. Audio, keys or lights may fail. Save the backup path. The Build 27 updater treats unknown Gamer92000 versions as warnings. If an older updater blocks installation, enable Debug access, rerun Install_VBot_Echo.bat from Build 27 or later over ADB once and restart satellite. See Logs → Updates. Download events stay in the browser. The speaker stores the last 24 installation steps.
 
 1. Download [Check_VBot_Echo.bat](https://raw.githubusercontent.com/marion001/VBot_Client_Offline/main/SOCKET_CONNECTION/Echo_Dot/Check_VBot_Echo.bat) on Windows. No Python or ZIP required. Missing ADB tools are downloaded from Google.
 2. On a trusted LAN, enable Debug access at `http://SPEAKER-IP:28931/#/system` and confirm on your own speaker. Run the BAT and enter the IPv4 address. Requires ADB on port 5555.

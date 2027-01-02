@@ -119,7 +119,7 @@ Công cụ chỉ đọc thông tin kỹ thuật trên loa. Báo cáo gồm mã t
 
 Dùng Echo làm loa client của VBot Assistant qua Wi-Fi. Có thể chuyển về chế độ Gamer92000 trong tab **Điều khiển**.
 
-**Điều kiện chạy** — Cần ADB root được chủ loa cho phép, môi trường [Gamer92000](https://github.com/Gamer92000/echo-dot-assist) có runas, hassmic và cấu hình khởi động phù hợp. Gói ARMv7 có thể không chạy trên loa khác. Kiểm tra mic, LED và phím sau cài. Giữ đường dẫn Backup. OTA trên WebUI vẫn kiểm tra phiên bản Gamer92000 riêng.
+**Điều kiện chạy** — Cần ADB root được chủ loa cho phép, môi trường [Gamer92000](https://github.com/Gamer92000/echo-dot-assist) có runas, hassmic và cấu hình khởi động phù hợp. Gói ARMv7 có thể không chạy trên loa khác. Kiểm tra mic, LED và phím sau cài. Giữ đường dẫn Backup. Bộ OTA từ Build 27 chỉ cảnh báo khi thiếu hoặc chưa xác nhận phiên bản Gamer92000. Nếu loa báo “Không đọc được phiên bản Gamer92000 hợp lệ”, hãy bật Debug access, chạy lại Install_VBot_Echo.bat từ bộ cài Build 27 trở lên qua ADB một lần rồi khởi động lại satellite. Mở Nhật ký → Cập nhật để kiểm tra. Các bước tải gói được lưu trong trình duyệt, loa lưu 24 bước cài đặt gần nhất.
 
 [**Tải gói VBot Echo ARMv7**](./VBot_Echo_Dot.zip) · [SHA-256](./SHA256SUMS) · [English](./README_EN.md) · [Thông tin phiên bản](./Version.json)
 
