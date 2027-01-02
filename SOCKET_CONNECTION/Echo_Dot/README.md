@@ -1,7 +1,14 @@
-# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-3
+# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-4
 
 > [!IMPORTANT]
 > Từ Build 18 trở về trước, hãy tải bộ cài mới nhất trên [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) và chạy lại **`Install_VBot_Echo.bat`** qua ADB một lần để cài đầy đủ Bluetooth, kể cả khi đã cập nhật qua WebUI.
+
+## Build 29 · Multiroom, đánh thức và giám sát
+
+- Nếu quét mDNS không thấy loa nhận, Echo hỏi VBot Server qua HTTP cổng 5002 trên cùng mạng. Máy chủ cần trả về IPv4 của từng loa. Với bản cũ hoặc API yêu cầu xác thực, hãy thêm loa bằng IP.
+- Dùng VBot Ultimate Card 1.27.0 để xem danh sách loa cùng trạng thái nhóm trong tab Multiroom qua MQTT.
+- Nhật ký ghi “Đã được đánh thức” kèm nguồn kích hoạt. Nếu gọi Alexa khi phát nhạc vẫn chậm, trong Gamer92000 bật **Requests and wake words in detail** (`log_requests`). Tùy chọn này ghi thêm sự kiện vào nhật ký. VBot không tự bật tùy chọn này. Không cần bật `log_words`.
+- Echo cảnh báo CPU cao hoặc RAM thấp kéo dài và theo dõi tình trạng phản hồi của LAN và WebUI.
 
 ## Build 28 · Thêm loa Multiroom bằng IP
 

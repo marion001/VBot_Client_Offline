@@ -1,7 +1,14 @@
-# VBot Echo Dot · 02/01/2027-3
+# VBot Echo Dot · 02/01/2027-4
 
 > [!IMPORTANT]
 > If upgrading from Build 18 or earlier, download the latest installer from [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) and run **`Install_VBot_Echo.bat`** once via ADB to complete Bluetooth setup, even after a WebUI update.
+
+## Build 29 · Multiroom, wake events and monitoring
+
+- If mDNS finds no receiver, Echo queries the local VBot Server on HTTP port 5002. The server must return receiver IPv4 addresses. For older servers or APIs requiring authentication, add receivers by IP.
+- VBot Ultimate Card 1.27.0 displays receivers and group status over MQTT.
+- Wake events include the trigger source. For slow music interruption, optionally enable **Requests and wake words in detail** (`log_requests`) in Gamer92000. This adds diagnostic events. VBot leaves the setting unchanged. Keep `log_words` off.
+- Echo monitors LAN and WebUI responsiveness and reports sustained CPU or memory pressure.
 
 ## Build 28 · Add a Multiroom receiver by IP
 

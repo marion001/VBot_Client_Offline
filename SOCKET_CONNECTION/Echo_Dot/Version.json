@@ -1,14 +1,14 @@
 {
-  "version": "02/01/2027-3",
-  "client_build": "echo-28",
+  "version": "02/01/2027-4",
+  "client_build": "echo-29",
   "model": "radar_puffin",
   "channel": "Beta",
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "Build 28 · Multiroom cho phép thêm loa nhận bằng IPv4 cùng mạng. Khi mDNS không tìm thấy loa đã chọn, Echo tự kiểm tra kết nối TCP 9850 và ghi kết quả vào Nhật ký.",
-  "ui_version": "02/01/2027-3",
+  "description": "Build 29 thử nghiệm · Ưu tiên LED nghe, Multiroom qua máy chủ và HASS, giám sát LAN và WebUI.",
+  "ui_version": "02/01/2027-4",
   "ui_api": 1,
-  "ota_build": 28,
+  "ota_build": 29,
   "ota_api": 1
 }
