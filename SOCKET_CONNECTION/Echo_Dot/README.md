@@ -1,7 +1,21 @@
-# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-4
+# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-9
 
 > [!IMPORTANT]
 > Từ Build 18 trở về trước, hãy tải bộ cài mới nhất trên [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) và chạy lại **`Install_VBot_Echo.bat`** qua ADB một lần để cài đầy đủ Bluetooth, kể cả khi đã cập nhật qua WebUI.
+
+## Build 34 · Hẹn giờ phát nhạc và thông báo
+
+Trong tab **Nhạc**, mở **Hẹn giờ phát nhạc và thông báo**, bật lịch, chọn giờ Việt Nam (UTC+7), các ngày trong tuần và nguồn phát rồi nhấn **Lưu lịch**. Loa hỗ trợ một lịch, mặc định tắt. Để tắt, bỏ chọn Bật lịch rồi lưu lại.
+
+Loa dùng âm lượng hiện tại và chạy ở chế độ VBot ngay cả khi đóng trình duyệt. Nếu loa bận, lượt đó sẽ bị bỏ qua. Đọc thông báo cần Google Cloud TTS. Radio cần liên kết HTTPS trực tiếp tới luồng MP3. Playlist cần máy chủ VBot và chỉ gồm bài từ YouTube, Zing hoặc thư viện máy chủ. Sau khi đổi tên playlist, chọn lại và lưu lịch.
+
+## Build 33 · Âm thanh VBot
+
+Trong **Nhạc, Bluetooth, Airplay, EQ**, mở **VBot Equalizer**. Chọn Mặc định để nghe âm thanh gốc, hoặc chọn một chế độ để bật EQ. Các thanh tự lưu. Bass Boost tăng âm trầm quanh 75 Hz. Loudness tăng độ lớn của tín hiệu. Ở mức 100%, mỗi hiệu ứng tăng tối đa 6 dB. Cường độ 0% giữ tín hiệu gốc, 100% dùng toàn bộ hiệu ứng. Giảm preamp nếu nghe gắt.
+
+Mở **Chế độ EQ của tôi**, đặt tên và nhấn **Lưu mới**. Loa lưu tối đa 15 chế độ gồm 6 dải, preamp và 3 hiệu ứng. Dùng **Ghi đè** để cập nhật một chế độ. Custom HASS 1.31.0 hỗ trợ các thanh này qua MQTT.
+
+EQ chỉ tác động lên PCM đi qua VBot. AirPlay 2 dùng đường âm thanh riêng của Gamer92000. EQ của Gamer92000 được giữ nguyên.
 
 ## Build 29 · Multiroom, đánh thức và giám sát
 

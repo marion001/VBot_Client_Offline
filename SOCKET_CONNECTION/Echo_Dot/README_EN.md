@@ -1,7 +1,21 @@
-# VBot Echo Dot · 02/01/2027-4
+# VBot Echo Dot · 02/01/2027-9
 
 > [!IMPORTANT]
 > If upgrading from Build 18 or earlier, download the latest installer from [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) and run **`Install_VBot_Echo.bat`** once via ADB to complete Bluetooth setup, even after a WebUI update.
+
+## Build 34 · Music and announcement schedule
+
+Open **Music → Music and announcement schedule**, enable the schedule, select the time (UTC+7), weekdays and source, then save. One schedule is supported and is off by default. Disable and save to cancel.
+
+Runs in VBot mode at the current volume with the browser closed. Busy speakers skip the occurrence. Announcements require Google Cloud TTS. Radio requires a direct HTTPS MP3 stream. Playlists require VBot Server and only YouTube, Zing or server library tracks. Select the playlist again and save after renaming it.
+
+## Build 33 · VBot audio
+
+Open **Music, Bluetooth, AirPlay, EQ** and select **VBot Equalizer**. Default bypasses processing. Bass Boost adds up to 6 dB around 75 Hz and Loudness adds up to 6 dB of gain. Effect mix ranges from dry at 0% to fully processed at 100%. Reduce preamp gain if needed.
+
+Slider changes apply automatically. Save up to 15 named presets including all six bands, preamp and three effects. Use Overwrite to replace a saved curve. Home Assistant custom component 1.31.0 supports these controls over MQTT.
+
+EQ applies to PCM routed through VBot. AirPlay 2 plays through the separate Gamer92000 plugin stream.
 
 ## Build 29 · Multiroom, wake events and monitoring
 
