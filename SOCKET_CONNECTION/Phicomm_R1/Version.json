@@ -1,5 +1,5 @@
 {
-    "build_date":  "30/12/2026",
-    "description":  "Phicomm R1 · Android · versionCode 51. Chọn phòng đặt loa trên WebUI hoặc tự lấy Area qua VBot Assistant. Cải thiện xử lý đèn trùng tên, lưu phòng khi khởi động lại và hiển thị vòng xoay khi đồng bộ phòng từ Home Assistant.",
-    "sha256":  "6a49c9010b3ce03b00b2482a350709effee3f734564ace2522f724db03da54d1"
+    "build_date":  "02/01/2027",
+    "description":  "Phicomm R1 · Android · versionCode 52. Đặt phòng thủ công, gửi client_room qua WebSocket và HTTP, đồng bộ phòng qua MQTT. Chỉ kết nối Home Assistant trực tiếp ở chế độ nội bộ. Cải thiện trạng thái WebSocket, ghi nhớ nguồn STT và xác nhận khi chuyển sang Offline.",
+    "sha256":  "520e172eacbb2926ae7d6f8ddb9bdbd248c1e5c57483170c5590686ce8e1be45"
 }
