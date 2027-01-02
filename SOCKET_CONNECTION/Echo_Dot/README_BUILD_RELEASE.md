@@ -164,6 +164,7 @@ if (!(Test-Path "$rel\Install_VBot_Echo.bat")) { throw 'Sai thu muc phat hanh' }
 Copy-Item .\Version.json "$rel\Version.json" -Force
 Copy-Item .\README_VI.md "$rel\README.md" -Force
 Copy-Item .\README_EN.md "$rel\README_EN.md" -Force
+Copy-Item .\scripts\Install_VBot_Echo.bat "$rel\Install_VBot_Echo.bat" -Force
 Copy-Item .\scripts\Uninstall_VBot_Echo.bat "$rel\Uninstall_VBot_Echo.bat" -Force
 Copy-Item .\README_BUILD_RELEASE.md "$rel\README_BUILD_RELEASE.md" -Force
 Copy-Item .\scripts\Check_VBot_Echo.bat "$rel\Check_VBot_Echo.bat" -Force

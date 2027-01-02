@@ -1,7 +1,23 @@
-# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-12
+# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-16
 
 > [!IMPORTANT]
 > Từ Build 18 trở về trước, hãy tải bộ cài mới nhất trên [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) và chạy lại **`Install_VBot_Echo.bat`** qua ADB một lần để cài đầy đủ Bluetooth, kể cả khi đã cập nhật qua WebUI.
+
+## Build 41
+
+API v? MQTT b?o t?n ph?ng ??t loa. Tab Multiroom cho ph?p l?u nh?m tr?n tr?nh duy?t v? ch?nh ?m l??ng, ?? tr? ri?ng t?ng loa. WebUI b? sung bi?u ?? t?i nguy?n, b?o c?o ch?n ?o?n v? tr?nh ph?t thu nh?.
+
+## Build 40
+
+Trong Điều khiển, nhập Phòng đặt loa theo tên khu vực Home Assistant rồi lưu. Để trống để dùng phòng loa chủ. Cần VBot Server hỗ trợ client_room.
+
+## Build 39
+
+Thu hồi kết nối SSE đã đóng khi tải lại trang, giữ tối đa 8 kết nối đang hoạt động.
+
+## Build 38
+
+Sửa điều khiển Bluetooth sau khi hết bài, hẹn giờ dừng và báo âm lượng. Sao lưu cả trạng thái WiFi Manager.
 
 ## Build 37 · Nhắc trước ngày giỗ và sinh nhật
 

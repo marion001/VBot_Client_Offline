@@ -1,7 +1,23 @@
-# VBot Echo Dot · 02/01/2027-12
+# VBot Echo Dot · 02/01/2027-16
 
 > [!IMPORTANT]
 > If upgrading from Build 18 or earlier, download the latest installer from [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) and run **`Install_VBot_Echo.bat`** once via ADB to complete Bluetooth setup, even after a WebUI update.
+
+## Build 41
+
+The API and MQTT report the speaker room. Multiroom supports browser-saved groups and individual speaker volume and delay. The WebUI adds resource charts, diagnostic reports and a mini player.
+
+## Build 40
+
+Set Speaker room under Control to a Home Assistant area. Leave blank to use the server room. Requires server support for client_room.
+
+## Build 39
+
+Reclaim disconnected SSE clients on page reload while retaining the eight-client limit.
+
+## Build 38
+
+Fix Bluetooth controls after local playback, sleep timer and volume reporting. Include WiFi Manager state in backups.
 
 ## Build 37 · Birthday and memorial reminders
 
