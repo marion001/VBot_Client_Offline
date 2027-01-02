@@ -1,14 +1,14 @@
 {
-  "version": "02/01/2027-2",
-  "client_build": "echo-27",
+  "version": "02/01/2027-3",
+  "client_build": "echo-28",
   "model": "radar_puffin",
   "channel": "Beta",
   "gamer92000": "2026.12.28.012431",
   "package": "VBot_Echo_Dot.zip",
   "web_port": 8081,
-  "description": "Build 27 · Nhật ký cập nhật chi tiết. Phiên bản Gamer92000 chưa xác định chỉ hiện cảnh báo. Nếu bộ OTA cũ chặn cập nhật, chạy lại Install_VBot_Echo.bat mới nhất qua ADB một lần.",
-  "ui_version": "02/01/2027-2",
+  "description": "Build 28 · Multiroom cho phép thêm loa nhận bằng IPv4 cùng mạng. Khi mDNS không tìm thấy loa đã chọn, Echo tự kiểm tra kết nối TCP 9850 và ghi kết quả vào Nhật ký.",
+  "ui_version": "02/01/2027-3",
   "ui_api": 1,
-  "ota_build": 27,
+  "ota_build": 28,
   "ota_api": 1
 }

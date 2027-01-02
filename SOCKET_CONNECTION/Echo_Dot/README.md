@@ -1,7 +1,13 @@
-# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-1
+# VBot Client cho Amazon Echo Dot · Beta 02/01/2027-3
 
 > [!IMPORTANT]
 > Từ Build 18 trở về trước, hãy tải bộ cài mới nhất trên [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) và chạy lại **`Install_VBot_Echo.bat`** qua ADB một lần để cài đầy đủ Bluetooth, kể cả khi đã cập nhật qua WebUI.
+
+## Build 28 · Thêm loa Multiroom bằng IP
+
+Bật nhận Multiroom trên loa đích. Trên Echo, mở **Multiroom → Phát âm thanh Multiroom**. Nếu quét mDNS không thấy loa, nhập IPv4 của loa nhận cùng mạng, bấm **Thêm bằng IP** rồi **Phát Multiroom tới các loa đã chọn** để lưu nhóm. Chờ loa sẵn sàng rồi phát bài mới.
+
+Khi thiếu kết quả mDNS, Echo kiểm tra từng IP đã chọn qua TCP 9850 và thử lại sau 15 giây. Mở **Nhật ký → Multiroom** để xem kết quả. Nếu mạng chặn kết nối giữa các thiết bị, thêm IP cũng không khắc phục được.
 
 ## Build 26 · Bluetooth và nhật ký Google STT
 
@@ -141,7 +147,7 @@ Từ WebUI 31/12/2026-2 và bridge đi kèm, câu trả lời, TTS và nhạc VB
 
 ## Cập nhật chương trình từ WebUI · Beta Build 26
 
-**WebUI 02/01/2027-1** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
+**WebUI 02/01/2027-3** · Đã thử nâng cấp Build 1 → Build 2 trên Amazon Echo 2 bằng gói ký cục bộ. Đã thử cài lại Build 4 qua GitHub trên Echo 2. Việc cài mới trên loa chỉ có Gamer92000 vẫn cần kiểm thử thực tế.
 
 | Tình trạng | Thực hiện |
 |---|---|
@@ -161,7 +167,7 @@ Gói OTA thay `bridge`, `web`, `cloud` và `lan`. VBot tự khởi động lại
 
 Bản OTA hiện tại 2026.12.28.012431 · Đã kiểm thử trên Echo 2 2026.12.28.012431
 
-Đây là mốc OTA khi đóng gói bản Beta 02/01/2027-1. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
+Đây là mốc OTA khi đóng gói bản Beta 02/01/2027-3. Vào **Thiết Bị/Nâng Cấp → Tương thích Gamer92000** để đối chiếu. Bộ cài Windows hỏi xác nhận nếu OTA khác mốc này.
 
 ## Cài nhanh trên Windows 10/11
 

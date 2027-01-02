@@ -1,7 +1,13 @@
-# VBot Echo Dot · 02/01/2027-1
+# VBot Echo Dot · 02/01/2027-3
 
 > [!IMPORTANT]
 > If upgrading from Build 18 or earlier, download the latest installer from [GitHub](https://github.com/marion001/VBot_Client_Offline/tree/main/SOCKET_CONNECTION/Echo_Dot) and run **`Install_VBot_Echo.bat`** once via ADB to complete Bluetooth setup, even after a WebUI update.
+
+## Build 28 · Add a Multiroom receiver by IP
+
+Enable Multiroom reception on the target speaker. If mDNS discovery misses it, open Multiroom, enter its IPv4 address on the same subnet, select **Add by IP**, then **Send to selected speakers** to save the group. Wait until ready and start a new track.
+
+Echo checks selected addresses missing from mDNS over TCP 9850 and retries after 15 seconds. See **Logs → Multiroom**. Devices must be allowed to communicate on the LAN.
 
 ## Build 26 · Bluetooth and Google STT logs
 
@@ -112,7 +118,7 @@ VBot Client ran reliably during hands-on tests on Amazon Echo 2 (`radar_puffin`)
 
 Upgrade for an existing Q4 installation with Gamer92000 echo-dot-assist (tested 2026.12.28.012431). Not a factory installer. See README.md for Vietnamese.
 
-## Native updates · Beta Build 26 / WebUI 02/01/2027-1
+## Native updates · Beta Build 26 / WebUI 02/01/2027-3
 
 The Echo 2 completed a Build 1 to Build 2 upgrade using a locally served signed package. Build 4 was reinstalled from GitHub on Echo 2. A first installation on a clean Gamer92000 device still requires hardware testing.
 
